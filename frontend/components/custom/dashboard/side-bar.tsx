@@ -117,7 +117,7 @@ const data = {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     return (
-        <Sidebar collapsible="icon" {...props} variant='inset'>
+        <Sidebar collapsible="icon" {...props} variant='inset' className="h-screen overflow-hidden">
             <SidebarHeader className="m-0 p-0">
                 <SidebarGroup>
                     <SidebarMenu>
@@ -140,9 +140,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <NavMain items={data.support} title={'Help & Support'} />
             </SidebarContent>
 
-            <SidebarFooter>
+            {/* <SidebarFooter>
                 <Link href={'/server-status'} > <Button variant='link' size='sm' className="flex justify-start items-center "> <Dot/>Server Status</Button></Link>
-            </SidebarFooter>
+            </SidebarFooter> */}
 
         </Sidebar>
     )

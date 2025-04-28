@@ -23,6 +23,7 @@ import {
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -31,20 +32,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [loading, setLoading] = useState(true);
   // const token = sessionStorage.removeItem("token");
   
-  useEffect(() => {
+  // useEffect(() => {
      
-    // if(token == null) return router.replace("/")
+  //   // if(token == null) return router.replace("/")
 
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme === "dark") {
-      document.documentElement.classList.add("dark");
-      setIsDarkMode(true);
-    } else {
-      document.documentElement.classList.remove("dark");
-      setIsDarkMode(false);
-    }
-    setLoading(false);
-  }, [router]);
+  //   const savedTheme = localStorage.getItem("theme");
+  //   if (savedTheme === "dark") {
+  //     document.documentElement.classList.add("dark");
+  //     setIsDarkMode(true);
+  //   } else {
+  //     document.documentElement.classList.remove("dark");
+  //     setIsDarkMode(false);
+  //   }
+  //   setLoading(false);
+  // }, [router]);
 
   const toggleTheme = () => {
     if (isDarkMode === null) return;
@@ -59,12 +60,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.replace("/");
   };
 
-  if (loading) return <div className="flex justify-center items-center h-screen bg-zinc-300 dark:bg-zinc-800">Loading...</div>;
+  // if (loading) return <div className="flex justify-center items-center h-screen bg-zinc-300 dark:bg-zinc-800">Loading...</div>;
 
   const pathSegments = pathname.split("/").filter((segment) => segment);
 
   return (
-    <SidebarProvider className="rounded">
+    <SidebarProvider className="rounded overflow-hidden">
       <AppSidebar />
       <SidebarInset className="rounded">
         <header className="flex h-16 shrink-0 items-center justify-between px-4 border-b border-gray-300 dark:border-gray-700">
@@ -128,7 +129,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </Button></Link>
           </div>
         </header>
-        <main className="flex flex-col flex-1 p-6">{children}</main>
+        <main className="flex flex-col flex-1 p-6 h-screen"><ScrollArea className="h-screen">{children}</ScrollArea></main>
         <footer className="w-full  dark:bg-black py-6 text-center">
           <span className="text-sm dark:text-white">
             &copy; {new Date().getFullYear()} Created By

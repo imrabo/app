@@ -54,7 +54,7 @@ export default function DeviceDetails() {
 
           // Generate QR Code URL
           if (data.device.apiURL) {
-            const qrUrl = await QRCode.toDataURL(data.device.apiURL);
+            const qrUrl = await QRCode.toDataURL(data.device._id);
             setQrCodeUrl(qrUrl);
           }
 

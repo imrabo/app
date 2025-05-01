@@ -116,9 +116,11 @@ export const Hero5 = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.6 }}
         >
+          <Link href="https://app.imrabo.com/log-in" target="_blank">
           <Button size="lg" variant='outline' className="gap-2 bg-transparent text-white hover:text-blue-500 hover:bg-white hover:border-0 hover:gap-5 ease-in-out shadow-2xl">
             Get Started <MoveRight className="w-5 h-5" />
           </Button>
+          </Link>
           
         </motion.div>
       </div>

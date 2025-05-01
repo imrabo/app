@@ -23,39 +23,39 @@ const companies = [
 ];
 
 export const Case2 = () => {
-  const [api, setApi] = useState<CarouselApi>();
+  const [api, setApi] = useState<CarouselApi | undefined>();
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
     if (!api) return;
 
     const interval = setInterval(() => {
-      if (api.selectedScrollSnap() + 1 === api.scrollSnapList().length) {
-        setCurrent(0);
-        api.scrollTo(0);
-      } else {
-        api.scrollNext();
-        setCurrent(current + 1);
-      }
-    }, 2000);
+      const next = (current + 1) % companies.length;
+      api.scrollTo(next);
+      setCurrent(next);
+    }, 2500);
 
     return () => clearInterval(interval);
   }, [api, current]);
 
   return (
-    <div className="w-full py-20 lg:py-40 p-5">
+    <section className="w-full py-20 lg:py-32 px-5 bg-white">
       <div className="container mx-auto">
-        <div className="grid grid-cols-5 gap-10 items-center">
-          <h3 className="text-xl tracking-tighter lg:max-w-xl font-regular text-left">
-            Trusted by market leaders
+        <div className="flex flex-col lg:flex-row items-center gap-8">
+          <h3 className="text-2xl lg:text-3xl font-semibold text-left text-blue-600 tracking-tight w-full lg:max-w-sm">
+            Trusted by Market Leaders
           </h3>
-          <div className="relative w-full col-span-4">
-            <div className="bg-gradient-to-r from-background via-white/0 to-background z-10 absolute left-0 top-0 right-0 bottom-0 w-full h-full"></div>
+
+          <div className="relative w-full">
+            <div className="absolute inset-0 bg-gradient-to-r from-white via-transparent to-white pointer-events-none z-10" />
             <Carousel setApi={setApi} className="w-full">
               <CarouselContent>
                 {companies.map((company, index) => (
-                  <CarouselItem className="basis-1/4 lg:basis-1/6" key={index}>
-                    <div className="flex rounded-md aspect-square bg-muted items-center justify-center p-2">
+                  <CarouselItem
+                    key={index}
+                    className="basis-1/3 sm:basis-1/4 md:basis-1/5 lg:basis-1/6"
+                  >
+                    <div className="flex items-center justify-center p-4 bg-white rounded-lg shadow-md aspect-square">
                       <Image
                         src={company.logo}
                         alt={company.name}
@@ -71,6 +71,6 @@ export const Case2 = () => {
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };

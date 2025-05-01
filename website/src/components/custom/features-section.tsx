@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export const Feature2 = () => (
-  <div className="w-full py-20 lg:py-40 p-5">
+  <div className="w-full py-20 lg:py-40 p-5 bg-white/90">
     <div className="container mx-auto">
       <div className="flex gap-4 py-20 lg:py-40 flex-col items-start">
         <div>

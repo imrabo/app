@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { DM_Sans } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner"
 
 import "./globals.css";
 import Head from "next/head";
@@ -27,8 +26,10 @@ export default function RootLayout({
         <link rel="icon" href='/favicon.png' />
       </Head>
       <body className={`${dmSans.variable} antialiased`}>
-        {children}
-        <Toaster />
+      
+          {children}
+       
+      
       </body>
     </html>
   );

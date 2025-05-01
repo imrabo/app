@@ -16,7 +16,7 @@ export const ContactImrabo = () => {
   const [date, setDate] = useState<Date | undefined>(new Date());
 
   return (
-    <div className="w-full py-20 lg:py-40 p-5">
+    <div className="w-full py-20 lg:py-40 p-5 bg-white/90">
       <div className="container max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-10">
           <div className="flex flex-col gap-6">
@@ -64,7 +64,7 @@ export const ContactImrabo = () => {
           </div>
 
           <div className="justify-center flex items-center">
-            <div className="rounded-md max-w-sm flex flex-col border p-8 gap-4">
+            <div className="rounded-md max-w-sm flex flex-col border p-8 gap-4 bg-white">
               <p>Book a consultation with Imrabo</p>
               <div className="grid w-full max-w-sm items-center gap-1">
                 <Label htmlFor="date">Preferred Date</Label>

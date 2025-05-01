@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
+import logo from "@/public/output-onlinegiftools.gif";
 import {
   Carousel,
   CarouselApi,
@@ -8,7 +10,6 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import Image from "next/image";
 
 const testimonials = [
   {
@@ -43,65 +44,75 @@ export const Testimonials1 = () => {
 
   useEffect(() => {
     if (!api) return;
-
     const interval = setInterval(() => {
-      if (api.selectedScrollSnap() + 1 === api.scrollSnapList().length) {
-        setCurrent(0);
-        api.scrollTo(0);
-      } else {
-        api.scrollNext();
-        setCurrent((prev) => prev + 1);
-      }
-    }, 4000);
-
+      const next = (current + 1) % testimonials.length;
+      api.scrollTo(next);
+      setCurrent(next);
+    }, 5000);
     return () => clearInterval(interval);
   }, [api, current]);
 
   return (
-    <div className="w-full py-20 lg:py-40 p-5 bg-black text-white">
-      <div className="container mx-auto">
-        <div className="flex flex-col gap-10 text-center">
-          <h2 className="text-3xl md:text-5xl font-semibold text-blue-500 tracking-tighter">
-            Trusted by Top Companies
-          </h2>
-          <Carousel setApi={setApi} className="w-full">
-            <CarouselContent>
-              {testimonials.map((testimonial, index) => (
-                <CarouselItem key={index} className="lg:basis-1/2">
-                  <div className="bg-gradient-to-r from-blue-700 via-indigo-600 to-black rounded-lg p-6 h-full flex flex-col items-center justify-between shadow-xl hover:scale-105 transition-all duration-300">
-                    {/* Company Logo */}
-                    <Image
-                      src={`https://logo.clearbit.com/${testimonial.domain}`}
-                      alt={`${testimonial.company} Logo`}
-                      width={120}
-                      height={50}
-                      className="mb-4"
-                      onError={(e) => (e.currentTarget.src = "/fallback-logo.png")}
-                    />
-                    
-                    {/* Testimonial Text */}
-                    <p className="text-lg text-gray-300 italic text-center max-w-md mb-6">
-                      "{testimonial.feedback}"
-                    </p>
+    <section className="relative w-full py-20 lg:py-32 overflow-hidden">
+      <Image
+        src={logo}
+        fill
+        alt="Background Blur"
+        className="absolute inset-0 object-cover opacity-40 blur-2xl z-[-1]"
+      />
 
-                    {/* User Info */}
-                    <div className="flex items-center gap-3 mt-4">
-                      <Avatar className="h-12 w-12 border-2 border-blue-500">
-                        <AvatarImage src={`https://avatars.dicebear.com/api/adventurer/${testimonial.name}.svg`} />
-                        <AvatarFallback>{testimonial.name[0]}</AvatarFallback>
-                      </Avatar>
-                      <div className="text-left">
-                        <p className="text-white font-medium text-lg">{testimonial.name}</p>
-                        <p className="text-sm text-blue-400">{testimonial.company}</p>
-                      </div>
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-12">
+          <h2 className="text-4xl md:text-5xl font-bold text-blue-500 tracking-tight">
+            Trusted by Leading Companies
+          </h2>
+          <p className="text-muted-foreground text-base md:text-lg mt-4 max-w-xl mx-auto">
+            See what our customers have to say about Imrabo’s automation magic.
+          </p>
+        </div>
+
+        <Carousel setApi={setApi} className="w-full max-w-5xl mx-auto">
+          <CarouselContent>
+            {testimonials.map((testimonial, index) => (
+              <CarouselItem key={index} className="md:basis-1/2 px-4">
+                <div className=" backdrop-blur-lg border border-white/10 p-8 rounded-2xl shadow-xl transition-transform hover:scale-[1.03] flex flex-col justify-between h-full bg-white/70">
+                  {/* Logo */}
+                  <Image
+                    src={`https://logo.clearbit.com/${testimonial.domain}`}
+                    alt={`${testimonial.company} logo`}
+                    width={100}
+                    height={40}
+                    className="mb-4 self-center"
+                    onError={(e) =>
+                      (e.currentTarget.src = "/fallback-logo.png")
+                    }
+                  />
+
+                  {/* Feedback */}
+                  <p className="text-base text-gray-200 italic mb-6 text-center">
+                    “{testimonial.feedback}”
+                  </p>
+
+                  {/* Author */}
+                  <div className="flex items-center gap-4 mt-auto">
+                    <Avatar className="h-12 w-12 border-2 border-blue-400">
+                      <AvatarImage
+                        src={`https://avatars.dicebear.com/api/adventurer/${testimonial.name}.svg`}
+                        alt={testimonial.name}
+                      />
+                      <AvatarFallback>{testimonial.name[0]}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-white font-medium">{testimonial.name}</p>
+                      <p className="text-sm text-blue-300">{testimonial.company}</p>
                     </div>
                   </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-          </Carousel>
-        </div>
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </Carousel>
       </div>
-    </div>
+    </section>
   );
 };

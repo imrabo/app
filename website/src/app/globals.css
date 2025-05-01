@@ -119,3 +119,9 @@
 }
 
 
+
+
+/* Target the scrollbar */
+::-webkit-scrollbar {
+  width: 0px;
+}

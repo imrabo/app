@@ -1,4 +1,4 @@
-package com.example.imrabo
+package com.imrabo.app
 
 import io.flutter.embedding.android.FlutterActivity
 

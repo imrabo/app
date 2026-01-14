@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "585616901490",
+    "project_id": "imrabo",
+    "storage_bucket": "imrabo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585616901490:android:4579de24ecc3de659189eb",
+        "android_client_info": {
+          "package_name": "com.imrabo.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyArS1gtqbfT3mkBTdnB2ySO4pk5w64weFc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

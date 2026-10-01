@@ -1,5 +1,5 @@
-import 'package:imrabo/core/mcp/mcp_client.dart';
-import 'package:imrabo/core/mcp/mcp_tool.dart';
+import 'package:imrabo/features/mcp/data/datasources/mcp_client.dart';
+import 'package:imrabo/features/mcp/data/models/mcp_tool.dart';
 import 'package:imrabo/features/tools/config/tool.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
 

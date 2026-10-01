@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:imrabo/features/chat/presentation/screens/chat_screen.dart';
-import 'package:imrabo/features/connections/presentation/screens/connections_screen.dart';
 import 'package:imrabo/features/memory/presentation/screens/memory_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/ai_provider_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/settings_screen.dart';
@@ -43,7 +42,7 @@ abstract final class AppRoutes {
       case connections:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => const ConnectionsScreen(),
+          builder: (_) => const _ConnectionsUnavailableScreen(),
         );
 
       case memory:
@@ -76,6 +75,20 @@ abstract final class AppRoutes {
     return MaterialPageRoute(
       settings: settings,
       builder: (_) => const _RouteNotFoundScreen(),
+    );
+  }
+}
+
+class _ConnectionsUnavailableScreen extends StatelessWidget {
+  const _ConnectionsUnavailableScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Connections')),
+      body: const Center(
+        child: Text('Connection management is not available yet.'),
+      ),
     );
   }
 }

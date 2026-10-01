@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:imrabo/core/di/locator.dart';
 
 import 'routes.dart';
 

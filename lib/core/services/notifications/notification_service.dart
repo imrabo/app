@@ -143,7 +143,7 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> cancel(String id) {
-    return _plugin.cancel(id.hashCode);
+    return _plugin.cancel(id: id.hashCode);
   }
 
   @override

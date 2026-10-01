@@ -1,3 +1,4 @@
+import 'package:imrabo/features/tools/builtin/calculator/calculator_capability.dart';
 import 'package:imrabo/features/tools/config/tool.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
 

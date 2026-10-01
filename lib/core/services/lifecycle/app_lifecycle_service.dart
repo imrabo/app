@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' as flutter;
 
 enum AppLifecycleState { resumed, inactive, paused, detached, hidden }
 
@@ -15,7 +15,7 @@ abstract interface class AppLifecycleService {
 }
 
 class FlutterAppLifecycleService
-    with WidgetsBindingObserver
+    with flutter.WidgetsBindingObserver
     implements AppLifecycleService {
   final StreamController<AppLifecycleState> _controller =
       StreamController<AppLifecycleState>.broadcast();
@@ -30,18 +30,25 @@ class FlutterAppLifecycleService
 
   @override
   Future<void> initialize() async {
-    WidgetsBinding.instance.addObserver(this);
+    flutter.WidgetsBinding.instance.addObserver(this);
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _state = state;
-    _controller.add(state);
+  void didChangeAppLifecycleState(flutter.AppLifecycleState state) {
+    final lifecycleState = switch (state) {
+      flutter.AppLifecycleState.resumed => AppLifecycleState.resumed,
+      flutter.AppLifecycleState.inactive => AppLifecycleState.inactive,
+      flutter.AppLifecycleState.paused => AppLifecycleState.paused,
+      flutter.AppLifecycleState.detached => AppLifecycleState.detached,
+      flutter.AppLifecycleState.hidden => AppLifecycleState.hidden,
+    };
+    _state = lifecycleState;
+    _controller.add(lifecycleState);
   }
 
   @override
   Future<void> dispose() async {
-    WidgetsBinding.instance.removeObserver(this);
+    flutter.WidgetsBinding.instance.removeObserver(this);
     await _controller.close();
   }
 }

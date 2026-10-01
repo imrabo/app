@@ -1,0 +1,24 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/features/chat/presentation/bloc/chat_bloc.dart';
+import 'package:imrabo/features/memory/presentation/bloc/memory_bloc.dart';
+import 'package:imrabo/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await GetIt.instance.reset();
+  });
+
+  test('dependency injection setup registers app blocs', () async {
+    await setupLocator();
+
+    expect(locator.isRegistered<ChatBloc>(), isTrue);
+    expect(locator.isRegistered<MemoryBloc>(), isTrue);
+    expect(locator.isRegistered<SettingsBloc>(), isTrue);
+  });
+}

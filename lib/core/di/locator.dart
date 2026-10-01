@@ -3,11 +3,13 @@ import 'package:get_it/get_it.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
 import 'package:imrabo/core/network/api_service.dart';
 import 'package:imrabo/core/storage/shared_pref.dart';
+import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:imrabo/features/tools/builtin/calculator/calculator_capability.dart';
 import 'package:imrabo/features/tools/builtin/calculator/calculator_tools.dart';
 import 'package:imrabo/features/tools/config/tool_executor.dart';
 import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/chat/data/datasources/conversation_data_source.dart';
+import 'package:imrabo/features/mcp/data/datasources/mcp_local_data_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agent/agent_loop.dart';
@@ -37,12 +39,21 @@ Future<void> setupLocator() async {
   locator.registerLazySingleton<SharedPref>(
     () => SharedPref(sharedPreferences),
   );
+  locator.registerLazySingleton<SecureStorageService>(
+    AppSecureStorageService.new,
+  );
 
   // ===========================================================================
   // DATABASE
   // ===========================================================================
 
   locator.registerLazySingleton<AppDatabase>(() => AppDatabase());
+  locator.registerLazySingleton<McpLocalDataSource>(
+    () => McpLocalDataSource(
+      preferences: locator<SharedPref>(),
+      secureStorage: locator<SecureStorageService>(),
+    ),
+  );
 
   // ===========================================================================
   // HTTP
@@ -103,6 +114,9 @@ Future<void> setupLocator() async {
     () => AgentRuntime(
       llmClientResolver: locator<LlmClientResolver>(),
       settingsRepository: locator<SettingsRepository>(),
+      secureStorage: locator<SecureStorageService>(),
+      mcpLocalDataSource: locator<McpLocalDataSource>(),
+      dio: locator<Dio>(),
       toolRegistry: locator<ToolRegistry>(),
       toolExecutor: locator<ToolExecutor>(),
     ),
@@ -171,7 +185,7 @@ Future<void> setupLocator() async {
     () => MemoryBloc(repository: locator<MemoryRepository>()),
   );
 
-  locator.registerFactory<SettingsBloc>(
+  locator.registerLazySingleton<SettingsBloc>(
     () => SettingsBloc(repository: locator<SettingsRepository>()),
   );
 }

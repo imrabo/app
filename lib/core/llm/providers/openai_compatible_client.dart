@@ -60,16 +60,46 @@ class OpenAiCompatibleClient implements LlmClient {
     return _parseResponse(response.data);
   }
 
-  String _completionPath(String baseUrl) {
-    final normalized = baseUrl.trim().endsWith('/')
-        ? baseUrl.trim().substring(0, baseUrl.trim().length - 1)
-        : baseUrl.trim();
+  @override
+  Future<void> testConnection() async {
+    await dio.get(
+      _modelsPath(configuration.baseUrl),
+      options: Options(headers: _headers),
+    );
+  }
 
+  Map<String, dynamic> get _headers {
+    final headers = <String, dynamic>{'Content-Type': 'application/json'};
+    final apiKey = configuration.apiKey?.trim();
+    if (apiKey != null && apiKey.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $apiKey';
+    }
+    return headers;
+  }
+
+  String _completionPath(String baseUrl) {
+    final normalized = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+
+    if (normalized.endsWith('/v1/chat/completions') ||
+        normalized.endsWith('/chat/completions')) {
+      return normalized;
+    }
     if (normalized.endsWith('/v1')) {
       return '$normalized/chat/completions';
     }
 
     return '$normalized/v1/chat/completions';
+  }
+
+  String _modelsPath(String baseUrl) {
+    final normalized = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    if (normalized.endsWith('/v1/models') || normalized.endsWith('/models')) {
+      return normalized;
+    }
+    if (normalized.endsWith('/v1')) {
+      return '$normalized/models';
+    }
+    return '$normalized/v1/models';
   }
 
   Map<String, dynamic> _messageToJson(LlmMessage message) {
@@ -80,6 +110,12 @@ class OpenAiCompatibleClient implements LlmClient {
 
     if (message.toolCallId != null) {
       result['tool_call_id'] = message.toolCallId;
+    }
+    if (message.toolName != null) {
+      result['name'] = message.toolName;
+    }
+    if (message.toolCalls.isNotEmpty) {
+      result['tool_calls'] = message.toolCalls;
     }
 
     return result;

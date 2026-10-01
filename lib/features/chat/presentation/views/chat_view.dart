@@ -180,11 +180,20 @@ class _AppNavigation extends StatelessWidget {
 
           ListTile(
             leading: const Icon(Icons.link_rounded),
-            title: const Text('Connections'),
+            title: const Text('MCP servers'),
             onTap: () {
               Navigator.of(context).pop();
 
-              Navigator.of(context).pushNamed(AppRoutes.connections);
+              Navigator.of(context).pushNamed(AppRoutes.mcpServers);
+            },
+          ),
+
+          ListTile(
+            leading: const Icon(Icons.build_outlined),
+            title: const Text('Tools'),
+            onTap: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).pushNamed(AppRoutes.tools);
             },
           ),
 

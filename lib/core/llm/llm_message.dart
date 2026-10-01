@@ -11,6 +11,7 @@ class LlmMessage {
   final String? toolCallId;
   final String? toolName;
   final Map<String, dynamic>? toolArguments;
+  final List<Map<String, dynamic>> toolCalls;
   final Map<String, dynamic> metadata;
 
   const LlmMessage({
@@ -19,6 +20,7 @@ class LlmMessage {
     this.toolCallId,
     this.toolName,
     this.toolArguments,
+    this.toolCalls = const [],
     this.metadata = const {},
   });
 
@@ -38,16 +40,12 @@ class LlmMessage {
 
   factory LlmMessage.assistant(
     String content, {
-    String? toolCallId,
-    String? toolName,
-    Map<String, dynamic>? toolArguments,
+    List<Map<String, dynamic>> toolCalls = const [],
   }) {
     return LlmMessage(
       role: LlmMessageRole.assistant,
       content: content,
-      toolCallId: toolCallId,
-      toolName: toolName,
-      toolArguments: toolArguments,
+      toolCalls: toolCalls,
     );
   }
 

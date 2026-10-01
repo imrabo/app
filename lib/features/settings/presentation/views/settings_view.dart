@@ -166,6 +166,37 @@ class _SettingsViewState extends State<SettingsView> {
                   },
                 ),
               ),
+              const SizedBox(height: 16),
+              const _SectionTitle(title: 'Tools & integrations'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.build_outlined),
+                      title: const Text('Tools'),
+                      subtitle: const Text(
+                        'View built-in and connected MCP tools.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).pushNamed(AppRoutes.tools);
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.hub_outlined),
+                      title: const Text('MCP servers'),
+                      subtitle: const Text(
+                        'Configure remote Streamable HTTP servers.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).pushNamed(AppRoutes.mcpServers);
+                      },
+                    ),
+                  ],
+                ),
+              ),
             ],
           );
         },

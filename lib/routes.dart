@@ -4,6 +4,8 @@ import 'package:imrabo/features/chat/presentation/screens/chat_screen.dart';
 import 'package:imrabo/features/memory/presentation/screens/memory_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/ai_provider_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/settings_screen.dart';
+import 'package:imrabo/features/mcp/presentation/screens/mcp_servers_screen.dart';
+import 'package:imrabo/features/tools/presentation/tools_screen.dart';
 
 /// Application route names.
 ///
@@ -25,6 +27,8 @@ abstract final class AppRoutes {
   static const String memory = '/memory';
   static const String settings = '/settings';
   static const String aiProvider = '/ai-provider';
+  static const String mcpServers = '/mcp-servers';
+  static const String tools = '/tools';
 
   // ---------------------------------------------------------------------------
   // Route generation
@@ -60,6 +64,16 @@ abstract final class AppRoutes {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => const AiProviderScreen(),
+        );
+      case AppRoutes.mcpServers:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const McpServersScreen(),
+        );
+      case AppRoutes.tools:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const ToolsScreen(),
         );
 
       default:

@@ -65,4 +65,6 @@ class LlmResponse {
 /// Common interface for all LLM providers.
 abstract interface class LlmClient {
   Future<LlmResponse> complete(LlmRequest request);
+
+  Future<void> testConnection();
 }

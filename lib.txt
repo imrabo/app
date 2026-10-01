@@ -1,0 +1,547 @@
+ Volume in drive P is New Volume
+ Volume Serial Number is FC06-7E96
+
+ Directory of P:\project\ImRabo\imrabo\lib
+
+[.]            app.dart       [features]     [l10n]         routes.dart
+[..]           [core]         [installables] main.dart      
+               3 File(s)         16,257 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core
+
+[.]            [agent]        [llm]          [mcp]          
+[..]           [capabilities] [logging]      [storage]      
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core\agent
+
+[.]                   agent_loop.dart       agent_runtime.dart
+[..]                  agent_request.dart    agent_state.dart
+agent_context.dart    agent_response.dart   
+               6 File(s)          7,999 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core\capabilities
+
+[.]                          capability_registry.dart
+[..]                         capability_result.dart
+capability.dart              capability_type.dart
+capability_definition.dart   
+               5 File(s)          3,420 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core\llm
+
+[.]                             llm_provider.dart
+[..]                            llm_tool.dart
+llm_client.dart                 openai_compatible_client.dart
+llm_message.dart                
+               5 File(s)          8,400 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core\logging
+
+[.]              logger.dart      
+[..]             log_event.dart   
+               2 File(s)          2,419 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core\mcp
+
+[.]               [..]              mcp_client.dart   
+               1 File(s)          1,605 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core\storage
+
+[.]                        database_migrations.dart
+[..]                       
+database.dart              
+               2 File(s)          7,032 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features
+
+[.]            [chat]         [installables] [settings]     
+[..]           [connections]  [memory]       
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat
+
+[.]            [data]         [presentation] 
+[..]           [domain]       
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\data
+
+[.]            [datasources]  [models]       
+[..]           [enums]        [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\data\datasources
+
+[.]                            chat_remote_data_source.dart
+[..]                           
+chat_local_data_source.dart    
+               2 File(s)          3,978 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\data\enums
+
+[.]                           chat_message_type_enum.dart
+[..]                          
+               1 File(s)             68 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\data\models
+
+[.]                         conversation_model.dart
+[..]                        tool_execution_model.dart
+chat_message_model.dart     
+               3 File(s)          5,213 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\data\repositories
+
+[.]                         chat_repository_impl.dart
+[..]                        
+               1 File(s)          2,040 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\domain
+
+[.]            [entities]     [usecases]     
+[..]           [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\domain\entities
+
+[.]                   chat_message.dart     tool_execution.dart
+[..]                  conversation.dart     
+               3 File(s)          1,524 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\domain\repositories
+
+[.]                    chat_repository.dart   
+[..]                   
+               1 File(s)            782 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\domain\usecases
+
+[.]
+[..]
+create_conversation_usecase.dart
+delete_conversation_usecase.dart
+get_conversations_usecase.dart
+get_conversation_messages_usecase.dart
+send_message_usecase.dart
+
+               5 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\presentation
+
+[.]       [..]      [bloc]    [screens] [views]   
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\presentation\bloc
+
+[.]               chat_bloc.dart    chat_state.dart   
+[..]              chat_event.dart   
+               3 File(s)          7,006 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\presentation\screens
+
+[.]                [..]               chat_screen.dart   
+               1 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\chat\presentation\views
+
+[.]                        chat_view.dart
+[..]                       tool_execution_view.dart
+chat_input_view.dart       
+chat_message_view.dart     
+               4 File(s)          8,156 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections
+
+[.]            [data]         [presentation] 
+[..]           [domain]       
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\data
+
+[.]            [datasources]  [models]       
+[..]           [enums]        [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\data\datasources
+
+[.]                                   connections_remote_data_source.dart
+[..]                                  
+connections_local_data_source.dart    
+               2 File(s)          2,361 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\data\enums
+
+[.]                           connection_status_enum.dart
+[..]                          
+               1 File(s)             82 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\data\models
+
+[.]                            connection_model.dart
+[..]                           
+connection_config_model.dart   
+               2 File(s)          3,289 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\data\repositories
+
+[.]                                connections_repository_impl.dart
+[..]                               
+               1 File(s)          1,525 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\domain
+
+[.]            [entities]     [usecases]     
+[..]           [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\domain\entities
+
+[.]                      connection.dart          
+[..]                     connection_config.dart   
+               2 File(s)            821 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\domain\repositories
+
+[.]                           connections_repository.dart
+[..]                          
+               1 File(s)            443 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\domain\usecases
+
+[.]                              get_connection_usecase.dart
+[..]                             test_connection_usecase.dart
+create_connection_usecase.dart   update_connection_usecase.dart
+delete_connection_usecase.dart   
+get_connections_usecase.dart     
+               6 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\presentation
+
+[.]       [..]      [bloc]    [screens] [views]   
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\presentation\bloc
+
+[.]                      connections_bloc.dart    connections_state.dart
+[..]                     connections_event.dart   
+               3 File(s)          6,336 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\presentation\screens
+
+[.]                             connection_detail_screen.dart
+[..]                            
+connections_screen.dart         
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\connections\presentation\views
+
+[.]                           connection_card_view.dart
+[..]                          connection_detail_view.dart
+connections_view.dart         
+               3 File(s)          4,202 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables
+
+[.]            [data]         [presentation] 
+[..]           [domain]       
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\data
+
+[.]            [datasources]  [models]       
+[..]           [enums]        [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\data\datasources
+
+[.]                                    installables_remote_data_source.dart
+[..]                                   
+installables_local_data_source.dart    
+               2 File(s)          3,057 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\data\enums
+
+[.]                            installable_status_enum.dart
+[..]                           installable_type_enum.dart
+installable_source_enum.dart   
+               3 File(s)            203 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\data\models
+
+[.]                                 installable_model.dart
+[..]                                installable_permission_model.dart
+installable_manifest_model.dart     
+               3 File(s)          6,792 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\data\repositories
+
+[.]                                 installables_repository_impl.dart
+[..]                                
+               1 File(s)          1,844 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\domain
+
+[.]            [entities]     [usecases]     
+[..]           [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\domain\entities
+
+[.]                           installable_manifest.dart
+[..]                          installable_permission.dart
+installable.dart              
+               3 File(s)          1,819 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\domain\repositories
+
+[.]                            installables_repository.dart
+[..]                           
+               1 File(s)            477 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\domain\usecases
+
+[.]                                  get_installable_usecase.dart
+[..]                                 install_installable_usecase.dart
+disable_installable_usecase.dart     uninstall_installable_usecase.dart
+enable_installable_usecase.dart      validate_installable_usecase.dart
+get_installables_usecase.dart        
+               7 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\presentation
+
+[.]       [..]      [bloc]    [screens] [views]   
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\presentation\bloc
+
+[.]                       installables_bloc.dart    installables_state.dart
+[..]                      installables_event.dart   
+               3 File(s)          7,701 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\presentation\screens
+
+[.]                              installable_detail_screen.dart
+[..]                             
+installables_screen.dart         
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\installables\presentation\views
+
+[.]                                installable_detail_view.dart
+[..]                               installable_permission_view.dart
+installables_view.dart             installable_type_view.dart
+installable_card_view.dart         
+               5 File(s)          5,299 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory
+
+[.]            [data]         [presentation] 
+[..]           [domain]       
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\data
+
+[.]            [datasources]  [models]       
+[..]           [enums]        [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\data\datasources
+
+[.]                             memory_local_data_source.dart
+[..]                            
+               1 File(s)          2,837 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\data\enums
+
+[.]                      memory_scope_enum.dart   
+[..]                     memory_type_enum.dart    
+               2 File(s)            152 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\data\models
+
+[.]                 [..]                memory_model.dart   
+               1 File(s)          1,626 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\data\repositories
+
+[.]                           memory_repository_impl.dart
+[..]                          
+               1 File(s)          1,254 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\domain
+
+[.]            [entities]     [usecases]     
+[..]           [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\domain\entities
+
+[.]           [..]          memory.dart   
+               1 File(s)            519 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\domain\repositories
+
+[.]                      memory_repository.dart   
+[..]                     
+               1 File(s)            415 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\domain\usecases
+
+[.]                            get_memory_usecase.dart
+[..]                           search_memories_usecase.dart
+create_memory_usecase.dart     update_memory_usecase.dart
+delete_memory_usecase.dart     
+get_memories_usecase.dart      
+               6 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\presentation
+
+[.]       [..]      [bloc]    [screens] [views]   
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\presentation\bloc
+
+[.]                 memory_bloc.dart    memory_state.dart   
+[..]                memory_event.dart   
+               3 File(s)          5,430 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\presentation\screens
+
+[.]                  memory_screen.dart   
+[..]                 
+               1 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\memory\presentation\views
+
+[.]                     memory_card_view.dart   
+[..]                    memory_view.dart        
+               2 File(s)          4,291 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings
+
+[.]            [data]         [presentation] 
+[..]           [domain]       
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\data
+
+[.]            [datasources]  [models]       
+[..]           [enums]        [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\data\datasources
+
+[.]                               settings_local_data_source.dart
+[..]                              
+               1 File(s)          3,002 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\data\enums
+
+[.]                           theme_mode_enum.dart
+[..]                          
+llm_provider_type_enum.dart   
+               2 File(s)            114 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\data\models
+
+[.]                   settings_model.dart   
+[..]                  
+               1 File(s)          1,760 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\data\repositories
+
+[.]                             settings_repository_impl.dart
+[..]                            
+               1 File(s)            895 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\domain
+
+[.]            [entities]     [usecases]     
+[..]           [repositories] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\domain\entities
+
+[.]             [..]            settings.dart   
+               1 File(s)            580 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\domain\repositories
+
+[.]                        settings_repository.dart
+[..]                       
+               1 File(s)            283 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\domain\usecases
+
+[.]                                update_llm_settings_usecase.dart
+[..]                               update_settings_usecase.dart
+get_llm_settings_usecase.dart      
+get_settings_usecase.dart          
+               4 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\presentation
+
+[.]       [..]      [bloc]    [screens] [views]   
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\presentation\bloc
+
+[.]                   settings_bloc.dart    settings_state.dart
+[..]                  settings_event.dart   
+               3 File(s)          3,649 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\presentation\screens
+
+[.]                    settings_screen.dart   
+[..]                   
+               1 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\settings\presentation\views
+
+[.]                          settings_view.dart
+[..]                         
+settings_section_view.dart   
+               2 File(s)          5,895 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\installables
+
+[.]       [..]      [builtin] 
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\installables\builtin
+
+[.]          [..]         [calculator] [clipboard]  [files]      
+               0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\installables\builtin\calculator
+
+[.]                          calculator_tools.dart
+[..]                         
+calculator_capability.dart   
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\installables\builtin\clipboard
+
+[.]                         clipboard_tools.dart
+[..]                        
+clipboard_capability.dart   
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\installables\builtin\files
+
+[.]                    file_capability.dart   
+[..]                   file_tools.dart        
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\l10n
+
+[.]                         app_localizations.dart
+[..]                        app_localizations_en.dart
+app_en.arb                  
+               3 File(s)        169,657 bytes
+
+     Total Files Listed:
+             146 File(s)        324,509 bytes
+             254 Dir(s)   7,539,515,392 bytes free

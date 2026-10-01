@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../data/enums/llm_provider_type.dart';
+import '../../data/enums/theme_mode_type.dart';
+import '../bloc/settings_bloc.dart';
+import '../bloc/settings_event.dart';
+import '../bloc/settings_state.dart';
+
+class SettingsView extends StatefulWidget {
+  const SettingsView({super.key});
+
+  @override
+  State<SettingsView> createState() => _SettingsViewState();
+}
+
+class _SettingsViewState extends State<SettingsView> {
+  @override
+  void initState() {
+    super.initState();
+
+    context.read<SettingsBloc>().add(const LoadSettings());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: BlocBuilder<SettingsBloc, SettingsState>(
+        builder: (context, state) {
+          if (state.status == SettingsStatus.loading ||
+              state.status == SettingsStatus.initial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (state.settings == null) {
+            return Center(
+              child: Text(state.errorMessage ?? 'Settings are unavailable.'),
+            );
+          }
+
+          final settings = state.settings!;
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const _SectionTitle(title: 'Appearance'),
+              Card(
+                child: ListTile(
+                  title: const Text('Theme'),
+                  subtitle: Text(settings.themeMode.name),
+                  trailing: DropdownButton<ThemeModeType>(
+                    value: settings.themeMode,
+                    onChanged: (value) {
+                      if (value == null) {
+                        return;
+                      }
+
+                      final updated = settings.copyWith(themeMode: value);
+
+                      context.read<SettingsBloc>().add(UpdateSettings(updated));
+                    },
+                    items: ThemeModeType.values
+                        .map(
+                          (mode) => DropdownMenuItem(
+                            value: mode,
+                            child: Text(mode.name),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const _SectionTitle(title: 'LLM'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: const Text('Provider'),
+                      trailing: DropdownButton<LlmProviderType>(
+                        value: settings.llmProvider,
+                        onChanged: (value) {
+                          if (value == null) {
+                            return;
+                          }
+
+                          final updated = settings.copyWith(llmProvider: value);
+
+                          context.read<SettingsBloc>().add(
+                            UpdateLlmSettings(updated),
+                          );
+                        },
+                        items: LlmProviderType.values
+                            .map(
+                              (provider) => DropdownMenuItem(
+                                value: provider,
+                                child: Text(provider.name),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: const Text('Base URL'),
+                      subtitle: Text(settings.llmBaseUrl ?? 'Not configured'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: const Text('Model'),
+                      subtitle: Text(settings.llmModel ?? 'Not configured'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              const _SectionTitle(title: 'Application'),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Memory'),
+                      value: settings.enableMemory,
+                      onChanged: (value) {
+                        final updated = settings.copyWith(enableMemory: value);
+
+                        context.read<SettingsBloc>().add(
+                          UpdateSettings(updated),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: const Text('Notifications'),
+                      value: settings.enableNotifications,
+                      onChanged: (value) {
+                        final updated = settings.copyWith(
+                          enableNotifications: value,
+                        );
+
+                        context.read<SettingsBloc>().add(
+                          UpdateSettings(updated),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String title;
+
+  const _SectionTitle({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    );
+  }
+}

@@ -1,41 +1,11 @@
 import 'log_event.dart';
 
-abstract interface class Logger {
-  Future<void> log(
-    LogEvent event,
-  );
+class Logger {
+  const Logger._();
 
-  Future<void> debug(
-    String message, {
-    Map<String, dynamic> metadata,
-  });
+  void log(LogEvent event) {
+    final metadata = event.metadata.isEmpty ? '' : ' ${event.metadata}';
 
-  Future<void> info(
-    String message, {
-    Map<String, dynamic> metadata,
-  });
-
-  Future<void> warning(
-    String message, {
-    Map<String, dynamic> metadata,
-  });
-
-  Future<void> error(
-    String message, {
-    Map<String, dynamic> metadata,
-  });
-}
-
-class ConsoleLogger implements Logger {
-  const ConsoleLogger();
-
-  @override
-  Future<void> log(LogEvent event) async {
-    final metadata = event.metadata.isEmpty
-        ? ''
-        : ' ${event.metadata}';
-
-    // ignore: avoid_print
     print(
       '[${event.level.name.toUpperCase()}] '
       '${event.timestamp.toIso8601String()} '
@@ -43,12 +13,8 @@ class ConsoleLogger implements Logger {
     );
   }
 
-  @override
-  Future<void> debug(
-    String message, {
-    Map<String, dynamic> metadata = const {},
-  }) {
-    return log(
+  void debug(String message, {Map<String, dynamic> metadata = const {}}) {
+    log(
       LogEvent(
         level: LogLevel.debug,
         message: message,
@@ -58,12 +24,8 @@ class ConsoleLogger implements Logger {
     );
   }
 
-  @override
-  Future<void> info(
-    String message, {
-    Map<String, dynamic> metadata = const {},
-  }) {
-    return log(
+  void info(String message, {Map<String, dynamic> metadata = const {}}) {
+    log(
       LogEvent(
         level: LogLevel.info,
         message: message,
@@ -73,12 +35,8 @@ class ConsoleLogger implements Logger {
     );
   }
 
-  @override
-  Future<void> warning(
-    String message, {
-    Map<String, dynamic> metadata = const {},
-  }) {
-    return log(
+  void warning(String message, {Map<String, dynamic> metadata = const {}}) {
+    log(
       LogEvent(
         level: LogLevel.warning,
         message: message,
@@ -88,12 +46,8 @@ class ConsoleLogger implements Logger {
     );
   }
 
-  @override
-  Future<void> error(
-    String message, {
-    Map<String, dynamic> metadata = const {},
-  }) {
-    return log(
+  void error(String message, {Map<String, dynamic> metadata = const {}}) {
+    log(
       LogEvent(
         level: LogLevel.error,
         message: message,
@@ -103,3 +57,5 @@ class ConsoleLogger implements Logger {
     );
   }
 }
+
+const logger = Logger._();

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../../../core/logging/logger.dart';
 import '../../../../core/storage/database.dart';
 import '../models/connection_model.dart';
 
@@ -10,79 +11,218 @@ class ConnectionsLocalDataSource {
 
   ConnectionsLocalDataSource({required this.database});
 
-  @override
   Future<List<ConnectionModel>> getConnections() async {
-    final db = await database.database;
+    logger.debug('Loading connections');
 
-    final rows = await db.query('connections', orderBy: 'created_at DESC');
+    try {
+      final db = await database.database;
 
-    return rows.map(_fromRow).toList();
+      final rows = await db.query('connections', orderBy: 'created_at DESC');
+
+      final connections = rows.map(_fromRow).toList();
+
+      logger.info(
+        'Connections loaded',
+        metadata: {'count': connections.length},
+      );
+
+      return connections;
+    } catch (error, stackTrace) {
+      logger.error(
+        'Failed to load connections',
+        metadata: {
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        },
+      );
+
+      rethrow;
+    }
   }
 
-  @override
   Future<ConnectionModel?> getConnection(String connectionId) async {
-    final db = await database.database;
-
-    final rows = await db.query(
-      'connections',
-      where: 'id = ?',
-      whereArgs: [connectionId],
-      limit: 1,
+    logger.debug(
+      'Loading connection',
+      metadata: {'connectionId': connectionId},
     );
 
-    if (rows.isEmpty) {
-      return null;
+    try {
+      final db = await database.database;
+
+      final rows = await db.query(
+        'connections',
+        where: 'id = ?',
+        whereArgs: [connectionId],
+        limit: 1,
+      );
+
+      if (rows.isEmpty) {
+        logger.warning(
+          'Connection not found',
+          metadata: {'connectionId': connectionId},
+        );
+
+        return null;
+      }
+
+      final connection = _fromRow(rows.first);
+
+      logger.info(
+        'Connection loaded',
+        metadata: {'connectionId': connectionId},
+      );
+
+      return connection;
+    } catch (error, stackTrace) {
+      logger.error(
+        'Failed to load connection',
+        metadata: {
+          'connectionId': connectionId,
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        },
+      );
+
+      rethrow;
     }
-
-    return _fromRow(rows.first);
   }
 
-  @override
   Future<void> saveConnection(ConnectionModel connection) async {
-    final db = await database.database;
+    logger.debug(
+      'Saving connection',
+      metadata: {
+        'connectionId': connection.id,
+        'name': connection.name,
+        'type': connection.type,
+        'status': connection.status,
+      },
+    );
 
-    final json = connection.toJson();
+    try {
+      final db = await database.database;
 
-    await db.insert('connections', {
-      'id': json['id'],
-      'name': json['name'],
-      'type': json['type'],
-      'status': json['status'],
-      'config': jsonEncode(json['config']),
-      'created_at': json['createdAt'],
-      'updated_at': json['updatedAt'],
-      'metadata': json['metadata'] != null
-          ? jsonEncode(json['metadata'])
-          : null,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+      final json = connection.toJson();
+
+      await db.insert('connections', {
+        'id': json['id'],
+        'name': json['name'],
+        'type': json['type'],
+        'status': json['status'],
+        'config': jsonEncode(json['config']),
+        'created_at': json['createdAt'],
+        'updated_at': json['updatedAt'],
+        'metadata': json['metadata'] != null
+            ? jsonEncode(json['metadata'])
+            : null,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      logger.info(
+        'Connection saved',
+        metadata: {'connectionId': connection.id, 'name': connection.name},
+      );
+    } catch (error, stackTrace) {
+      logger.error(
+        'Failed to save connection',
+        metadata: {
+          'connectionId': connection.id,
+          'name': connection.name,
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        },
+      );
+
+      rethrow;
+    }
   }
 
-  @override
   Future<void> deleteConnection(String connectionId) async {
-    final db = await database.database;
+    logger.debug(
+      'Deleting connection',
+      metadata: {'connectionId': connectionId},
+    );
 
-    await db.delete('connections', where: 'id = ?', whereArgs: [connectionId]);
+    try {
+      final db = await database.database;
+
+      final deleted = await db.delete(
+        'connections',
+        where: 'id = ?',
+        whereArgs: [connectionId],
+      );
+
+      logger.info(
+        'Connection deleted',
+        metadata: {'connectionId': connectionId, 'deletedRows': deleted},
+      );
+    } catch (error, stackTrace) {
+      logger.error(
+        'Failed to delete connection',
+        metadata: {
+          'connectionId': connectionId,
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        },
+      );
+
+      rethrow;
+    }
   }
 
-  @override
   Future<void> clearConnections() async {
-    final db = await database.database;
+    logger.warning('Clearing all connections');
 
-    await db.delete('connections');
+    try {
+      final db = await database.database;
+
+      final deleted = await db.delete('connections');
+
+      logger.info(
+        'All connections cleared',
+        metadata: {'deletedRows': deleted},
+      );
+    } catch (error, stackTrace) {
+      logger.error(
+        'Failed to clear connections',
+        metadata: {
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        },
+      );
+
+      rethrow;
+    }
   }
 
   ConnectionModel _fromRow(Map<String, dynamic> row) {
-    return ConnectionModel.fromJson({
-      'id': row['id'],
-      'name': row['name'],
-      'type': row['type'],
-      'status': row['status'],
-      'config': jsonDecode(row['config'] as String),
-      'createdAt': row['created_at'],
-      'updatedAt': row['updated_at'],
-      'metadata': row['metadata'] != null
-          ? jsonDecode(row['metadata'] as String)
-          : null,
-    });
+    logger.debug(
+      'Mapping connection database row',
+      metadata: {'connectionId': row['id']},
+    );
+
+    try {
+      return ConnectionModel.fromJson({
+        'id': row['id'],
+        'name': row['name'],
+        'type': row['type'],
+        'status': row['status'],
+        'config': jsonDecode(row['config'] as String),
+        'createdAt': row['created_at'],
+        'updatedAt': row['updated_at'],
+        'metadata': row['metadata'] != null
+            ? jsonDecode(row['metadata'] as String)
+            : null,
+      });
+    } catch (error, stackTrace) {
+      logger.error(
+        'Failed to map connection database row',
+        metadata: {
+          'connectionId': row['id'],
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        },
+      );
+
+      rethrow;
+    }
   }
 }

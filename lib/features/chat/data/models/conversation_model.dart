@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../domain/entities/conversation.dart';
 
 class ConversationModel extends Conversation {
@@ -38,6 +40,29 @@ class ConversationModel extends Conversation {
     );
   }
 
+  factory ConversationModel.fromDatabaseRow(Map<String, dynamic> row) {
+    final metadata = row['metadata'];
+
+    return ConversationModel(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      createdAt: DateTime.parse(row['created_at'] as String),
+      updatedAt: row['updated_at'] != null
+          ? DateTime.parse(row['updated_at'] as String)
+          : null,
+      lastMessageAt: row['last_message_at'] != null
+          ? DateTime.parse(row['last_message_at'] as String)
+          : null,
+      metadata: metadata != null
+          ? Map<String, dynamic>.from(
+              metadata is String
+                  ? jsonDecode(metadata) as Map
+                  : metadata as Map,
+            )
+          : null,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -46,6 +71,17 @@ class ConversationModel extends Conversation {
       'updatedAt': updatedAt?.toIso8601String(),
       'lastMessageAt': lastMessageAt?.toIso8601String(),
       'metadata': metadata,
+    };
+  }
+
+  Map<String, dynamic> toDatabaseRow() {
+    return {
+      'id': id,
+      'title': title,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt?.toIso8601String(),
+      'last_message_at': lastMessageAt?.toIso8601String(),
+      'metadata': metadata != null ? jsonEncode(metadata) : null,
     };
   }
 }

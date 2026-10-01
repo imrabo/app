@@ -7,9 +7,7 @@ import 'chat_state.dart';
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final ChatRepository repository;
 
-  ChatBloc({
-    required this.repository,
-  }) : super(const ChatState()) {
+  ChatBloc({required this.repository}) : super(const ChatState()) {
     on<LoadConversations>(_onLoadConversations);
     on<LoadConversation>(_onLoadConversation);
     on<CreateConversation>(_onCreateConversation);
@@ -23,23 +21,18 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     LoadConversations event,
     Emitter<ChatState> emit,
   ) async {
-    emit(state.copyWith(
-      status: ChatStatus.loading,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: ChatStatus.loading, clearError: true));
 
     try {
       final conversations = await repository.getConversations();
 
-      emit(state.copyWith(
-        status: ChatStatus.loaded,
-        conversations: conversations,
-      ));
+      emit(
+        state.copyWith(status: ChatStatus.loaded, conversations: conversations),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: ChatStatus.failure,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
+      );
     }
   }
 
@@ -47,10 +40,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     LoadConversation event,
     Emitter<ChatState> emit,
   ) async {
-    emit(state.copyWith(
-      status: ChatStatus.loading,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: ChatStatus.loading, clearError: true));
 
     try {
       final conversation = await repository.getConversation(
@@ -58,10 +48,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       );
 
       if (conversation == null) {
-        emit(state.copyWith(
-          status: ChatStatus.failure,
-          errorMessage: 'Conversation not found.',
-        ));
+        emit(
+          state.copyWith(
+            status: ChatStatus.failure,
+            errorMessage: 'Conversation not found.',
+          ),
+        );
         return;
       }
 
@@ -69,16 +61,17 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         event.conversationId,
       );
 
-      emit(state.copyWith(
-        status: ChatStatus.loaded,
-        activeConversation: conversation,
-        messages: messages,
-      ));
+      emit(
+        state.copyWith(
+          status: ChatStatus.loaded,
+          activeConversation: conversation,
+          messages: messages,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: ChatStatus.failure,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
+      );
     }
   }
 
@@ -86,30 +79,25 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     CreateConversation event,
     Emitter<ChatState> emit,
   ) async {
-    emit(state.copyWith(
-      status: ChatStatus.creating,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: ChatStatus.creating, clearError: true));
 
     try {
       final conversation = await repository.createConversation(
         title: event.title,
       );
 
-      emit(state.copyWith(
-        status: ChatStatus.loaded,
-        conversations: [
-          conversation,
-          ...state.conversations,
-        ],
-        activeConversation: conversation,
-        messages: const [],
-      ));
+      emit(
+        state.copyWith(
+          status: ChatStatus.loaded,
+          conversations: [conversation, ...state.conversations],
+          activeConversation: conversation,
+          messages: const [],
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: ChatStatus.failure,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
+      );
     }
   }
 
@@ -117,10 +105,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     DeleteConversation event,
     Emitter<ChatState> emit,
   ) async {
-    emit(state.copyWith(
-      status: ChatStatus.deleting,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: ChatStatus.deleting, clearError: true));
 
     try {
       await repository.deleteConversation(event.conversationId);
@@ -129,20 +114,20 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           .where((item) => item.id != event.conversationId)
           .toList();
 
-      final isActive =
-          state.activeConversation?.id == event.conversationId;
+      final isActive = state.activeConversation?.id == event.conversationId;
 
-      emit(state.copyWith(
-        status: ChatStatus.loaded,
-        conversations: conversations,
-        clearActiveConversation: isActive,
-        messages: isActive ? const [] : state.messages,
-      ));
+      emit(
+        state.copyWith(
+          status: ChatStatus.loaded,
+          conversations: conversations,
+          clearActiveConversation: isActive,
+          messages: isActive ? const [] : state.messages,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: ChatStatus.failure,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
+      );
     }
   }
 
@@ -150,10 +135,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     SendMessage event,
     Emitter<ChatState> emit,
   ) async {
-    emit(state.copyWith(
-      status: ChatStatus.sending,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: ChatStatus.sending, clearError: true));
 
     try {
       final message = await repository.sendMessage(
@@ -161,39 +143,24 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         content: event.content,
       );
 
-      emit(state.copyWith(
-        status: ChatStatus.loaded,
-        messages: [
-          ...state.messages,
-          message,
-        ],
-      ));
+      emit(
+        state.copyWith(
+          status: ChatStatus.loaded,
+          messages: [...state.messages, message],
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: ChatStatus.failure,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
+      );
     }
   }
 
-  void _onAddMessage(
-    AddMessage event,
-    Emitter<ChatState> emit,
-  ) {
-    emit(state.copyWith(
-      messages: [
-        ...state.messages,
-        event.message,
-      ],
-    ));
+  void _onAddMessage(AddMessage event, Emitter<ChatState> emit) {
+    emit(state.copyWith(messages: [...state.messages, event.message]));
   }
 
-  void _onClearError(
-    ClearChatError event,
-    Emitter<ChatState> emit,
-  ) {
-    emit(state.copyWith(
-      clearError: true,
-    ));
+  void _onClearError(ClearChatError event, Emitter<ChatState> emit) {
+    emit(state.copyWith(clearError: true));
   }
 }

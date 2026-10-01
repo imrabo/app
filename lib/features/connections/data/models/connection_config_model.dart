@@ -1,13 +1,10 @@
 import '../../domain/entities/connection_config.dart';
 
-class ConnectionConfigModel {
-  final String? endpoint;
-  final Map<String, dynamic> parameters;
-  final Map<String, dynamic>? metadata;
+class ConnectionConfigModel extends ConnectionConfig {
   const ConnectionConfigModel({
-    required this.endpoint,
-    required this.parameters,
-    this.metadata,
+    super.endpoint,
+    super.parameters = const {},
+    super.metadata,
   });
 
   factory ConnectionConfigModel.fromJson(Map<String, dynamic> json) {

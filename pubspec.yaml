@@ -80,6 +80,7 @@ dependencies:
   # UTILITIES
   intl: ^0.20.2
   collection: ^1.19.1
+  flutter_screenutil: ^5.9.3
 
 dev_dependencies:
   flutter_test:

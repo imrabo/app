@@ -1,34 +1,39 @@
-import '../../domain/entities/settings.dart';
-import '../enums/llm_provider_type_enum.dart';
-import '../enums/theme_mode_enum.dart';
+import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
+import 'package:imrabo/features/settings/data/enums/theme_mode_enum.dart';
+import 'package:imrabo/features/settings/domain/entities/settings.dart';
 
-class SettingsModel extends Settings {
+class SettingsModel {
+  final ThemeModeType themeMode;
+  final LlmProviderType llmProvider;
+  final String? llmBaseUrl;
+  final String? llmModel;
+  final bool enableMemory;
+  final bool enableNotifications;
+  final Map<String, dynamic>? metadata;
+  final DateTime updatedAt;
   const SettingsModel({
-    required super.themeMode,
-    required super.llmProvider,
-    super.llmBaseUrl,
-    super.llmModel,
-    super.enableMemory,
-    super.enableNotifications,
-    super.metadata,
+    required this.themeMode,
+    required this.llmProvider,
+    this.llmBaseUrl,
+    this.llmModel,
+    this.enableMemory = true,
+    this.enableNotifications = true,
+    this.metadata,
+    required this.updatedAt,
   });
 
   factory SettingsModel.fromJson(Map<String, dynamic> json) {
     return SettingsModel(
-      themeMode: ThemeModeType.values.byName(
-        json['themeMode'] as String,
-      ),
-      llmProvider: LlmProviderType.values.byName(
-        json['llmProvider'] as String,
-      ),
+      themeMode: ThemeModeType.values.byName(json['themeMode'] as String),
+      llmProvider: LlmProviderType.values.byName(json['llmProvider'] as String),
       llmBaseUrl: json['llmBaseUrl'] as String?,
       llmModel: json['llmModel'] as String?,
       enableMemory: json['enableMemory'] as bool? ?? true,
-      enableNotifications:
-          json['enableNotifications'] as bool? ?? true,
+      enableNotifications: json['enableNotifications'] as bool? ?? true,
       metadata: json['metadata'] != null
           ? Map<String, dynamic>.from(json['metadata'] as Map)
           : null,
+      updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
   }
 
@@ -41,6 +46,19 @@ class SettingsModel extends Settings {
       enableMemory: entity.enableMemory,
       enableNotifications: entity.enableNotifications,
       metadata: entity.metadata,
+      updatedAt: entity.updatedAt,
+    );
+  }
+  Settings toEntity() {
+    return Settings(
+      themeMode: themeMode,
+      llmProvider: llmProvider,
+      llmBaseUrl: llmBaseUrl,
+      llmModel: llmModel,
+      enableMemory: enableMemory,
+      enableNotifications: enableNotifications,
+      metadata: metadata,
+      updatedAt: updatedAt,
     );
   }
 
@@ -53,6 +71,7 @@ class SettingsModel extends Settings {
       'enableMemory': enableMemory,
       'enableNotifications': enableNotifications,
       'metadata': metadata,
+      'updatedAt': updatedAt.toIso8601String(),
     };
   }
 }

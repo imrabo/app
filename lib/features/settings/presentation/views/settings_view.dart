@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../data/enums/llm_provider_type.dart';
-import '../../data/enums/theme_mode_type.dart';
+import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
+import 'package:imrabo/features/settings/data/enums/theme_mode_enum.dart';
+import 'package:imrabo/routes.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
 import '../bloc/settings_state.dart';
@@ -145,6 +145,25 @@ class _SettingsViewState extends State<SettingsView> {
                       },
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              const _SectionTitle(title: 'AI'),
+
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.auto_awesome_rounded),
+                  title: const Text('AI Provider'),
+                  subtitle: Text(
+                    '${settings.llmProvider.name}'
+                    ' • '
+                    '${settings.llmModel ?? 'No model configured'}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.of(context).pushNamed(AppRoutes.aiProvider);
+                  },
                 ),
               ),
             ],

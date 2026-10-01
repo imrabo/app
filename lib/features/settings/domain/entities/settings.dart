@@ -9,6 +9,29 @@ class Settings {
   final bool enableMemory;
   final bool enableNotifications;
   final Map<String, dynamic>? metadata;
+  final DateTime updatedAt;
+
+  Settings copyWith({
+    ThemeModeType? themeMode,
+    LlmProviderType? llmProvider,
+    String? llmBaseUrl,
+    String? llmModel,
+    bool? enableMemory,
+    bool? enableNotifications,
+    Map<String, dynamic>? metadata,
+    DateTime? updatedAt,
+  }) {
+    return Settings(
+      themeMode: themeMode ?? this.themeMode,
+      llmProvider: llmProvider ?? this.llmProvider,
+      llmBaseUrl: llmBaseUrl ?? this.llmBaseUrl,
+      llmModel: llmModel ?? this.llmModel,
+      enableMemory: enableMemory ?? this.enableMemory,
+      enableNotifications: enableNotifications ?? this.enableNotifications,
+      metadata: metadata ?? this.metadata,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
 
   const Settings({
     required this.themeMode,
@@ -18,5 +41,6 @@ class Settings {
     this.enableMemory = true,
     this.enableNotifications = true,
     this.metadata,
+    required this.updatedAt,
   });
 }

@@ -1,8 +1,17 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import 'llm_client.dart';
 import 'llm_message.dart';
 
+/// Client for OpenAI-compatible chat completion APIs.
+///
+/// Supports providers exposing the standard:
+///
+/// POST /v1/chat/completions
+///
+/// API shape.
 class OpenAiCompatibleClient implements LlmClient {
   final Dio dio;
   final String baseUrl;
@@ -17,39 +26,20 @@ class OpenAiCompatibleClient implements LlmClient {
   });
 
   @override
-  Future<LlmResponse> complete(
-    LlmRequest request,
-  ) async {
+  Future<LlmResponse> complete(LlmRequest request) async {
     final model = request.model ?? defaultModel;
 
-    if (model == null || model.isEmpty) {
-      throw StateError(
-        'LLM model is required.',
-      );
+    if (model == null || model.trim().isEmpty) {
+      throw StateError('LLM model is required.');
     }
-
-    final messages = request.messages.map(
-      _messageToJson,
-    ).toList();
 
     final body = <String, dynamic>{
       'model': model,
-      'messages': messages,
+      'messages': request.messages.map(_messageToJson).toList(),
     };
 
     if (request.tools.isNotEmpty) {
-      body['tools'] = request.tools
-          .map(
-            (tool) => {
-              'type': 'function',
-              'function': {
-                'name': tool.name,
-                'description': tool.description,
-                'parameters': tool.inputSchema,
-              },
-            },
-          )
-          .toList();
+      body['tools'] = request.tools.map(_toolToJson).toList();
     }
 
     if (request.temperature != null) {
@@ -60,32 +50,25 @@ class OpenAiCompatibleClient implements LlmClient {
       body['max_tokens'] = request.maxTokens;
     }
 
-    final headers = <String, dynamic>{
-      'Content-Type': 'application/json',
-    };
+    final headers = <String, dynamic>{'Content-Type': 'application/json'};
 
-    if (apiKey != null && apiKey!.isNotEmpty) {
+    if (apiKey != null && apiKey!.trim().isNotEmpty) {
       headers['Authorization'] = 'Bearer $apiKey';
     }
 
     final response = await dio.post(
       _completionPath(),
       data: body,
-      options: Options(
-        headers: headers,
-      ),
+      options: Options(headers: headers),
     );
 
     return _parseResponse(response.data);
   }
 
   String _completionPath() {
-    final normalized = baseUrl.endsWith('/')
-        ? baseUrl.substring(
-            0,
-            baseUrl.length - 1,
-          )
-        : baseUrl;
+    final normalized = baseUrl.trim().endsWith('/')
+        ? baseUrl.trim().substring(0, baseUrl.trim().length - 1)
+        : baseUrl.trim();
 
     if (normalized.endsWith('/v1')) {
       return '$normalized/chat/completions';
@@ -94,149 +77,125 @@ class OpenAiCompatibleClient implements LlmClient {
     return '$normalized/v1/chat/completions';
   }
 
-  Map<String, dynamic> _messageToJson(
-    LlmMessage message,
-  ) {
+  Map<String, dynamic> _messageToJson(LlmMessage message) {
     final result = <String, dynamic>{
       'role': message.role.name,
       'content': message.content,
     };
 
-    if (message.role == LlmMessageRole.tool) {
-      if (message.toolCallId != null) {
-        result['tool_call_id'] = message.toolCallId;
-      }
+    if (message.toolCallId != null) {
+      result['tool_call_id'] = message.toolCallId;
     }
 
     return result;
   }
 
-  LlmResponse _parseResponse(
-    dynamic data,
-  ) {
-    if (data is! Map<String, dynamic>) {
-      throw StateError(
-        'Invalid LLM response format.',
-      );
+  Map<String, dynamic> _toolToJson(LlmTool tool) {
+    return {
+      'type': 'function',
+      'function': {
+        'name': tool.name,
+        'description': tool.description,
+        'parameters': tool.inputSchema,
+      },
+    };
+  }
+
+  LlmResponse _parseResponse(dynamic data) {
+    if (data is! Map) {
+      throw StateError('Invalid LLM response format.');
     }
 
-    final choices = data['choices'];
+    final json = Map<String, dynamic>.from(data);
+
+    final choices = json['choices'];
 
     if (choices is! List || choices.isEmpty) {
-      throw StateError(
-        'LLM response contains no choices.',
-      );
+      throw StateError('LLM response contains no choices.');
     }
 
     final firstChoice = choices.first;
 
-    if (firstChoice is! Map<String, dynamic>) {
-      throw StateError(
-        'Invalid LLM choice format.',
-      );
+    if (firstChoice is! Map) {
+      throw StateError('Invalid LLM choice format.');
     }
 
-    final message = firstChoice['message'];
+    final choice = Map<String, dynamic>.from(firstChoice);
 
-    if (message is! Map<String, dynamic>) {
-      throw StateError(
-        'LLM response contains no message.',
-      );
+    final message = choice['message'];
+
+    if (message is! Map) {
+      throw StateError('LLM response contains no message.');
     }
 
-    final content = message['content'];
+    final messageMap = Map<String, dynamic>.from(message);
+
+    final content = messageMap['content'];
 
     final toolCalls = <LlmToolCall>[];
 
-    final rawToolCalls = message['tool_calls'];
+    final rawToolCalls = messageMap['tool_calls'];
 
     if (rawToolCalls is List) {
       for (final rawToolCall in rawToolCalls) {
-        if (rawToolCall is! Map<String, dynamic>) {
+        if (rawToolCall is! Map) {
           continue;
         }
 
-        final function =
-            rawToolCall['function'];
+        final toolCall = Map<String, dynamic>.from(rawToolCall);
 
-        if (function is! Map<String, dynamic>) {
+        final function = toolCall['function'];
+
+        if (function is! Map) {
           continue;
         }
 
-        final id = rawToolCall['id']?.toString();
+        final functionMap = Map<String, dynamic>.from(function);
 
-        final name = function['name']?.toString();
+        final id = toolCall['id']?.toString();
+        final name = functionMap['name']?.toString();
 
-        if (id == null || name == null) {
+        if (id == null || id.isEmpty) {
           continue;
         }
 
-        final rawArguments =
-            function['arguments'];
-
-        Map<String, dynamic> arguments = {};
-
-        if (rawArguments is String &&
-            rawArguments.isNotEmpty) {
-          try {
-            arguments =
-                _decodeJsonObject(rawArguments);
-          } catch (_) {
-            arguments = {
-              'raw': rawArguments,
-            };
-          }
-        } else if (rawArguments
-            is Map<String, dynamic>) {
-          arguments = rawArguments;
+        if (name == null || name.isEmpty) {
+          continue;
         }
 
-        toolCalls.add(
-          LlmToolCall(
-            id: id,
-            name: name,
-            arguments: arguments,
-          ),
-        );
+        final arguments = _decodeArguments(functionMap['arguments']);
+
+        toolCalls.add(LlmToolCall(id: id, name: name, arguments: arguments));
       }
     }
 
     return LlmResponse(
       content: content?.toString() ?? '',
       toolCalls: toolCalls,
-      model: data['model']?.toString(),
-      metadata: {
-        'raw': data,
-      },
+      model: json['model']?.toString(),
+      metadata: {'raw': json},
     );
   }
 
-  Map<String, dynamic> _decodeJsonObject(
-    String value,
-  ) {
-    final decoded = _jsonDecode(value);
-
-    if (decoded is Map<String, dynamic>) {
-      return decoded;
+  Map<String, dynamic> _decodeArguments(dynamic value) {
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
     }
 
-    throw FormatException(
-      'Expected JSON object.',
-    );
-  }
+    if (value is! String || value.trim().isEmpty) {
+      return const {};
+    }
 
-  dynamic _jsonDecode(String value) {
-    return const _JsonDecoder().decode(value);
-  }
-}
+    try {
+      final decoded = jsonDecode(value);
 
-class _JsonDecoder {
-  const _JsonDecoder();
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
 
-  dynamic decode(String value) {
-    // Import dart:convert in production implementation.
-    throw UnimplementedError(
-      'JSON decoding implementation is required.',
-    );
+      return {'raw': value};
+    } catch (_) {
+      return {'raw': value};
+    }
   }
 }

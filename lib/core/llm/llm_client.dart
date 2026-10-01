@@ -1,6 +1,19 @@
 import 'llm_message.dart';
-import 'llm_tool.dart';
 
+/// Describes a tool that can be exposed to an LLM.
+class LlmTool {
+  final String name;
+  final String description;
+  final Map<String, dynamic> inputSchema;
+
+  const LlmTool({
+    required this.name,
+    required this.description,
+    this.inputSchema = const {},
+  });
+}
+
+/// Request sent to an LLM provider.
 class LlmRequest {
   final List<LlmMessage> messages;
   final List<LlmTool> tools;
@@ -19,6 +32,7 @@ class LlmRequest {
   });
 }
 
+/// Represents a tool call requested by the LLM.
 class LlmToolCall {
   final String id;
   final String name;
@@ -31,6 +45,7 @@ class LlmToolCall {
   });
 }
 
+/// Response returned by an LLM provider.
 class LlmResponse {
   final String content;
   final List<LlmToolCall> toolCalls;
@@ -47,8 +62,7 @@ class LlmResponse {
   bool get hasToolCalls => toolCalls.isNotEmpty;
 }
 
+/// Common interface for all LLM providers.
 abstract interface class LlmClient {
-  Future<LlmResponse> complete(
-    LlmRequest request,
-  );
+  Future<LlmResponse> complete(LlmRequest request);
 }

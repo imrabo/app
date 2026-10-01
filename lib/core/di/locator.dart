@@ -1,12 +1,19 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
+import 'package:imrabo/core/capabilities/calculator/calculator_tools.dart';
+import 'package:imrabo/core/llm/llm_client_resolver.dart';
+import 'package:imrabo/core/network/api_service.dart';
+import 'package:imrabo/core/storage/shared_pref.dart';
+import 'package:imrabo/features/tools/config/tool_executor.dart';
+import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/chat/data/datasources/conversation_data_source.dart';
 import 'package:imrabo/features/connections/data/datasources/connections_remote_data_source.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agent/agent_loop.dart';
 import '../agent/agent_runtime.dart';
 import '../llm/llm_client.dart';
-import '../llm/openai_compatible_client.dart';
+import '../llm/providers/openai_compatible_client.dart';
 import '../storage/database.dart';
 
 import '../../features/chat/data/datasources/chat_local_data_source.dart';
@@ -32,6 +39,13 @@ import '../../features/settings/presentation/bloc/settings_bloc.dart';
 final GetIt locator = GetIt.instance;
 
 Future<void> setupLocator() async {
+  final sharedPreferences = await SharedPreferences.getInstance();
+
+  locator.registerLazySingleton<SharedPref>(
+    () => SharedPref(sharedPreferences),
+  );
+
+  locator.registerLazySingleton<Dio>(() => Dio());
   // ===========================================================================
   // DATABASE
   // ===========================================================================
@@ -44,6 +58,10 @@ Future<void> setupLocator() async {
 
   locator.registerLazySingleton<Dio>(Dio.new);
 
+  locator.registerLazySingleton<ApiService>(
+    () => ApiService(dio: locator<Dio>()),
+  );
+
   // ===========================================================================
   // LLM
   // ===========================================================================
@@ -53,16 +71,9 @@ Future<void> setupLocator() async {
   // Ideally these should eventually come from Settings rather than being
   // hard-coded here.
   //
-
-  locator.registerLazySingleton<LlmClient>(
-    () => OpenAiCompatibleClient(
-      dio: locator<Dio>(),
-      baseUrl: 'http://192.168.1.67:1234/v1',
-      apiKey: 'lm-studio',
-      defaultModel: 'qwen3.5-4b',
-    ),
+  locator.registerLazySingleton<LlmClientResolver>(
+    () => LlmClientResolver(dio: locator<Dio>()),
   );
-
   //   curl http://localhost:1234/api/v1/chat \
   //   -H "Content-Type: application/json" \
   //   -d '{
@@ -70,6 +81,34 @@ Future<void> setupLocator() async {
   //     "system_prompt": "You answer only in rhymes.",
   //     "input": "What is your favorite color?"
   // }'
+
+  // Capabilities
+  // locator.registerLazySingleton<CalculatorCapability>(CalculatorCapability.new);
+
+  // locator.registerLazySingleton<ClipboardCapability>(ClipboardCapability.new);
+
+  // locator.registerLazySingleton<FilesCapability>(FilesCapability.new);
+
+  // Tools
+  locator.registerLazySingleton<ToolRegistry>(ToolRegistry.new);
+
+  locator.registerLazySingleton<ToolExecutor>(
+    () => ToolExecutor(registry: locator<ToolRegistry>()),
+  );
+
+  // Register native tools
+  final tools = locator<ToolRegistry>();
+
+  tools.register(CalculatorTool(capability: locator<CalculatorCapability>()));
+
+  // Agent
+  locator.registerLazySingleton<AgentRuntime>(
+    () => AgentRuntime(
+      llmClient: locator<LlmClient>(),
+      toolRegistry: locator<ToolRegistry>(),
+      toolExecutor: locator<ToolExecutor>(),
+    ),
+  );
 
   // ===========================================================================
   // AGENT

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
 import 'package:imrabo/features/settings/data/enums/theme_mode_enum.dart';
 import 'package:imrabo/features/settings/domain/entities/settings.dart';
@@ -11,6 +13,7 @@ class SettingsModel {
   final bool enableNotifications;
   final Map<String, dynamic>? metadata;
   final DateTime updatedAt;
+
   const SettingsModel({
     required this.themeMode,
     required this.llmProvider,
@@ -49,6 +52,24 @@ class SettingsModel {
       updatedAt: entity.updatedAt,
     );
   }
+
+  factory SettingsModel.fromDatabase(Map<String, dynamic> row) {
+    return SettingsModel(
+      themeMode: ThemeModeType.values.byName(row['theme_mode'] as String),
+      llmProvider: LlmProviderType.values.byName(row['llm_provider'] as String),
+      llmBaseUrl: row['llm_base_url'] as String?,
+      llmModel: row['llm_model'] as String?,
+      enableMemory: (row['enable_memory'] as int? ?? 1) == 1,
+      enableNotifications: (row['enable_notifications'] as int? ?? 1) == 1,
+      metadata: row['metadata'] != null
+          ? Map<String, dynamic>.from(
+              jsonDecode(row['metadata'] as String) as Map,
+            )
+          : null,
+      updatedAt: DateTime.parse(row['updated_at'] as String),
+    );
+  }
+
   Settings toEntity() {
     return Settings(
       themeMode: themeMode,
@@ -72,6 +93,20 @@ class SettingsModel {
       'enableNotifications': enableNotifications,
       'metadata': metadata,
       'updatedAt': updatedAt.toIso8601String(),
+    };
+  }
+
+  Map<String, dynamic> toDatabase() {
+    return {
+      'id': '1',
+      'theme_mode': themeMode.name,
+      'llm_provider': llmProvider.name,
+      'llm_base_url': llmBaseUrl,
+      'llm_model': llmModel,
+      'enable_memory': enableMemory ? 1 : 0,
+      'enable_notifications': enableNotifications ? 1 : 0,
+      'metadata': metadata != null ? jsonEncode(metadata) : null,
+      'updated_at': updatedAt.toIso8601String(),
     };
   }
 }

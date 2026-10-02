@@ -5,7 +5,7 @@
 
 [.]           app.dart      [features]    routes.dart   
 [..]          [core]        main.dart     
-               3 File(s)          3,937 bytes
+               3 File(s)          6,117 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core
 
@@ -18,12 +18,12 @@
 [.]                   agent_request.dart    
 [..]                  agent_response.dart   
 agent_loop.dart       agent_runtime.dart    
-               4 File(s)          2,723 bytes
+               4 File(s)          9,041 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\di
 
 [.]            [..]           locator.dart   
-               1 File(s)          7,943 bytes
+               1 File(s)          7,264 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\llm
 
@@ -32,13 +32,13 @@ agent_loop.dart       agent_runtime.dart
 llm_client.dart            [providers]
 llm_client_resolver.dart   
 llm_configuration.dart     
-               5 File(s)          4,164 bytes
+               5 File(s)          4,777 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\llm\providers
 
 [.]                             openai_compatible_client.dart
 [..]                            
-               1 File(s)          4,934 bytes
+               1 File(s)          6,014 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\logging
 
@@ -88,7 +88,7 @@ llm_configuration.dart
 
 [.]                   device_service.dart   
 [..]                  
-               1 File(s)          1,994 bytes
+               1 File(s)          2,037 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\services\files
 
@@ -105,7 +105,7 @@ llm_configuration.dart
 
 [.]                          app_lifecycle_service.dart
 [..]                         
-               1 File(s)          1,144 bytes
+               1 File(s)          1,613 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\services\navigation
 
@@ -118,7 +118,7 @@ deep_link_service.dart
 
 [.]                         notification_service.dart
 [..]                        
-               1 File(s)              0 bytes
+               1 File(s)          3,987 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\services\permissions
 
@@ -252,7 +252,7 @@ send_message_usecase.dart
 [..]                       tool_execution_view.dart
 chat_input_view.dart       
 chat_message_view.dart     
-               4 File(s)         23,711 bytes
+               4 File(s)         23,994 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp
 
@@ -272,7 +272,7 @@ chat_message_view.dart
 [..]                          mcp_tool_adapter.dart
 mcp_client.dart               mcp_transport.dart
 mcp_local_data_source.dart    
-               5 File(s)          1,276 bytes
+               5 File(s)         10,505 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\data\enums
 
@@ -285,7 +285,7 @@ mcp_status_enum.dart
 
 [.]                     mcp_server.dart         mcp_tool.dart
 [..]                    mcp_server_model.dart   
-               3 File(s)            599 bytes
+               3 File(s)          1,511 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\data\repositories
 
@@ -335,7 +335,7 @@ get_mcp_servers_usecase.dart
 [.]                             mcp_server_detail_screen.dart
 [..]                            
 mcp_servers_screen.dart         
-               2 File(s)              0 bytes
+               2 File(s)         11,597 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\presentation\views
 
@@ -481,7 +481,7 @@ llm_provider_type_enum.dart
  Directory of P:\project\ImRabo\imrabo\lib\features\settings\domain\entities
 
 [.]             [..]            settings.dart   
-               1 File(s)          1,361 bytes
+               1 File(s)          1,477 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\settings\domain\repositories
 
@@ -512,13 +512,13 @@ get_settings_usecase.dart
 
 [.]                       ai_provider_screen.dart   
 [..]                      settings_screen.dart      
-               2 File(s)          1,437 bytes
+               2 File(s)          1,286 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\settings\presentation\views
 
 [.]                     ai_provider_view.dart   
 [..]                    settings_view.dart      
-               2 File(s)         18,025 bytes
+               2 File(s)         23,934 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\settings\presentation\widgets
 
@@ -542,7 +542,7 @@ get_settings_usecase.dart
 [.]                          calculator_tools.dart
 [..]                         
 calculator_capability.dart   
-               2 File(s)          1,062 bytes
+               2 File(s)          3,514 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\clipboard
 
@@ -608,8 +608,9 @@ tool.dart            tool_result.dart
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\presentation
 
-[.]       [..]      [bloc]    [screens] [views]   [widgets] 
-               0 File(s)              0 bytes
+[.]                 [bloc]              tools_screen.dart   [widgets]
+[..]                [screens]           [views]             
+               1 File(s)          6,713 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\presentation\bloc
 
@@ -632,5 +633,5 @@ tool.dart            tool_result.dart
                0 File(s)              0 bytes
 
      Total Files Listed:
-             138 File(s)        190,497 bytes
-             308 Dir(s)  21,625,135,104 bytes free
+             139 File(s)        241,568 bytes
+             308 Dir(s)  21,346,516,992 bytes free

@@ -15,7 +15,15 @@ abstract interface class FileService {
 
   Future<void> delete(String path);
 
+  Future<void> copy(String source, String destination);
+
+  Future<void> move(String source, String destination);
+
+  Future<void> rename(String path, String newName);
+
   Future<List<String>> listDirectory(String path);
+
+  Future<List<String>> searchFiles(String path, String query);
 
   Future<String?> pickFile({List<String>? allowedExtensions});
 
@@ -49,12 +57,16 @@ class AppFileService implements FileService {
 
   @override
   Future<void> writeText(String path, String content) async {
-    await File(path).writeAsString(content);
+    final file = File(path);
+    await file.parent.create(recursive: true);
+    await file.writeAsString(content);
   }
 
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
-    await File(path).writeAsBytes(bytes);
+    final file = File(path);
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes);
   }
 
   @override
@@ -64,6 +76,45 @@ class AppFileService implements FileService {
     if (await file.exists()) {
       await file.delete();
     }
+  }
+
+  @override
+  Future<void> copy(String source, String destination) async {
+    final file = File(source);
+    final target = File(destination);
+
+    if (!await file.exists()) {
+      throw FileSystemException('Source file does not exist', source);
+    }
+
+    await target.parent.create(recursive: true);
+    await file.copy(destination);
+  }
+
+  @override
+  Future<void> move(String source, String destination) async {
+    final file = File(source);
+    final target = File(destination);
+
+    if (!await file.exists()) {
+      throw FileSystemException('Source file does not exist', source);
+    }
+
+    await target.parent.create(recursive: true);
+    await file.rename(destination);
+  }
+
+  @override
+  Future<void> rename(String path, String newName) async {
+    final file = File(path);
+    final parent = file.parent.path;
+    final destination = '$parent${Platform.pathSeparator}$newName';
+
+    if (!await file.exists()) {
+      throw FileSystemException('File does not exist', path);
+    }
+
+    await file.rename(destination);
   }
 
   @override
@@ -77,6 +128,30 @@ class AppFileService implements FileService {
     final entities = await directory.list().toList();
 
     return entities.map((entity) => entity.path).toList(growable: false);
+  }
+
+  @override
+  Future<List<String>> searchFiles(String path, String query) async {
+    final directory = Directory(path);
+
+    if (!await directory.exists()) {
+      return const [];
+    }
+
+    final matches = <String>[];
+    final files = await directory.list(recursive: true, followLinks: false).toList();
+
+    for (final entity in files) {
+      final name = entity.uri.pathSegments.isNotEmpty
+          ? entity.uri.pathSegments.last
+          : entity.path;
+
+      if (name.toLowerCase().contains(query.toLowerCase())) {
+        matches.add(entity.path);
+      }
+    }
+
+    return matches;
   }
 
   @override

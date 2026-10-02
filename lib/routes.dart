@@ -6,8 +6,8 @@ import 'package:imrabo/features/settings/presentation/screens/ai_provider_screen
 import 'package:imrabo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:imrabo/features/mcp/presentation/screens/mcp_servers_screen.dart';
 import 'package:imrabo/features/splash/splash_screen.dart';
+import 'package:imrabo/features/splash/permission_screen.dart';
 import 'package:imrabo/features/tools/presentation/screens/tools_screen.dart';
-import 'package:imrabo/features/tools/presentation/views/tools_view.dart';
 
 /// Application route names.
 ///
@@ -25,6 +25,7 @@ abstract final class AppRoutes {
   // ---------------------------------------------------------------------------
 
   static const String chat = '/chat';
+  static const String permissions = '/permissions';
   static const String memory = '/memory';
   static const String settings = '/settings';
   static const String aiProvider = '/ai-provider';
@@ -46,6 +47,11 @@ abstract final class AppRoutes {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => const ChatScreen(),
+        );
+      case permissions:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const PermissionScreen(),
         );
 
       case memory:

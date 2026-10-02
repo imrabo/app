@@ -22,6 +22,14 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ImRabo uses the camera when you choose a feature that captures an image.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ImRabo uses the microphone for voice input.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ImRabo accesses photos when you choose an image to share.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>ImRabo saves images only when you choose to save them.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:imrabo/core/widgets/app_toaster.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
 import 'package:imrabo/features/chat/domain/entities/chat_message.dart';
 import 'package:imrabo/features/conversation/presentation/bloc/conversation_bloc.dart';
@@ -40,8 +41,11 @@ class _ChatViewState extends State<ChatView> {
 
   void _sendMessage() {
     final content = _messageController.text.trim();
-    final conversationId =
-        context.read<ConversationBloc>().state.selectedConversation?.id;
+    final conversationId = context
+        .read<ConversationBloc>()
+        .state
+        .selectedConversation
+        ?.id;
     if (content.isEmpty || conversationId == null) return;
 
     final now = DateTime.now();
@@ -49,10 +53,12 @@ class _ChatViewState extends State<ChatView> {
       SendMessage(
         ChatMessage(
           id: '${now.microsecondsSinceEpoch}',
-          content: content,
           conversationId: conversationId,
+          content: content,
           type: ChatMessageType.user,
           createdAt: now,
+          updatedAt: now,
+          metadata: null,
         ),
       ),
     );
@@ -66,9 +72,11 @@ class _ChatViewState extends State<ChatView> {
         listenWhen: (previous, current) =>
             previous.error != current.error && current.error != null,
         listener: (context, state) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(state.error!)));
+          // ScaffoldMessenger.of(context)
+          //   ..hideCurrentSnackBar()
+          //   ..showSnackBar(SnackBar(content: Text(state.error!)));
+
+          AppToast.error(context, state.error!);
         },
       ),
       BlocListener<ConversationBloc, ConversationState>(
@@ -211,10 +219,9 @@ class _MessageComposer extends StatelessWidget {
                       ? 'Message ImRabo...'
                       : 'Select a conversation...',
                   filled: true,
-                  fillColor: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHighest
-                      .withValues(alpha: 0.55),
+                  fillColor: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 14,

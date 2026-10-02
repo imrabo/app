@@ -50,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen>
       return;
     }
 
-    Navigator.of(context).pushReplacementNamed(AppRoutes.chat);
+    Navigator.of(context).pushReplacementNamed(AppRoutes.permissions);
   }
 
   @override

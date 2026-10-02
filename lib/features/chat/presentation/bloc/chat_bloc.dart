@@ -1,132 +1,46 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../domain/repositories/chat_repository.dart';
+import 'package:imrabo/features/chat/domain/usecases/usecases.dart';
+
 import 'chat_event.dart';
 import 'chat_state.dart';
 
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
-  final ChatRepository repository;
+  final ChatUseCases chatUseCases;
 
-  ChatBloc({required this.repository}) : super(const ChatState()) {
-    on<LoadConversations>(_onLoadConversations);
-    on<LoadConversation>(_onLoadConversation);
-    on<CreateConversation>(_onCreateConversation);
-    on<DeleteConversation>(_onDeleteConversation);
+  ChatBloc({required this.chatUseCases}) : super(const ChatInitial()) {
+    on<LoadChatMessages>(_onLoadMessages);
     on<SendMessage>(_onSendMessage);
     on<AddMessage>(_onAddMessage);
     on<ClearChatError>(_onClearError);
   }
 
-  Future<void> _onLoadConversations(
-    LoadConversations event,
+  Future<void> _onLoadMessages(
+    LoadChatMessages event,
     Emitter<ChatState> emit,
   ) async {
-    emit(state.copyWith(status: ChatStatus.loading, clearError: true));
-
-    try {
-      final conversations = await repository.getConversations();
-
-      emit(
-        state.copyWith(status: ChatStatus.loaded, conversations: conversations),
-      );
-    } catch (e) {
-      emit(
-        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
-      );
+    final id = event.conversationId;
+    if (id == null) {
+      emit(const ChatLoaded(data: ChatData()));
+      return;
     }
-  }
 
-  Future<void> _onLoadConversation(
-    LoadConversation event,
-    Emitter<ChatState> emit,
-  ) async {
-    emit(state.copyWith(status: ChatStatus.loading, clearError: true));
-
+    emit(ChatLoading(data: ChatData(conversationId: id)));
     try {
-      final conversation = await repository.getConversation(
-        event.conversationId,
-      );
-
-      if (conversation == null) {
-        emit(
-          state.copyWith(
-            status: ChatStatus.failure,
-            errorMessage: 'Conversation not found.',
-          ),
-        );
-        return;
-      }
-
-      final messages = await repository.getConversationMessages(
-        event.conversationId,
-      );
-
+      final messages = await chatUseCases.getMessages(id);
+      if (state.conversationId != id) return;
       emit(
-        state.copyWith(
-          status: ChatStatus.loaded,
-          activeConversation: conversation,
-          messages: messages,
+        ChatLoaded(
+          data: ChatData(conversationId: id, messages: messages),
         ),
       );
-    } catch (e) {
+    } catch (error) {
+      if (state.conversationId != id) return;
       emit(
-        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
-      );
-    }
-  }
-
-  Future<void> _onCreateConversation(
-    CreateConversation event,
-    Emitter<ChatState> emit,
-  ) async {
-    emit(state.copyWith(status: ChatStatus.creating, clearError: true));
-
-    try {
-      final conversation = await repository.createConversation(
-        title: event.title,
-      );
-
-      emit(
-        state.copyWith(
-          status: ChatStatus.loaded,
-          conversations: [conversation, ...state.conversations],
-          activeConversation: conversation,
-          messages: const [],
+        ChatFailure(
+          message: error.toString(),
+          data: ChatData(conversationId: id),
         ),
-      );
-    } catch (e) {
-      emit(
-        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
-      );
-    }
-  }
-
-  Future<void> _onDeleteConversation(
-    DeleteConversation event,
-    Emitter<ChatState> emit,
-  ) async {
-    emit(state.copyWith(status: ChatStatus.deleting, clearError: true));
-
-    try {
-      await repository.deleteConversation(event.conversationId);
-
-      final conversations = state.conversations
-          .where((item) => item.id != event.conversationId)
-          .toList();
-
-      final isActive = state.activeConversation?.id == event.conversationId;
-
-      emit(
-        state.copyWith(
-          status: ChatStatus.loaded,
-          conversations: conversations,
-          clearActiveConversation: isActive,
-          messages: isActive ? const [] : state.messages,
-        ),
-      );
-    } catch (e) {
-      emit(
-        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
       );
     }
   }
@@ -135,32 +49,58 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     SendMessage event,
     Emitter<ChatState> emit,
   ) async {
-    emit(state.copyWith(status: ChatStatus.sending, clearError: true));
-
-    try {
-      final message = await repository.sendMessage(
-        conversationId: event.conversationId,
-        content: event.content,
-      );
-
+    final previous = state.data;
+    if (previous.conversationId == null ||
+        previous.conversationId != event.message.conversationId) {
       emit(
-        state.copyWith(
-          status: ChatStatus.loaded,
-          messages: [...state.messages, message],
+        ChatFailure(
+          message: 'Select a conversation before sending a message.',
+          data: previous,
         ),
       );
-    } catch (e) {
+      return;
+    }
+
+    final userMessage = event.message;
+    final visibleMessages = [...previous.messages, userMessage];
+    final sendingData = previous.copyWith(messages: visibleMessages);
+    emit(ChatSending(data: sendingData));
+
+    try {
+      await chatUseCases.saveMessage(userMessage);
+      final assistantMessage = await chatUseCases.sendMessage(
+        message: userMessage,
+      );
+      await chatUseCases.saveMessage(assistantMessage);
+      if (state.conversationId != previous.conversationId) return;
       emit(
-        state.copyWith(status: ChatStatus.failure, errorMessage: e.toString()),
+        ChatLoaded(
+          data: previous.copyWith(
+            messages: [...visibleMessages, assistantMessage],
+          ),
+          didSendMessage: true,
+        ),
+      );
+    } catch (error) {
+      if (state.conversationId != previous.conversationId) return;
+      emit(
+        ChatFailure(
+          message: error.toString(),
+          data: previous.copyWith(messages: visibleMessages),
+        ),
       );
     }
   }
 
   void _onAddMessage(AddMessage event, Emitter<ChatState> emit) {
-    emit(state.copyWith(messages: [...state.messages, event.message]));
+    emit(
+      ChatLoaded(
+        data: state.data.copyWith(messages: [...state.messages, event.message]),
+      ),
+    );
   }
 
   void _onClearError(ClearChatError event, Emitter<ChatState> emit) {
-    emit(state.copyWith(clearError: true));
+    emit(ChatLoaded(data: state.data));
   }
 }

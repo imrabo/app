@@ -3,20 +3,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:imrabo/features/chat/presentation/views/chat_view.dart';
+import 'package:imrabo/features/conversation/presentation/bloc/conversation_bloc.dart';
 
-class ChatScreen extends StatefulWidget {
+class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
 
   @override
-  State<ChatScreen> createState() => _ChatScreenState();
-}
-
-class _ChatScreenState extends State<ChatScreen> {
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: locator<ChatBloc>(),
-      child: const ChatView(),
-    );
-  }
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (_) => locator<ChatBloc>()),
+      BlocProvider(create: (_) => locator<ConversationBloc>()),
+    ],
+    child: const ChatView(),
+  );
 }

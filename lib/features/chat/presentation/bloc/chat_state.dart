@@ -1,50 +1,61 @@
 import '../../domain/entities/chat_message.dart';
-import '../../domain/entities/conversation.dart';
+import '../../domain/entities/tool_execution.dart';
 
-enum ChatStatus {
-  initial,
-  loading,
-  loaded,
-  creating,
-  sending,
-  deleting,
-  failure,
-}
-
-class ChatState {
-  final ChatStatus status;
-  final List<Conversation> conversations;
-  final Conversation? activeConversation;
+class ChatData {
+  final String? conversationId;
   final List<ChatMessage> messages;
-  final String? errorMessage;
+  final List<ToolExecution> toolExecutions;
 
-  const ChatState({
-    this.status = ChatStatus.initial,
-    this.conversations = const [],
-    this.activeConversation,
+  const ChatData({
+    this.conversationId,
     this.messages = const [],
-    this.errorMessage,
+    this.toolExecutions = const [],
   });
 
-  ChatState copyWith({
-    ChatStatus? status,
-    List<Conversation>? conversations,
-    Conversation? activeConversation,
+  ChatData copyWith({
+    String? conversationId,
     List<ChatMessage>? messages,
-    String? errorMessage,
-    bool clearActiveConversation = false,
-    bool clearError = false,
-  }) {
-    return ChatState(
-      status: status ?? this.status,
-      conversations: conversations ?? this.conversations,
-      activeConversation: clearActiveConversation
-          ? null
-          : activeConversation ?? this.activeConversation,
-      messages: messages ?? this.messages,
-      errorMessage: clearError
-          ? null
-          : errorMessage ?? this.errorMessage,
-    );
-  }
+    List<ToolExecution>? toolExecutions,
+    bool clearConversation = false,
+  }) => ChatData(
+    conversationId: clearConversation
+        ? null
+        : conversationId ?? this.conversationId,
+    messages: messages ?? this.messages,
+    toolExecutions: toolExecutions ?? this.toolExecutions,
+  );
+}
+
+sealed class ChatState {
+  final ChatData data;
+
+  const ChatState({this.data = const ChatData()});
+
+  String? get conversationId => data.conversationId;
+  List<ChatMessage> get messages => data.messages;
+  List<ToolExecution> get toolExecutions => data.toolExecutions;
+}
+
+final class ChatInitial extends ChatState {
+  const ChatInitial();
+}
+
+final class ChatLoading extends ChatState {
+  const ChatLoading({super.data});
+}
+
+final class ChatLoaded extends ChatState {
+  final bool didSendMessage;
+
+  const ChatLoaded({super.data, this.didSendMessage = false});
+}
+
+final class ChatSending extends ChatState {
+  const ChatSending({super.data});
+}
+
+final class ChatFailure extends ChatState {
+  final String message;
+
+  const ChatFailure({required this.message, super.data});
 }

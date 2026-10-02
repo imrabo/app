@@ -1,0 +1,9 @@
+import '../entities/conversation.dart';
+
+abstract interface class ConversationUseCases {
+  Future<List<Conversation>> getConversations();
+  Future<Conversation?> getConversation(String id);
+  Future<Conversation> createConversation({required String title});
+  Future<void> deleteConversation(String id);
+  Future<void> updateLastMessageAt(String id, DateTime timestamp);
+}

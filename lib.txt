@@ -5,12 +5,12 @@
 
 [.]           app.dart      [features]    routes.dart   
 [..]          [core]        main.dart     
-               3 File(s)          6,117 bytes
+               3 File(s)          5,763 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core
 
-[.]        [agent]    [llm]      [network]  [storage]  
-[..]       [di]       [logging]  [services] 
+[.]        [agent]    [llm]      [network]  [storage]  [widgets]  
+[..]       [di]       [logging]  [services] [theme]    
                0 File(s)              0 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\agent
@@ -23,7 +23,7 @@ agent_loop.dart       agent_runtime.dart
  Directory of P:\project\ImRabo\imrabo\lib\core\di
 
 [.]            [..]           locator.dart   
-               1 File(s)          7,264 bytes
+               1 File(s)          8,218 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\llm
 
@@ -88,12 +88,12 @@ llm_configuration.dart
 
 [.]                   device_service.dart   
 [..]                  
-               1 File(s)          2,037 bytes
+               1 File(s)          4,088 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\services\files
 
 [.]                 [..]                file_service.dart   
-               1 File(s)          2,487 bytes
+               1 File(s)          4,568 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\core\services\haptics
 
@@ -155,6 +155,16 @@ deep_link_service.dart
 [.]                database.dart      
 [..]               shared_pref.dart   
                2 File(s)          9,262 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core\theme
+
+[.]              [..]             app_theme.dart   
+               1 File(s)         34,784 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\core\widgets
+
+[.]                [..]               app_toaster.dart   
+               1 File(s)          2,885 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features
 
@@ -252,7 +262,7 @@ send_message_usecase.dart
 [..]                       tool_execution_view.dart
 chat_input_view.dart       
 chat_message_view.dart     
-               4 File(s)         23,994 bytes
+               4 File(s)         24,022 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp
 
@@ -285,13 +295,13 @@ mcp_status_enum.dart
 
 [.]                     mcp_server.dart         mcp_tool.dart
 [..]                    mcp_server_model.dart   
-               3 File(s)          1,511 bytes
+               3 File(s)          1,637 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\data\repositories
 
 [.]                        mcp_repository_impl.dart
 [..]                       
-               1 File(s)              0 bytes
+               1 File(s)          4,826 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\domain
 
@@ -308,16 +318,13 @@ mcp_status_enum.dart
 
 [.]                   mcp_repository.dart   
 [..]                  
-               1 File(s)              0 bytes
+               1 File(s)          1,461 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\domain\usecases
 
-[.]                              get_mcp_server_usecase.dart
-[..]                             test_mcp_server_usecase.dart
-create_mcp_server_usecase.dart   toggle_mcp_server_usecase.dart
-delete_mcp_server_usecase.dart   update_mcp_server_usecase.dart
-get_mcp_servers_usecase.dart     
-               7 File(s)              0 bytes
+[.]                      mcp_usecases.dart        
+[..]                     mcp_usecases_impl.dart   
+               2 File(s)          4,048 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\presentation
 
@@ -328,28 +335,28 @@ get_mcp_servers_usecase.dart
 
 [.]              mcp_bloc.dart    mcp_state.dart   
 [..]             mcp_event.dart   
-               3 File(s)              0 bytes
+               3 File(s)         14,444 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\presentation\screens
 
 [.]                             mcp_server_detail_screen.dart
 [..]                            
 mcp_servers_screen.dart         
-               2 File(s)         11,597 bytes
+               2 File(s)          1,189 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\presentation\views
 
 [.]                           mcp_server_detail_view.dart
 [..]                          
 mcp_servers_view.dart         
-               2 File(s)              0 bytes
+               2 File(s)         32,636 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\mcp\presentation\widgets
 
-[.]                         mcp_tool_card_view.dart
-[..]                        
-mcp_server_card_view.dart   
-               2 File(s)              0 bytes
+[.]                           mcp_server_form_dialog.dart
+[..]                          mcp_tool_card_view.dart
+mcp_server_card_widget.dart   
+               3 File(s)         10,853 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\memory
 
@@ -534,8 +541,17 @@ get_settings_usecase.dart
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin
 
-[.]          [..]         [calculator] [clipboard]  [files]      
+[.]             [clipboard]     [files]         [notifications] [system]
+[..]            [connectivity]  [haptics]       [permissions]   [voice]
+[audio]         [core]          [memory]        [scheduler]     
+[calculator]    [device]        [navigation]    [sharing]       
                0 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\audio
+
+[.]                     audio_capability.dart   
+[..]                    audio_tools.dart        
+               2 File(s)            897 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\calculator
 
@@ -549,12 +565,89 @@ calculator_capability.dart
 [.]                         clipboard_tools.dart
 [..]                        
 clipboard_capability.dart   
-               2 File(s)              0 bytes
+               2 File(s)          3,620 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\connectivity
+
+[.]                            connectivity_tools.dart
+[..]                           
+connectivity_capability.dart   
+               2 File(s)            553 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\core
+
+[.]                    core_capability.dart   
+[..]                   core_tools.dart        
+               2 File(s)            974 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\device
+
+[.]                      device_capability.dart   
+[..]                     device_tools.dart        
+               2 File(s)            834 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\files
 
 [.]                    file_capability.dart   
 [..]                   file_tools.dart        
+               2 File(s)          1,165 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\haptics
+
+[.]                       haptics_capability.dart   
+[..]                      haptics_tools.dart        
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\memory
+
+[.]                      memory_capability.dart   
+[..]                     memory_tools.dart        
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\navigation
+
+[.]                          navigation_tools.dart
+[..]                         
+navigation_capability.dart   
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\notifications
+
+[.]                            notification_tools.dart
+[..]                           
+notification_capability.dart   
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\permissions
+
+[.]                          permission_tools.dart
+[..]                         
+permission_capability.dart   
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\scheduler
+
+[.]                         scheduler_tools.dart
+[..]                        
+scheduler_capability.dart   
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\sharing
+
+[.]                       sharing_capability.dart   
+[..]                      sharing_tools.dart        
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\system
+
+[.]                      system_capability.dart   
+[..]                     system_tools.dart        
+               2 File(s)              0 bytes
+
+ Directory of P:\project\ImRabo\imrabo\lib\features\tools\builtin\voice
+
+[.]                     voice_capability.dart   
+[..]                    voice_tools.dart        
                2 File(s)              0 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\config
@@ -608,24 +701,24 @@ tool.dart            tool_result.dart
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\presentation
 
-[.]                 [bloc]              tools_screen.dart   [widgets]
-[..]                [screens]           [views]             
-               1 File(s)          6,713 bytes
+[.]       [..]      [bloc]    [screens] [views]   [widgets] 
+               0 File(s)              0 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\presentation\bloc
 
-[.]  [..] 
-               0 File(s)              0 bytes
+[.]                tools_bloc.dart    tools_state.dart   
+[..]               tools_event.dart   
+               3 File(s)              0 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\presentation\screens
 
-[.]  [..] 
-               0 File(s)              0 bytes
+[.]                 [..]                tools_screen.dart   
+               1 File(s)              0 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\presentation\views
 
-[.]  [..] 
-               0 File(s)              0 bytes
+[.]               [..]              tools_view.dart   
+               1 File(s)          6,713 bytes
 
  Directory of P:\project\ImRabo\imrabo\lib\features\tools\presentation\widgets
 
@@ -633,5 +726,5 @@ tool.dart            tool_result.dart
                0 File(s)              0 bytes
 
      Total Files Listed:
-             139 File(s)        241,568 bytes
-             308 Dir(s)  21,346,516,992 bytes free
+             167 File(s)        350,026 bytes
+             353 Dir(s)  21,960,077,312 bytes free

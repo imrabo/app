@@ -5,7 +5,7 @@ import '../logging/logger.dart';
 
 class AppDatabase {
   static const String databaseName = 'imrabo.db';
-  static const int databaseVersion = 1;
+  static const int databaseVersion = 2;
 
   Database? _database;
 
@@ -146,7 +146,8 @@ class AppDatabase {
         type TEXT NOT NULL,
         scope TEXT NOT NULL,
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        metadata TEXT
       )
     ''');
 
@@ -201,9 +202,9 @@ class AppDatabase {
       metadata: {'oldVersion': oldVersion, 'newVersion': newVersion},
     );
 
-    /*
-     * Add migrations here when databaseVersion increases.
-     */
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE memories ADD COLUMN metadata TEXT');
+    }
 
     logger.info(
       'Database upgrade completed',

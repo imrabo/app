@@ -17,15 +17,17 @@ class McpServerConfig {
 
   McpServerConfig copyWith({
     String? name,
+    String? transport,
     String? url,
+    Map<String, dynamic>? metadata,
     bool? enabled,
   }) {
     return McpServerConfig(
       id: id,
       name: name ?? this.name,
-      transport: transport,
+      transport: transport ?? this.transport,
       url: url ?? this.url,
-      metadata: metadata,
+      metadata: metadata ?? this.metadata,
       enabled: enabled ?? this.enabled,
     );
   }
@@ -41,12 +43,14 @@ class McpServerConfig {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'transport': transport,
-    'url': url,
-    'metadata': metadata,
-    'enabled': enabled,
-  };
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'transport': transport,
+      'url': url,
+      'metadata': metadata,
+      'enabled': enabled,
+    };
+  }
 }

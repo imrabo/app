@@ -25,6 +25,12 @@ class ToolRegistry {
 
   List<Tool> get all => List.unmodifiable(_tools.values);
 
+  int get length => _tools.length;
+
+  bool get isEmpty => _tools.isEmpty;
+
+  bool get isNotEmpty => _tools.isNotEmpty;
+
   List<Map<String, dynamic>> get definitions {
     return _tools.values
         .map(

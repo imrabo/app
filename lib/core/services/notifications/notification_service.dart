@@ -124,6 +124,7 @@ class LocalNotificationService implements NotificationService {
       channelDescription: 'General ImRabo notifications',
       importance: Importance.high,
       priority: Priority.high,
+      icon: 'ic_notification',
     );
 
     const ios = DarwinNotificationDetails();

@@ -4,36 +4,16 @@ sealed class ChatEvent {
   const ChatEvent();
 }
 
-final class LoadConversations extends ChatEvent {
-  const LoadConversations();
-}
+final class LoadChatMessages extends ChatEvent {
+  final String? conversationId;
 
-final class LoadConversation extends ChatEvent {
-  final String conversationId;
-
-  const LoadConversation(this.conversationId);
-}
-
-final class CreateConversation extends ChatEvent {
-  final String title;
-
-  const CreateConversation(this.title);
-}
-
-final class DeleteConversation extends ChatEvent {
-  final String conversationId;
-
-  const DeleteConversation(this.conversationId);
+  const LoadChatMessages(this.conversationId);
 }
 
 final class SendMessage extends ChatEvent {
-  final String conversationId;
-  final String content;
+  final ChatMessage message;
 
-  const SendMessage({
-    required this.conversationId,
-    required this.content,
-  });
+  const SendMessage(this.message);
 }
 
 final class AddMessage extends ChatEvent {

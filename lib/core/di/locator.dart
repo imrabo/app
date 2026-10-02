@@ -2,14 +2,41 @@ import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
 import 'package:imrabo/core/network/api_service.dart';
+import 'package:imrabo/core/services/activity/activity_service.dart';
+import 'package:imrabo/core/services/audio/audio_service.dart';
+import 'package:imrabo/core/services/audio/tts_service.dart';
+import 'package:imrabo/core/services/clipboard/clipboard_service.dart';
+import 'package:imrabo/core/services/connectivity/connectivity_service.dart';
+import 'package:imrabo/core/services/device/device_service.dart';
+import 'package:imrabo/core/services/files/file_service.dart';
+import 'package:imrabo/core/services/haptics/haptic_service.dart';
+import 'package:imrabo/core/services/lifecycle/app_lifecycle_service.dart';
+import 'package:imrabo/core/services/navigation/deep_link_service.dart';
+import 'package:imrabo/core/services/navigation/url_launcher_service.dart';
+import 'package:imrabo/core/services/notifications/notification_service.dart';
+import 'package:imrabo/core/services/permissions/permission_service.dart';
+import 'package:imrabo/core/services/share/share_service.dart';
+import 'package:imrabo/core/services/voice/speech_to_text_service.dart';
 import 'package:imrabo/core/storage/shared_pref.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
-import 'package:imrabo/features/tools/builtin/calculator/calculator_capability.dart';
-import 'package:imrabo/features/tools/builtin/calculator/calculator_tools.dart';
+import 'package:imrabo/features/chat/domain/usecases/usecases.dart';
+import 'package:imrabo/features/chat/domain/usecases/usecases_impl.dart';
+import 'package:imrabo/features/conversation/data/datasources/conversation_local_data_source.dart';
+import 'package:imrabo/features/conversation/data/repositories/conversation_repository_impl.dart';
+import 'package:imrabo/features/conversation/domain/repositories/conversation_repository.dart';
+import 'package:imrabo/features/conversation/domain/usecases/conversation_use_cases.dart';
+import 'package:imrabo/features/conversation/domain/usecases/conversation_use_cases_impl.dart';
+import 'package:imrabo/features/conversation/presentation/bloc/conversation_bloc.dart';
+import 'package:imrabo/features/mcp/data/repositories/mcp_repository_impl.dart';
+import 'package:imrabo/features/mcp/domain/repositories/mcp_repository.dart';
+import 'package:imrabo/features/mcp/domain/usecases/mcp_usecases.dart';
+import 'package:imrabo/features/mcp/domain/usecases/mcp_usecases_impl.dart';
+import 'package:imrabo/features/mcp/presentation/bloc/mcp_bloc.dart';
+import 'package:imrabo/features/tools/builtin/builtin_tools.dart';
 import 'package:imrabo/features/tools/config/tool_executor.dart';
 import 'package:imrabo/features/tools/config/tool_registry.dart';
-import 'package:imrabo/features/chat/data/datasources/conversation_data_source.dart';
 import 'package:imrabo/features/mcp/data/datasources/mcp_local_data_source.dart';
+import 'package:imrabo/features/tools/presentation/bloc/tools_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agent/agent_loop.dart';
@@ -41,6 +68,53 @@ Future<void> setupLocator() async {
   );
   locator.registerLazySingleton<SecureStorageService>(
     AppSecureStorageService.new,
+  );
+
+  // Services
+  locator.registerLazySingleton<ClipboardService>(() => AppClipboardService());
+
+  locator.registerLazySingleton<FileService>(() => AppFileService());
+
+  locator.registerLazySingleton<DeviceService>(() => AppDeviceService());
+
+  locator.registerLazySingleton<AudioService>(() => AppAudioService());
+
+  locator.registerLazySingleton<TtsService>(() => FlutterTtsService());
+
+  locator.registerLazySingleton<ConnectivityService>(
+    () => AppConnectivityService(),
+  );
+
+  locator.registerLazySingleton<HapticService>(() => AppHapticService());
+
+  locator.registerLazySingleton<NotificationService>(
+    () => LocalNotificationService(),
+  );
+
+  locator.registerLazySingleton<PermissionService>(
+    () => AppPermissionService(),
+  );
+
+  // locator.registerLazySingleton<SchedulerService>(() => AppSchedulerService());
+
+  locator.registerLazySingleton<ShareService>(() => AppShareService());
+
+  locator.registerLazySingleton<SpeechToTextService>(
+    () => AppSpeechToTextService(),
+  );
+
+  locator.registerLazySingleton<UrlLauncherService>(
+    () => AppUrlLauncherService(),
+  );
+
+  locator.registerLazySingleton<DeepLinkService>(() => AppDeepLinkService());
+
+  locator.registerLazySingleton<AppLifecycleService>(
+    () => FlutterAppLifecycleService(),
+  );
+
+  locator.registerLazySingleton<ActivityService>(
+    () => InMemoryActivityService(),
   );
 
   // ===========================================================================
@@ -85,26 +159,12 @@ Future<void> setupLocator() async {
   //     "input": "What is your favorite color?"
   // }'
 
-  // Capabilities
-  locator.registerLazySingleton<CalculatorCapability>(
-    CalculatorCapability.new,
-  );
-
-  // locator.registerLazySingleton<ClipboardCapability>(ClipboardCapability.new);
-
-  // locator.registerLazySingleton<FilesCapability>(FilesCapability.new);
-
   // Tools
   locator.registerLazySingleton<ToolRegistry>(ToolRegistry.new);
 
   locator.registerLazySingleton<ToolExecutor>(
     () => ToolExecutor(registry: locator<ToolRegistry>()),
   );
-
-  // Register native tools
-  final tools = locator<ToolRegistry>();
-
-  tools.register(CalculatorTool(capability: locator<CalculatorCapability>()));
 
   // ===========================================================================
   // AGENT
@@ -134,16 +194,29 @@ Future<void> setupLocator() async {
     () => ChatLocalDataSource(database: locator<AppDatabase>()),
   );
 
-  locator.registerLazySingleton<ConversationDataSource>(
-    () => ConversationDataSource(database: locator<AppDatabase>()),
+  locator.registerLazySingleton<ConversationLocalDataSource>(
+    () => ConversationLocalDataSource(database: locator<AppDatabase>()),
+  );
+
+  locator.registerLazySingleton<ConversationRepository>(
+    () => ConversationRepositoryImpl(
+      localDataSource: locator<ConversationLocalDataSource>(),
+    ),
+  );
+  locator.registerLazySingleton<ConversationUseCases>(
+    () => ConversationUseCasesImpl(
+      repository: locator<ConversationRepository>(),
+    ),
   );
 
   locator.registerLazySingleton<ChatRepository>(
     () => ChatRepositoryImpl(
       localDataSource: locator<ChatLocalDataSource>(),
-      conversationDataSource: locator<ConversationDataSource>(),
       agentLoop: locator<AgentLoop>(),
     ),
+  );
+  locator.registerLazySingleton<ChatUseCases>(
+    () => ChatUseCasesImpl(locator<ChatRepository>()),
   );
 
   // ===========================================================================
@@ -158,6 +231,8 @@ Future<void> setupLocator() async {
     () =>
         MemoryRepositoryImpl(localDataSource: locator<MemoryLocalDataSource>()),
   );
+
+  registerBuiltinTools(locator);
 
   // ===========================================================================
   // SETTINGS DATA
@@ -174,11 +249,28 @@ Future<void> setupLocator() async {
   );
 
   // ===========================================================================
+  // Use Cases
+  // ===========================================================================
+
+  locator.registerLazySingleton<McpRepository>(
+    () => McpRepositoryImpl(
+      localDataSource: locator<McpLocalDataSource>(),
+      dio: locator<Dio>(),
+    ),
+  );
+  locator.registerLazySingleton<McpUseCases>(
+    () => McpUseCasesImpl(repository: locator<McpRepository>()),
+  );
+
+  // ===========================================================================
   // BLOCS
   // ===========================================================================
 
   locator.registerFactory<ChatBloc>(
-    () => ChatBloc(repository: locator<ChatRepository>()),
+    () => ChatBloc(chatUseCases: locator<ChatUseCases>()),
+  );
+  locator.registerFactory<ConversationBloc>(
+    () => ConversationBloc(useCases: locator<ConversationUseCases>()),
   );
 
   locator.registerFactory<MemoryBloc>(
@@ -187,5 +279,14 @@ Future<void> setupLocator() async {
 
   locator.registerLazySingleton<SettingsBloc>(
     () => SettingsBloc(repository: locator<SettingsRepository>()),
+  );
+  locator.registerLazySingleton<McpBloc>(
+    () => McpBloc(useCases: locator<McpUseCases>()),
+  );
+  locator.registerLazySingleton<ToolsBloc>(
+    () => ToolsBloc(
+      toolRegistry: locator<ToolRegistry>(),
+      mcpLocalDataSource: locator<McpLocalDataSource>(),
+    ),
   );
 }

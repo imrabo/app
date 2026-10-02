@@ -2,7 +2,7 @@ name: imrabo
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43
@@ -61,7 +61,8 @@ dependencies:
   speech_to_text: ^7.3.0
   package_info_plus: ^9.0.1
   timezone: ^0.11.1
-
+  battery_plus: ^7.1.2
+  flutter_markdown:
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -78,12 +79,13 @@ dev_dependencies:
 
   mocktail: ^1.0.4
 
+  flutter_launcher_icons: ^0.14.4
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
 flutter:
-
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
@@ -91,8 +93,19 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    # - assets/models/whisper-base-transcribe-translate.tflite
+    - assets/icons/
   #   - images/a_dot_ham.jpeg
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path_android: "assets/icons/imrabo-logo.png"
+  image_path_ios: "assets/icons/imrabo-logo.png"
+  image_path: "assets/icons/imrabo-logo.png"
+  adaptive_icon_background: "assets/icons/imrabo-logo.png"
+  adaptive_icon_foreground: "assets/icons/imrabo-logo.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

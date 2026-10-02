@@ -2,120 +2,54 @@ import 'package:imrabo/features/tools/builtin/clipboard/clipboard_capability.dar
 import 'package:imrabo/features/tools/config/tool.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
 
-class ClipboardTools {
-  final ClipboardCapability capability;
-
-  const ClipboardTools({required this.capability});
-
-  List<Tool> get tools => [
-    ReadClipboardTool(capability: capability),
-    WriteClipboardTool(capability: capability),
-    ClearClipboardTool(capability: capability),
-  ];
-}
-
 class ReadClipboardTool implements Tool {
   final ClipboardCapability capability;
-
   const ReadClipboardTool({required this.capability});
-
-  @override
-  String get name => 'read_clipboard';
-
-  @override
-  String get description =>
-      'Read text currently stored in the device clipboard.';
-
-  @override
-  Map<String, dynamic> get inputSchema => {
-    'type': 'object',
-    'properties': {},
-    'additionalProperties': false,
-  };
-
-  @override
+  String get name => 'clipboard_read';
+  String get description => 'Read text from the system clipboard.';
+  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
-    try {
-      final text = await capability.readText();
-
-      return ToolResult.success({
-        'text': text,
-        'hasText': text != null && text.isNotEmpty,
-      });
-    } catch (error) {
-      return ToolResult.failure('Failed to read clipboard: $error');
-    }
+    final text = await capability.readText();
+    return ToolResult.success({'text': text, 'hasText': text?.isNotEmpty == true});
   }
 }
 
 class WriteClipboardTool implements Tool {
   final ClipboardCapability capability;
-
   const WriteClipboardTool({required this.capability});
-
-  @override
-  String get name => 'write_clipboard';
-
-  @override
-  String get description => 'Write text to the device clipboard.';
-
-  @override
-  Map<String, dynamic> get inputSchema => {
+  String get name => 'clipboard_write';
+  String get description => 'Write text to the system clipboard.';
+  Map<String, dynamic> get inputSchema => const {
     'type': 'object',
-    'properties': {
-      'text': {
-        'type': 'string',
-        'description': 'Text to copy to the clipboard.',
-      },
-    },
+    'properties': {'text': {'type': 'string'}},
     'required': ['text'],
-    'additionalProperties': false,
   };
-
-  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     final text = arguments['text'];
-
-    if (text is! String) {
-      return const ToolResult.failure('text is required and must be a string.');
-    }
-
-    try {
-      await capability.writeText(text);
-
-      return ToolResult.success({'success': true, 'text': text});
-    } catch (error) {
-      return ToolResult.failure('Failed to write clipboard: $error');
-    }
+    if (text is! String) return const ToolResult.failure('text is required.');
+    await capability.writeText(text);
+    return ToolResult.success({'written': true, 'text': text});
   }
 }
 
 class ClearClipboardTool implements Tool {
   final ClipboardCapability capability;
-
   const ClearClipboardTool({required this.capability});
-
-  @override
-  String get name => 'clear_clipboard';
-
-  @override
-  String get description => 'Clear text from the device clipboard.';
-
-  @override
-  Map<String, dynamic> get inputSchema => {
-    'type': 'object',
-    'properties': {},
-    'additionalProperties': false,
-  };
-
-  @override
+  String get name => 'clipboard_clear';
+  String get description => 'Clear text from the system clipboard.';
+  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
-    try {
-      await capability.clear();
-
-      return const ToolResult.success({'success': true});
-    } catch (error) {
-      return ToolResult.failure('Failed to clear clipboard: $error');
-    }
+    await capability.clear();
+    return const ToolResult.success({'cleared': true});
   }
+}
+
+class ClipboardToolSet {
+  final ClipboardCapability capability;
+  const ClipboardToolSet({required this.capability});
+  List<Tool> get tools => [
+    ReadClipboardTool(capability: capability),
+    WriteClipboardTool(capability: capability),
+    ClearClipboardTool(capability: capability),
+  ];
 }

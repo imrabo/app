@@ -1,36 +1,12 @@
 import '../entities/chat_message.dart';
-import '../entities/conversation.dart';
 import '../entities/tool_execution.dart';
 
 abstract class ChatRepository {
-  Future<List<Conversation>> getConversations();
+  Future<List<ChatMessage>> getMessages(String conversationId);
 
-  Future<Conversation?> getConversation(
-    String conversationId,
-  );
+  Future<ChatMessage> sendMessage({required ChatMessage message});
 
-  Future<List<ChatMessage>> getConversationMessages(
-    String conversationId,
-  );
+  Future<void> saveMessage(ChatMessage message);
 
-  Future<Conversation> createConversation({
-    required String title,
-  });
-
-  Future<void> deleteConversation(
-    String conversationId,
-  );
-
-  Future<ChatMessage> sendMessage({
-    required String conversationId,
-    required String content,
-  });
-
-  Future<void> saveMessage(
-    ChatMessage message,
-  );
-
-  Future<void> saveToolExecution(
-    ToolExecution execution,
-  );
+  Future<void> saveToolExecution(ToolExecution execution);
 }

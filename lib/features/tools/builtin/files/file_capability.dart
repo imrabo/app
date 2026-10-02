@@ -19,6 +19,12 @@ class FilesCapability {
 
   Future<void> delete(String path) => service.delete(path);
 
+  Future<void> copy(String source, String destination) => service.copy(source, destination);
+
+  Future<void> move(String source, String destination) => service.move(source, destination);
+
+  Future<void> rename(String path, String newName) => service.rename(path, newName);
+
   Future<List<String>> listDirectory(String path) => service.listDirectory(path);
 
   Future<List<String>> searchFiles(String path, String query) =>

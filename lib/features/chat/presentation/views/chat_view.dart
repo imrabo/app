@@ -321,6 +321,7 @@ class _ChatViewState extends State<ChatView> {
                     onSend: _sendMessage,
                     onPromptSelected: _usePrompt,
                     onPickAttachments: _pickAttachments,
+                    hasAttachments: _attachments.isNotEmpty,
                     enabled: hasConversation && !isSending,
                     isSending: isSending,
                   ),
@@ -340,6 +341,7 @@ class _MessageComposer extends StatelessWidget {
   final VoidCallback onSend;
   final ValueChanged<String> onPromptSelected;
   final VoidCallback onPickAttachments;
+  final bool hasAttachments;
   final bool enabled;
   final bool isSending;
 
@@ -349,6 +351,7 @@ class _MessageComposer extends StatelessWidget {
     required this.onSend,
     required this.onPromptSelected,
     required this.onPickAttachments,
+    required this.hasAttachments,
     required this.enabled,
     required this.isSending,
   });
@@ -515,7 +518,7 @@ class _MessageComposer extends StatelessWidget {
                             valueListenable: controller,
                             builder: (context, value, child) {
                               final canSend = enabled &&
-                                  (value.text.trim().isNotEmpty);
+                                  (value.text.trim().isNotEmpty || hasAttachments);
 
                               return AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 180),

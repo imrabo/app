@@ -28,10 +28,20 @@ class ShowNotificationTool implements Tool {
   };
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final id = a['id']; final title = a['title']; final body = a['body'];
-    if ([id, title, body].any((v) => v is! String || (v as String).trim().isEmpty)) {
+    if (id is! String ||
+        id.trim().isEmpty ||
+        title is! String ||
+        title.trim().isEmpty ||
+        body is! String ||
+        body.trim().isEmpty) {
       return const ToolResult.failure('id, title, and body are required.');
     }
-    await capability.show(id: id as String, title: title as String, body: body as String, payload: a['payload'] as String?);
+    await capability.show(
+      id: id,
+      title: title,
+      body: body,
+      payload: a['payload'] as String?,
+    );
     return ToolResult.success({'shown': true, 'id': id});
   }
 }
@@ -50,12 +60,19 @@ class ScheduleNotificationTool implements Tool {
   };
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final id = a['id']; final title = a['title']; final body = a['body']; final rawDate = a['scheduledAt'];
-    if ([id, title, body, rawDate].any((v) => v is! String || (v as String).trim().isEmpty)) {
+    if (id is! String ||
+        id.trim().isEmpty ||
+        title is! String ||
+        title.trim().isEmpty ||
+        body is! String ||
+        body.trim().isEmpty ||
+        rawDate is! String ||
+        rawDate.trim().isEmpty) {
       return const ToolResult.failure('id, title, body, and scheduledAt are required.');
     }
-    final date = DateTime.tryParse(rawDate as String);
+    final date = DateTime.tryParse(rawDate);
     if (date == null || !date.isAfter(DateTime.now())) return const ToolResult.failure('scheduledAt must be a future ISO-8601 timestamp.');
-    await capability.schedule(id: id as String, title: title as String, body: body as String, scheduledAt: date, payload: a['payload'] as String?);
+    await capability.schedule(id: id, title: title, body: body, scheduledAt: date, payload: a['payload'] as String?);
     return ToolResult.success({'scheduled': true, 'id': id, 'scheduledAt': date.toIso8601String()});
   }
 }

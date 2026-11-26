@@ -683,8 +683,7 @@ class _OsmMapResultCard extends StatelessWidget {
       'www.openstreetmap.org',
       '/',
       {'mlat': lat.toString(), 'mlon': lon.toString()},
-      'map=$zoom/$lat/$lon',
-    );
+    ).replace(fragment: 'map=$zoom/$lat/$lon');
     final title = data['title']?.toString().trim();
     final description = data['description']?.toString().trim();
 

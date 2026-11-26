@@ -1,3 +1,4 @@
+import 'package:imrabo/core/agent/sub_agent_registry.dart';
 import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_local_data_source.dart';
 import 'package:imrabo/features/sub_agents/data/repositories/sub_agent_repository_impl.dart';
 import 'package:imrabo/features/sub_agents/domain/repositories/sub_agent_repository.dart';
@@ -136,6 +137,9 @@ Future<void> setupLocator() async {
   locator.registerLazySingleton<SubAgentUseCases>(
     () => SubAgentUseCases(repository: locator<SubAgentRepository>()),
   );
+  locator.registerLazySingleton<SubAgentRegistry>(
+    () => SubAgentRegistry(useCases: locator<SubAgentUseCases>()),
+  );
 
   locator.registerLazySingleton<McpLocalDataSource>(
     () => McpLocalDataSource(
@@ -195,7 +199,7 @@ Future<void> setupLocator() async {
       dio: locator<Dio>(),
       toolRegistry: locator<ToolRegistry>(),
       toolExecutor: locator<ToolExecutor>(),
-      subAgentUseCases: locator<SubAgentUseCases>(),
+      subAgentRegistry: locator<SubAgentRegistry>(),
     ),
   );
 

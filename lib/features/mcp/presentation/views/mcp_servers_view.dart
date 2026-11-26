@@ -180,9 +180,13 @@ class McpServersViewState extends State<McpServersView> {
     );
     if (!context.mounted) return;
 
-    final createdServer = bloc.state.servers
-        .where((server) => server.id == bloc.state.selectedServerId)
-        .firstOrNull;
+    McpServerConfig? createdServer;
+    for (final server in bloc.state.servers) {
+      if (server.id == bloc.state.selectedServerId) {
+        createdServer = server;
+        break;
+      }
+    }
     if (createdServer == null) return;
 
     if (token.trim().isNotEmpty) {

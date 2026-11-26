@@ -178,8 +178,7 @@ class McpLocalDataSource {
           await txn.insert(_table, {
             'id': server.id,
             ...values,
-            'metadata': null,
-          });
+            });
         } else {
           await txn.update(
             _table,

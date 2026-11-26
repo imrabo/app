@@ -14,19 +14,13 @@ class ChatMessageModel extends ChatMessage {
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
     return ChatMessageModel(
-      id: json['id'] as String,
-      conversationId: json['conversationId'] as String,
-      content: json['content'] as String,
-      type: ChatMessageType.values.byName(
-        json['type'] as String,
-      ),
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
-      metadata: json['metadata'] != null
-          ? Map<String, dynamic>.from(json['metadata'] as Map)
-          : null,
+      id: json['id']?.toString() ?? '',
+      conversationId: json['conversationId']?.toString() ?? '',
+      content: json['content']?.toString() ?? '',
+      type: _parseMessageType(json['type']),
+      createdAt: _parseDateTime(json['createdAt']),
+      updatedAt: _parseNullableDateTime(json['updatedAt']),
+      metadata: _parseMetadata(json['metadata']),
     );
   }
 
@@ -52,5 +46,45 @@ class ChatMessageModel extends ChatMessage {
       'updatedAt': updatedAt?.toIso8601String(),
       'metadata': metadata,
     };
+  }
+
+  static ChatMessageType _parseMessageType(dynamic value) {
+    if (value is String) {
+      for (final type in ChatMessageType.values) {
+        if (type.name == value) return type;
+      }
+    }
+
+    return ChatMessageType.user;
+  }
+
+  static DateTime _parseDateTime(dynamic value) {
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+    }
+
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  static DateTime? _parseNullableDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+
+    if (value is String) {
+      return DateTime.tryParse(value);
+    }
+
+    return null;
+  }
+
+  static Map<String, dynamic>? _parseMetadata(dynamic value) {
+    if (value == null) return null;
+
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+
+    return null;
   }
 }

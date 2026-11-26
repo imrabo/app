@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
+import 'package:imrabo/features/chat/domain/entities/tool_execution.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../bloc/chat_bloc.dart';
@@ -17,8 +20,6 @@ class MessageView extends StatefulWidget {
 class _MessageViewState extends State<MessageView> {
   final ScrollController _scrollController = ScrollController();
 
-  int _previousMessageCount = 0;
-
   @override
   void dispose() {
     _scrollController.dispose();
@@ -26,14 +27,8 @@ class _MessageViewState extends State<MessageView> {
   }
 
   void _scrollToBottom() {
-    if (!_scrollController.hasClients) {
-      return;
-    }
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) {
-        return;
-      }
+      if (!mounted || !_scrollController.hasClients) return;
 
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
@@ -48,6 +43,7 @@ class _MessageViewState extends State<MessageView> {
     return BlocListener<ChatBloc, ChatState>(
       listenWhen: (previous, current) {
         return previous.messages.length != current.messages.length ||
+            previous.toolExecutions.length != current.toolExecutions.length ||
             previous.conversationId != current.conversationId;
       },
       listener: (context, state) {
@@ -63,10 +59,6 @@ class _MessageViewState extends State<MessageView> {
             return const _ConversationEmptyState();
           }
 
-          if (_previousMessageCount != state.messages.length) {
-            _previousMessageCount = state.messages.length;
-          }
-
           return ListView.builder(
             controller: _scrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -77,7 +69,24 @@ class _MessageViewState extends State<MessageView> {
 
               final isUser = message.type == ChatMessageType.user;
 
-              return _MessageItem(content: message.content, isUser: isUser);
+              // Match executions with the assistant message.
+              final executions =
+                  isUser
+                        ? <ToolExecution>[]
+                        : state.toolExecutions
+                              .where(
+                                (execution) =>
+                                    execution.messageId == message.id,
+                              )
+                              .toList()
+                    ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+
+              return _MessageItem(
+                key: ValueKey(message.id),
+                content: message.content,
+                isUser: isUser,
+                executions: executions,
+              );
             },
           );
         },
@@ -89,8 +98,14 @@ class _MessageViewState extends State<MessageView> {
 class _MessageItem extends StatelessWidget {
   final String content;
   final bool isUser;
+  final List<ToolExecution> executions;
 
-  const _MessageItem({required this.content, required this.isUser});
+  const _MessageItem({
+    super.key,
+    required this.content,
+    required this.isUser,
+    required this.executions,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -98,9 +113,451 @@ class _MessageItem extends StatelessWidget {
       return _UserMessage(content: content);
     }
 
-    return _AssistantMessage(content: content);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (executions.isNotEmpty) _ToolActivityGroup(executions: executions),
+
+        _AssistantMessage(content: content),
+      ],
+    );
   }
 }
+
+// -----------------------------------------------------------------------------
+// Tool activity group
+// -----------------------------------------------------------------------------
+
+class _ToolActivityGroup extends StatelessWidget {
+  final List<ToolExecution> executions;
+
+  const _ToolActivityGroup({required this.executions});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    final hasRunning = executions.any(
+      (execution) => !execution.isCompleted && !execution.hasError,
+    );
+
+    final hasErrors = executions.any((execution) => execution.hasError);
+
+    final successCount = executions
+        .where((execution) => execution.isCompleted && !execution.hasError)
+        .length;
+
+    final runningCount = executions
+        .where((execution) => !execution.isCompleted && !execution.hasError)
+        .length;
+
+    final failedCount = executions
+        .where((execution) => execution.hasError)
+        .length;
+
+    final statusColor = hasErrors
+        ? colorScheme.error
+        : hasRunning
+        ? colorScheme.primary
+        : colorScheme.tertiary;
+
+    final statusText = hasRunning
+        ? 'Running'
+        : hasErrors
+        ? 'Completed with errors'
+        : 'Completed';
+
+    return Container(
+      margin: const EdgeInsets.only(right: 20, bottom: 14),
+      constraints: const BoxConstraints(maxWidth: 850),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.65),
+        ),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: hasRunning,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          leading: Container(
+            height: 36,
+            width: 36,
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              hasRunning ? Icons.sync_rounded : Icons.terminal_rounded,
+              color: statusColor,
+              size: 19,
+            ),
+          ),
+          title: Text(
+            _activityTitle(executions.length),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              children: [
+                if (hasRunning)
+                  SizedBox(
+                    height: 10,
+                    width: 10,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.7,
+                      color: statusColor,
+                    ),
+                  )
+                else
+                  Icon(
+                    hasErrors
+                        ? Icons.warning_amber_rounded
+                        : Icons.check_circle_outline_rounded,
+                    size: 13,
+                    color: statusColor,
+                  ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '$statusText · ${executions.length} ${executions.length == 1 ? 'tool' : 'tools'}',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelSmall?.copyWith(color: statusColor),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          children: [
+            const Divider(height: 1),
+            const SizedBox(height: 10),
+
+            ...executions.map(
+              (execution) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _ToolExecutionTile(execution: execution),
+              ),
+            ),
+
+            if (executions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Row(
+                  children: [
+                    _ExecutionSummary(
+                      icon: Icons.check_circle_outline,
+                      count: successCount,
+                      color: colorScheme.tertiary,
+                    ),
+                    const SizedBox(width: 14),
+                    _ExecutionSummary(
+                      icon: Icons.sync,
+                      count: runningCount,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(width: 14),
+                    _ExecutionSummary(
+                      icon: Icons.error_outline,
+                      count: failedCount,
+                      color: colorScheme.error,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _activityTitle(int count) {
+    return count == 1 ? 'Used 1 tool' : 'Used $count tools';
+  }
+}
+
+class _ExecutionSummary extends StatelessWidget {
+  final IconData icon;
+  final int count;
+  final Color color;
+
+  const _ExecutionSummary({
+    required this.icon,
+    required this.count,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: color),
+        const SizedBox(width: 4),
+        Text(
+          '$count',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Individual tool execution
+// -----------------------------------------------------------------------------
+
+class _ToolExecutionTile extends StatelessWidget {
+  final ToolExecution execution;
+
+  const _ToolExecutionTile({required this.execution});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final running = !execution.isCompleted && !execution.hasError;
+
+    final statusColor = execution.hasError
+        ? colors.error
+        : running
+        ? colors.primary
+        : colors.tertiary;
+
+    final statusText = execution.hasError
+        ? 'Failed'
+        : running
+        ? 'Running'
+        : 'Success';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Theme(
+        data: theme.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: running || execution.hasError,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 1),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          leading: Icon(
+            _toolIcon(execution.toolName),
+            color: colors.onSurfaceVariant,
+            size: 19,
+          ),
+          title: Text(
+            _formatToolName(execution.toolName),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              children: [
+                if (running)
+                  SizedBox(
+                    height: 10,
+                    width: 10,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.5,
+                      color: statusColor,
+                    ),
+                  )
+                else
+                  Icon(
+                    execution.hasError
+                        ? Icons.error_outline
+                        : Icons.check_circle_outline,
+                    size: 12,
+                    color: statusColor,
+                  ),
+                const SizedBox(width: 5),
+                Text(
+                  statusText,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: statusColor,
+                  ),
+                ),
+                if (execution.completedAt != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    _durationLabel(execution),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          children: [
+            _DetailSection(
+              title: 'ARGUMENTS',
+              value: _prettyJson(execution.arguments),
+            ),
+
+            if (execution.hasError)
+              _DetailSection(
+                title: 'ERROR',
+                value: execution.error ?? 'Unknown error',
+                isError: true,
+              )
+            else if (execution.result != null)
+              _DetailSection(
+                title: 'RESULT',
+                value: _prettyJson(execution.result),
+              ),
+
+            if (running)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 13,
+                      height: 13,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.5,
+                        color: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Waiting for tool response...',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  IconData _toolIcon(String name) {
+    final value = name.toLowerCase();
+
+    if (value.contains('github')) return Icons.code_rounded;
+    if (value.contains('search')) return Icons.search_rounded;
+    if (value.contains('file')) return Icons.description_outlined;
+    if (value.contains('browser') || value.contains('web')) {
+      return Icons.language_rounded;
+    }
+    if (value.contains('database')) return Icons.storage_rounded;
+
+    return Icons.build_circle_outlined;
+  }
+
+  String _formatToolName(String name) {
+    final parts = name.split('_');
+
+    if (parts.length <= 2) return name;
+
+    return parts.skip(2).join(' ').replaceAll('-', ' ');
+  }
+
+  String _prettyJson(dynamic value) {
+    if (value == null) return 'No result';
+
+    try {
+      const encoder = JsonEncoder.withIndent('  ');
+      return encoder.convert(value);
+    } catch (_) {
+      return value.toString();
+    }
+  }
+
+  String _durationLabel(ToolExecution execution) {
+    final end = execution.completedAt;
+    if (end == null) return '';
+
+    final duration = end.difference(execution.startedAt);
+    if (duration.inMilliseconds < 1000) {
+      return '${duration.inMilliseconds} ms';
+    }
+
+    return '${(duration.inMilliseconds / 1000).toStringAsFixed(1)} s';
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Execution detail
+// -----------------------------------------------------------------------------
+
+class _DetailSection extends StatelessWidget {
+  final String title;
+  final String value;
+  final bool isError;
+
+  const _DetailSection({
+    required this.title,
+    required this.value,
+    this.isError = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: isError ? colors.error : colors.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: isError
+                  ? colors.errorContainer.withValues(alpha: 0.35)
+                  : colors.surfaceContainerHighest.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: SelectableText(
+              value,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontFamily: 'monospace',
+                height: 1.5,
+                color: isError ? colors.error : colors.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// User message
+// -----------------------------------------------------------------------------
 
 class _UserMessage extends StatelessWidget {
   final String content;
@@ -130,6 +587,10 @@ class _UserMessage extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
+// Assistant message
+// -----------------------------------------------------------------------------
+
 class _AssistantMessage extends StatelessWidget {
   final String content;
 
@@ -145,12 +606,13 @@ class _AssistantMessage extends StatelessWidget {
         child: MarkdownBody(
           data: content,
           selectable: true,
-          onTapLink: (text, href, title) {
-            if (href == null) {
-              return;
-            }
+          onTapLink: (text, href, title) async {
+            if (href == null) return;
 
-            launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+            final uri = Uri.tryParse(href);
+            if (uri == null) return;
+
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
           },
           styleSheet: _markdownStyle(context),
         ),
@@ -165,45 +627,30 @@ class _AssistantMessage extends StatelessWidget {
 
     return MarkdownStyleSheet(
       p: textTheme.bodyLarge?.copyWith(height: 1.6),
-
       h1: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
-
       h2: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-
       h3: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-
       h4: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-
       a: TextStyle(color: colors.primary, decoration: TextDecoration.underline),
-
       code: TextStyle(
         fontFamily: 'monospace',
         fontSize: textTheme.bodyMedium?.fontSize,
         color: colors.onSurface,
       ),
-
       codeblockDecoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
       ),
-
       codeblockPadding: const EdgeInsets.all(14),
-
       blockquote: textTheme.bodyLarge?.copyWith(height: 1.5),
-
       blockquoteDecoration: BoxDecoration(
         color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(8),
       ),
-
       blockquotePadding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-
       listBullet: textTheme.bodyLarge,
-
       tableHead: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-
       tableBody: textTheme.bodyMedium,
-
       horizontalRuleDecoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.outlineVariant)),
       ),
@@ -211,11 +658,17 @@ class _AssistantMessage extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
+// Empty states
+// -----------------------------------------------------------------------------
+
 class _ChatEmptyState extends StatelessWidget {
   const _ChatEmptyState();
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -226,13 +679,13 @@ class _ChatEmptyState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
+                color: colors.primaryContainer,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Icon(
                 Icons.auto_awesome_rounded,
                 size: 32,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                color: colors.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: 20),
@@ -246,9 +699,9 @@ class _ChatEmptyState extends StatelessWidget {
             Text(
               'Open the menu to select or create a conversation.',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         ),
@@ -262,17 +715,15 @@ class _ConversationEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.chat_outlined,
-              size: 42,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            Icon(Icons.chat_outlined, size: 42, color: colors.onSurfaceVariant),
             const SizedBox(height: 16),
             Text(
               'Start the conversation',
@@ -284,9 +735,9 @@ class _ConversationEmptyState extends StatelessWidget {
             Text(
               'Send a message below to start chatting with ImRabo.',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         ),

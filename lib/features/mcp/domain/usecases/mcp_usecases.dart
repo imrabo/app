@@ -8,10 +8,10 @@ import '../../data/models/mcp_tool.dart';
 /// the MCP feature. Implementations are provided by [McpUseCasesImpl].
 abstract interface class McpUseCases {
   /// Returns all configured MCP servers.
-  List<McpServerConfig> getServers();
+  Future<List<McpServerConfig>> getServers();
 
   /// Returns a configured MCP server by ID.
-  McpServerConfig? getServer(String id);
+  Future<McpServerConfig?> getServer(String id);
 
   /// Creates a new MCP server configuration.
   Future<McpServerConfig> createServer({
@@ -20,9 +20,7 @@ abstract interface class McpUseCases {
   });
 
   /// Saves or updates an MCP server configuration.
-  Future<McpServerConfig> saveServer(
-    McpServerConfig server,
-  );
+  Future<McpServerConfig> saveServer(McpServerConfig server);
 
   /// Deletes an MCP server.
   Future<void> deleteServer(String id);
@@ -34,10 +32,7 @@ abstract interface class McpUseCases {
   });
 
   /// Stores the authentication token for an MCP server.
-  Future<void> setServerToken({
-    required String id,
-    required String token,
-  });
+  Future<void> setServerToken({required String id, required String token});
 
   /// Returns the authentication token for an MCP server.
   Future<String?> getServerToken(String id);

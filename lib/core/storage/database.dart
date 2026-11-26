@@ -5,47 +5,34 @@ import '../logging/logger.dart';
 
 class AppDatabase {
   static const String databaseName = 'imrabo.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   Database? _database;
+  Future<Database>? _opening;
 
   AppDatabase();
 
   Future<Database> get database async {
     if (_database != null) {
-      logger.debug(
-        'Database already initialized',
-        metadata: {'database': databaseName},
-      );
-
       return _database!;
     }
 
-    logger.info(
-      'Opening database',
-      metadata: {'database': databaseName, 'version': databaseVersion},
-    );
+    // Prevent multiple simultaneous database openings.
+    final opening = _opening;
+
+    if (opening != null) {
+      return opening;
+    }
+
+    final future = _openDatabase();
+    _opening = future;
 
     try {
-      _database = await _openDatabase();
-
-      logger.info(
-        'Database opened successfully',
-        metadata: {'database': databaseName, 'version': databaseVersion},
-      );
-
-      return _database!;
-    } catch (error, stackTrace) {
-      logger.error(
-        'Failed to open database',
-        metadata: {
-          'database': databaseName,
-          'error': error.toString(),
-          'stackTrace': stackTrace.toString(),
-        },
-      );
-
-      rethrow;
+      final db = await future;
+      _database = db;
+      return db;
+    } finally {
+      _opening = null;
     }
   }
 
@@ -55,13 +42,25 @@ class AppDatabase {
 
     logger.debug('Resolved database path', metadata: {'path': path});
 
-    return openDatabase(
-      path,
-      version: databaseVersion,
-      onConfigure: _onConfigure,
-      onCreate: _onCreate,
-      onUpgrade: _onUpgrade,
-    );
+    try {
+      return await openDatabase(
+        path,
+        version: databaseVersion,
+        onConfigure: _onConfigure,
+        onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
+      );
+    } catch (error, stackTrace) {
+      logger.error(
+        'Failed to open database',
+        metadata: {
+          'database': databaseName,
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        },
+      );
+      rethrow;
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -75,9 +74,17 @@ class AppDatabase {
   Future<void> _onCreate(Database db, int version) async {
     logger.info('Creating database schema', metadata: {'version': version});
 
-    /*
-     * Conversations
-     */
+    await _createCoreTables(db);
+    await _createMcpTables(db);
+    await _createIndexes(db);
+
+    logger.info(
+      'Database schema created successfully',
+      metadata: {'version': version},
+    );
+  }
+
+  Future<void> _createCoreTables(Database db) async {
     await db.execute('''
       CREATE TABLE conversations (
         id TEXT PRIMARY KEY,
@@ -89,11 +96,6 @@ class AppDatabase {
       )
     ''');
 
-    logger.debug('Created conversations table');
-
-    /*
-     * Chat messages
-     */
     await db.execute('''
       CREATE TABLE chat_messages (
         id TEXT PRIMARY KEY,
@@ -109,11 +111,6 @@ class AppDatabase {
       )
     ''');
 
-    logger.debug('Created chat_messages table');
-
-    /*
-     * Tool executions
-     */
     await db.execute('''
       CREATE TABLE tool_executions (
         id TEXT PRIMARY KEY,
@@ -134,11 +131,6 @@ class AppDatabase {
       )
     ''');
 
-    logger.debug('Created tool_executions table');
-
-    /*
-     * Memories
-     */
     await db.execute('''
       CREATE TABLE memories (
         id TEXT PRIMARY KEY,
@@ -151,11 +143,6 @@ class AppDatabase {
       )
     ''');
 
-    logger.debug('Created memories table');
-
-    /*
-     * Settings
-     */
     await db.execute('''
       CREATE TABLE settings (
         id TEXT PRIMARY KEY,
@@ -170,11 +157,6 @@ class AppDatabase {
       )
     ''');
 
-    logger.debug('Created settings table');
-
-    /*
-     * Connections
-     */
     await db.execute('''
       CREATE TABLE connections (
         id TEXT PRIMARY KEY,
@@ -188,12 +170,83 @@ class AppDatabase {
       )
     ''');
 
-    logger.debug('Created connections table');
+    logger.info('Core database tables created');
+  }
 
-    logger.info(
-      'Database schema created successfully',
-      metadata: {'version': version},
-    );
+  Future<void> _createMcpTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE mcp_servers (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        url TEXT NOT NULL,
+        transport TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        metadata TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE mcp_tools (
+        id TEXT PRIMARY KEY,
+        server_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT,
+        input_schema TEXT,
+        discovered_at TEXT NOT NULL,
+        metadata TEXT,
+        FOREIGN KEY (server_id)
+          REFERENCES mcp_servers (id)
+          ON DELETE CASCADE,
+        UNIQUE (server_id, name)
+      )
+    ''');
+
+    // Preserve historical connection events even after a server
+    // configuration is deleted.
+    await db.execute('''
+      CREATE TABLE mcp_connection_logs (
+        id TEXT PRIMARY KEY,
+        server_id TEXT NOT NULL,
+        server_name TEXT,
+        event TEXT NOT NULL,
+        error TEXT,
+        created_at TEXT NOT NULL,
+        metadata TEXT
+      )
+    ''');
+
+    logger.info('MCP database tables created');
+  }
+
+  Future<void> _createIndexes(Database db) async {
+    await db.execute('''
+      CREATE INDEX idx_chat_messages_conversation
+      ON chat_messages(conversation_id, created_at)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX idx_tool_executions_conversation
+      ON tool_executions(conversation_id, started_at)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX idx_mcp_tools_server
+      ON mcp_tools(server_id)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX idx_mcp_connection_logs_server
+      ON mcp_connection_logs(server_id, created_at)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX idx_mcp_servers_enabled
+      ON mcp_servers(enabled)
+    ''');
+
+    logger.debug('Database indexes created');
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -204,7 +257,17 @@ class AppDatabase {
 
     if (oldVersion < 2) {
       await db.execute('ALTER TABLE memories ADD COLUMN metadata TEXT');
+
+      logger.info('Migrated memories metadata');
     }
+
+    if (oldVersion < 3) {
+      await _createMcpTables(db);
+
+      logger.info('Migrated MCP database tables');
+    }
+
+    await _createIndexes(db);
 
     logger.info(
       'Database upgrade completed',
@@ -212,7 +275,42 @@ class AppDatabase {
     );
   }
 
+  /// Execute multiple database operations atomically.
+  Future<T> transaction<T>(Future<T> Function(Transaction txn) action) async {
+    final db = await database;
+
+    logger.debug('Starting database transaction');
+
+    try {
+      final result = await db.transaction(action);
+
+      logger.debug('Database transaction completed');
+
+      return result;
+    } catch (error, stackTrace) {
+      logger.error(
+        'Database transaction failed',
+        metadata: {
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        },
+      );
+
+      rethrow;
+    }
+  }
+
   Future<void> close() async {
+    final opening = _opening;
+
+    if (opening != null) {
+      try {
+        await opening;
+      } catch (_) {
+        // Opening failure is already logged.
+      }
+    }
+
     final db = _database;
 
     if (db == null) {
@@ -220,7 +318,6 @@ class AppDatabase {
         'Database close requested but database is not open',
         metadata: {'database': databaseName},
       );
-
       return;
     }
 
@@ -231,15 +328,11 @@ class AppDatabase {
 
       _database = null;
 
-      logger.info(
-        'Database closed successfully',
-        metadata: {'database': databaseName},
-      );
+      logger.info('Database closed successfully');
     } catch (error, stackTrace) {
       logger.error(
         'Failed to close database',
         metadata: {
-          'database': databaseName,
           'error': error.toString(),
           'stackTrace': stackTrace.toString(),
         },
@@ -249,8 +342,14 @@ class AppDatabase {
     }
   }
 
+  /// Explicitly deletes the entire application database.
+  ///
+  /// Never call this during normal application initialization.
   Future<void> deleteDatabase() async {
-    logger.warning('Deleting database', metadata: {'database': databaseName});
+    logger.warning(
+      'Database deletion requested',
+      metadata: {'database': databaseName},
+    );
 
     await close();
 
@@ -262,14 +361,13 @@ class AppDatabase {
 
       logger.info(
         'Database deleted successfully',
-        metadata: {'database': databaseName, 'path': path},
+        metadata: {'database': databaseName},
       );
     } catch (error, stackTrace) {
       logger.error(
         'Failed to delete database',
         metadata: {
           'database': databaseName,
-          'path': path,
           'error': error.toString(),
           'stackTrace': stackTrace.toString(),
         },

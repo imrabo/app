@@ -124,7 +124,7 @@ Future<void> setupLocator() async {
   locator.registerLazySingleton<AppDatabase>(() => AppDatabase());
   locator.registerLazySingleton<McpLocalDataSource>(
     () => McpLocalDataSource(
-      preferences: locator<SharedPref>(),
+      database: locator<AppDatabase>(),
       secureStorage: locator<SecureStorageService>(),
     ),
   );
@@ -204,9 +204,8 @@ Future<void> setupLocator() async {
     ),
   );
   locator.registerLazySingleton<ConversationUseCases>(
-    () => ConversationUseCasesImpl(
-      repository: locator<ConversationRepository>(),
-    ),
+    () =>
+        ConversationUseCasesImpl(repository: locator<ConversationRepository>()),
   );
 
   locator.registerLazySingleton<ChatRepository>(

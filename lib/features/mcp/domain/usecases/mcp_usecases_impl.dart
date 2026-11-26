@@ -23,12 +23,12 @@ class McpUseCasesImpl implements McpUseCases {
   const McpUseCasesImpl({required this.repository});
 
   @override
-  List<McpServerConfig> getServers() {
+  Future<List<McpServerConfig>> getServers() {
     return repository.getServers();
   }
 
   @override
-  McpServerConfig? getServer(String id) {
+  Future<McpServerConfig?> getServer(String id) {
     return repository.getServer(id);
   }
 

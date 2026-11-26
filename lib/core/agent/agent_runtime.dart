@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
 import 'package:imrabo/core/agent/agent_request.dart';
@@ -7,16 +8,16 @@ import 'package:imrabo/core/llm/llm_client.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
 import 'package:imrabo/core/llm/llm_configuration.dart';
 import 'package:imrabo/core/llm/llm_message.dart';
-import 'package:imrabo/features/tools/config/tool_executor.dart';
-import 'package:imrabo/features/tools/config/tool_registry.dart';
-import 'package:imrabo/features/settings/domain/repositories/settings_repository.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
-import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
 import 'package:imrabo/features/mcp/data/datasources/mcp_client.dart';
 import 'package:imrabo/features/mcp/data/datasources/mcp_local_data_source.dart';
 import 'package:imrabo/features/mcp/data/models/mcp_server.dart';
 import 'package:imrabo/features/mcp/data/models/mcp_tool.dart';
+import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
+import 'package:imrabo/features/settings/domain/repositories/settings_repository.dart';
 import 'package:imrabo/features/tools/config/tool.dart';
+import 'package:imrabo/features/tools/config/tool_executor.dart';
+import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
 
 class AgentRuntime {
@@ -38,10 +39,17 @@ class AgentRuntime {
     required this.toolExecutor,
   });
 
+  static const int _maxToolTurns = 5;
+
   Future<AgentResponse> run(AgentRequest request) async {
+    // LLM configuration is required for chat.
+    // MCP configuration and availability are optional.
     final settings = await settingsRepository.getLlmSettings();
+
     final apiKey = await secureStorage.read(key: 'llm_api_key');
+
     final configuredBaseUrl = settings.llmBaseUrl?.trim() ?? '';
+
     final baseUrl = configuredBaseUrl.isNotEmpty
         ? configuredBaseUrl
         : switch (settings.llmProvider) {
@@ -49,6 +57,7 @@ class AgentRuntime {
             LlmProviderType.lmStudio => 'http://10.0.2.2:1234/v1',
             LlmProviderType.openaiCompatible => '',
           };
+
     final llmClient = llmClientResolver.resolve(
       LlmConfiguration(
         provider: settings.llmProvider,
@@ -57,37 +66,25 @@ class AgentRuntime {
         apiKey: apiKey,
       ),
     );
+
+    // Always register built-in tools first.
+    // Chat must work even when no MCP servers are available.
     final tools = <Tool>[...toolRegistry.all];
+
     final clients = <McpClient>[];
+
     try {
-      for (final server in mcpLocalDataSource
-          .getServers()
-          .where((server) => server.enabled)) {
-        final client = await _connectServer(server);
-        clients.add(client);
-        final serverTools = await client.listTools();
-        for (final tool in serverTools) {
-          final exposedName = _toolName(server, tool);
-          if (tools.any((existing) => existing.name == exposedName)) {
-            throw StateError('Duplicate MCP tool name: $exposedName');
-          }
-          tools.add(
-            _McpToolAdapter(
-              client: client,
-              server: server,
-              remoteTool: tool,
-              exposedName: exposedName,
-            ),
-          );
-        }
-      }
+      // MCP loading must never prevent ordinary chat.
+      await _loadMcpTools(tools: tools, clients: clients);
 
       final toolsByName = {for (final tool in tools) tool.name: tool};
+
       final messages = <LlmMessage>[
         LlmMessage(role: LlmMessageRole.user, content: request.message),
       ];
 
-      for (var turn = 0; turn < 5; turn++) {
+      // Agent execution loop.
+      for (var turn = 0; turn < _maxToolTurns; turn++) {
         final response = await llmClient.complete(
           LlmRequest(
             messages: messages,
@@ -102,6 +99,8 @@ class AgentRuntime {
                 .toList(),
           ),
         );
+
+        // No more tool calls: return the assistant response.
         if (!response.hasToolCalls) {
           return AgentResponse(
             content: response.content,
@@ -127,20 +126,14 @@ class AgentRuntime {
           ),
         );
 
+        // Execute requested tools independently.
         for (final call in response.toolCalls) {
-          final tool = toolsByName[call.name];
-          ToolResult result;
-          if (tool == null) {
-            result = ToolResult.failure('Unknown tool: ${call.name}');
-          } else if (toolRegistry.contains(call.name)) {
-            result = await toolExecutor.execute(call.name, call.arguments);
-          } else {
-            try {
-              result = await tool.execute(call.arguments);
-            } catch (error) {
-              result = ToolResult.failure('MCP tool execution failed: $error');
-            }
-          }
+          final result = await _executeTool(
+            callName: call.name,
+            arguments: call.arguments,
+            toolsByName: toolsByName,
+          );
+
           messages.add(
             LlmMessage.tool(
               content: jsonEncode(
@@ -152,39 +145,197 @@ class AgentRuntime {
           );
         }
       }
-      throw StateError('The agent exceeded the maximum of five tool turns.');
+
+      throw StateError(
+        'The agent exceeded the maximum of $_maxToolTurns tool turns.',
+      );
     } finally {
-      for (final client in clients.reversed) {
-        await client.disconnect();
+      await _disconnectClients(clients);
+    }
+  }
+
+  /// Loads MCP tools without making MCP availability mandatory.
+  Future<void> _loadMcpTools({
+    required List<Tool> tools,
+    required List<McpClient> clients,
+  }) async {
+    List<McpServerConfig> allServers;
+
+    try {
+      allServers = await mcpLocalDataSource.getServers();
+    } catch (error, stackTrace) {
+      developer.log(
+        'Unable to load MCP configurations. '
+        'Continuing without MCP tools.',
+        name: 'AgentRuntime',
+        error: error,
+        stackTrace: stackTrace,
+      );
+
+      return;
+    }
+
+    final enabledServers = allServers
+        .where((server) => server.enabled)
+        .toList();
+
+    for (final server in enabledServers) {
+      McpClient? client;
+
+      try {
+        developer.log(
+          'Connecting to MCP server: ${server.name}',
+          name: 'AgentRuntime',
+        );
+
+        client = await _connectServer(server);
+
+        // Register immediately for cleanup, even if discovery fails.
+        clients.add(client);
+
+        final serverTools = await client.listTools();
+
+        var registeredCount = 0;
+
+        for (final tool in serverTools) {
+          final exposedName = _toolName(server, tool);
+
+          // A conflicting MCP tool must not crash chat.
+          if (tools.any((existing) => existing.name == exposedName)) {
+            developer.log(
+              'Skipping duplicate MCP tool: $exposedName',
+              name: 'AgentRuntime',
+            );
+
+            continue;
+          }
+
+          tools.add(
+            _McpToolAdapter(
+              client: client,
+              server: server,
+              remoteTool: tool,
+              exposedName: exposedName,
+            ),
+          );
+
+          registeredCount++;
+        }
+
+        developer.log(
+          'MCP server connected. '
+          'Registered $registeredCount tools.',
+          name: 'AgentRuntime',
+        );
+      } catch (error, stackTrace) {
+        developer.log(
+          'MCP server "${server.name}" is unavailable. '
+          'Skipping this server and continuing chat.',
+          name: 'AgentRuntime',
+          error: error,
+          stackTrace: stackTrace,
+        );
+
+        // If connection succeeded but tool discovery failed,
+        // the client remains in the cleanup list.
+        //
+        // If connection failed, _connectServer handles cleanup.
+        continue;
       }
     }
   }
 
+  /// Executes either a built-in tool or an MCP tool.
+  ///
+  /// Tool errors are returned to the LLM rather than terminating chat.
+  Future<ToolResult> _executeTool({
+    required String callName,
+    required Map<String, dynamic> arguments,
+    required Map<String, Tool> toolsByName,
+  }) async {
+    final tool = toolsByName[callName];
+
+    if (tool == null) {
+      return ToolResult.failure('Unknown tool: $callName');
+    }
+
+    try {
+      if (toolRegistry.contains(callName)) {
+        return await toolExecutor.execute(callName, arguments);
+      }
+
+      return await tool.execute(arguments);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Tool execution failed: $callName',
+        name: 'AgentRuntime',
+        error: error,
+        stackTrace: stackTrace,
+      );
+
+      return ToolResult.failure('Tool execution failed: $error');
+    }
+  }
+
+  /// Connects to an individual MCP server.
   Future<McpClient> _connectServer(McpServerConfig server) async {
+    final token = await mcpLocalDataSource.getToken(server.id);
+
     final client = McpStreamableHttpClient(
       dio: dio,
       endpoint: server.url,
-      token: await mcpLocalDataSource.getToken(server.id),
+      token: token,
     );
+
     try {
       await client.connect();
       return client;
     } catch (error) {
-      await client.disconnect();
-      throw StateError('Unable to connect to MCP server "${server.name}": $error');
+      try {
+        await client.disconnect();
+      } catch (_) {
+        // Ignore cleanup failure.
+      }
+
+      throw StateError(
+        'Unable to connect to MCP server "${server.name}": $error',
+      );
+    }
+  }
+
+  /// Disconnects all connected MCP clients in reverse order.
+  Future<void> _disconnectClients(List<McpClient> clients) async {
+    for (final client in clients.reversed) {
+      try {
+        await client.disconnect();
+      } catch (error, stackTrace) {
+        developer.log(
+          'Failed to disconnect MCP client.',
+          name: 'AgentRuntime',
+          error: error,
+          stackTrace: stackTrace,
+        );
+
+        // Continue cleaning up remaining clients.
+      }
     }
   }
 
   String _toolName(McpServerConfig server, McpTool tool) {
     final serverPrefix = server.id.replaceAll('-', '');
+
     final safeToolName = tool.name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+
     final availableToolLength = 64 - serverPrefix.length - 5;
+
     if (availableToolLength < 1 || safeToolName.isEmpty) {
-      throw StateError('MCP server identifier is too long.');
+      throw StateError('MCP server identifier or tool name is invalid.');
     }
+
     final truncatedLength = safeToolName.length < availableToolLength
         ? safeToolName.length
         : availableToolLength;
+
     return 'mcp_${serverPrefix}_'
         '${safeToolName.substring(0, truncatedLength)}';
   }
@@ -194,6 +345,7 @@ class _McpToolAdapter implements Tool {
   final McpClient client;
   final McpServerConfig server;
   final McpTool remoteTool;
+
   @override
   final String name;
 
@@ -212,9 +364,14 @@ class _McpToolAdapter implements Tool {
 
   @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
-    final result = await client.callTool(remoteTool.name, arguments);
-    return result.success
-        ? ToolResult.success(result.data)
-        : ToolResult.failure(result.error ?? 'MCP tool execution failed.');
+    try {
+      final result = await client.callTool(remoteTool.name, arguments);
+
+      return result.success
+          ? ToolResult.success(result.data)
+          : ToolResult.failure(result.error ?? 'MCP tool execution failed.');
+    } catch (error) {
+      return ToolResult.failure('MCP tool execution failed: $error');
+    }
   }
 }

@@ -19,7 +19,17 @@ class ChatLocalDataSource {
       whereArgs: [conversationId],
       orderBy: 'created_at ASC',
     );
-    return rows.map(ChatMessageModel.fromJson).toList();
+    return rows.map((row) => ChatMessageModel.fromJson({
+      'id': row['id'],
+      'conversationId': row['conversation_id'],
+      'content': row['content'],
+      'type': row['type'],
+      'createdAt': row['created_at'],
+      'updatedAt': row['updated_at'],
+      'metadata': row['metadata'] == null
+          ? null
+          : jsonDecode(row['metadata'] as String),
+    })).toList();
   }
 
   Future<List<ToolExecutionModel>> getToolExecutions(String conversationId) async {

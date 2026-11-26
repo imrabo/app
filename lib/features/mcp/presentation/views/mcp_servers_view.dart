@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/core/widgets/app_toaster.dart';
+import 'package:imrabo/features/mcp/data/models/mcp_server.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_bloc.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_event.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_state.dart';
@@ -74,7 +75,7 @@ class McpServersViewState extends State<McpServersView> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addServer,
+        onPressed: () => _addServer(context),
         icon: const Icon(Icons.add),
         label: const Text('Add server'),
       ),
@@ -166,8 +167,36 @@ class McpServersViewState extends State<McpServersView> {
       return;
     }
 
-    context.read<McpBloc>().add(
+    final bloc = context.read<McpBloc>();
+    bloc.add(
       McpServerCreateRequested(name: name.trim(), url: url.trim()),
     );
+
+    // The create event persists the server and exposes its generated ID.
+    // Store credentials only after that event has completed successfully.
+    await bloc.stream.firstWhere(
+      (state) =>
+          state.status == McpStatus.success ||
+          state.status == McpStatus.failure,
+    );
+    if (!context.mounted) return;
+
+    McpServerConfig? createdServer;
+    for (final server in bloc.state.servers) {
+      if (server.id == bloc.state.selectedServerId) {
+        createdServer = server;
+        break;
+      }
+    }
+    if (createdServer == null) return;
+
+    if (token.trim().isNotEmpty) {
+      bloc.add(
+        McpServerTokenSetRequested(
+          serverId: createdServer.id,
+          token: token.trim(),
+        ),
+      );
+    }
   }
 }

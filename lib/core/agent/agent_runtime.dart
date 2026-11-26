@@ -188,7 +188,8 @@ class AgentRuntime {
         : normalized.contains('camera') || normalized.contains('photo_capture')
             ? AppPermission.camera
             : normalized.contains('notification_schedule') ||
-                    normalized.contains('notification_send')
+                    normalized.contains('notification_send') ||
+                    normalized.contains('notification_show')
                 ? AppPermission.notifications
                 : null;
 

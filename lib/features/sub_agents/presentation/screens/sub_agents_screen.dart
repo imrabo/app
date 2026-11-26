@@ -14,7 +14,7 @@ class _SubAgentsView extends StatelessWidget {
   const _SubAgentsView();
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Sub-Agents')),
-    floatingActionButton:FloatingActionButton.extended(onPressed:()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>const SubAgentEditorSheet()),icon:const Icon(Icons.add),label:const Text('Create agent')),
+    floatingActionButton:FloatingActionButton.extended(onPressed:()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>BlocProvider.value(value:context.read<SubAgentsBloc>(),child:const SubAgentEditorSheet())),icon:const Icon(Icons.add),label:const Text('Create agent')),
     body:BlocBuilder<SubAgentsBloc,SubAgentsState>(builder:(context,state){
       if(state.loading&&state.agents.isEmpty)return const Center(child:CircularProgressIndicator());
       if(state.agents.isEmpty)return Center(child:Padding(padding:const EdgeInsets.all(32),child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -28,7 +28,7 @@ class _SubAgentsView extends StatelessWidget {
         ...state.agents.map((a)=>Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.smart_toy_outlined)),
           title:Text(a.name),subtitle:Text(a.description,maxLines:2,overflow:TextOverflow.ellipsis),
           trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'Export JSON',icon:const Icon(Icons.ios_share),onPressed:()=>_export(context,a)),Switch(value:a.enabled,onChanged:(v)=>context.read<SubAgentsBloc>().add(ToggleSubAgent(a.id,v)))]),
-          onTap:()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>SubAgentEditorSheet(existing:a))))),
+          onTap:()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>BlocProvider.value(value:context.read<SubAgentsBloc>(),child:SubAgentEditorSheet(existing:a)))))),
         OutlinedButton.icon(onPressed:()=>_import(context),icon:const Icon(Icons.file_download_outlined),label:const Text('Import JSON'))]);
     }),
   );

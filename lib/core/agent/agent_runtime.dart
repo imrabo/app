@@ -21,7 +21,7 @@ import 'package:imrabo/features/tools/config/tool.dart';
 import 'package:imrabo/features/tools/config/tool_executor.dart';
 import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
-import 'package:imrabo/features/sub_agents/domain/usecases/sub_agent_use_cases.dart';
+import 'package:imrabo/core/agent/sub_agent_registry.dart';
 import 'package:imrabo/features/sub_agents/domain/entities/sub_agent_definition.dart';
 
 class AgentRuntime {
@@ -33,7 +33,7 @@ class AgentRuntime {
   final Dio dio;
   final ToolRegistry toolRegistry;
   final ToolExecutor toolExecutor;
-  final SubAgentUseCases subAgentUseCases;
+  final SubAgentRegistry subAgentRegistry;
 
   const AgentRuntime({
     required this.llmClientResolver,
@@ -44,7 +44,7 @@ class AgentRuntime {
     required this.dio,
     required this.toolRegistry,
     required this.toolExecutor,
-    required this.subAgentUseCases,
+    required this.subAgentRegistry,
   });
 
   static const int _maxToolTurns = 5;
@@ -99,7 +99,7 @@ class AgentRuntime {
             .whereType<String>().toSet();
         tools.removeWhere((tool) => !allowed.contains(tool.name));
       } else {
-        tools.add(_ListSubAgentsTool(subAgentUseCases));
+        tools.add(_ListSubAgentsTool(subAgentRegistry));
         tools.add(_RunSubAgentTool((arguments) => _runSubAgent(request, tools, arguments)));
       }
 
@@ -345,7 +345,7 @@ class AgentRuntime {
     if (agentId.isEmpty || task.trim().isEmpty) {
       return ToolResult.failure('agent_id and task are required.');
     }
-    final agent = await subAgentUseCases.getById(agentId);
+    final agent = await subAgentRegistry.getById(agentId);
     if (agent == null || !agent.enabled) {
       return ToolResult.failure('Sub-agent is unavailable or disabled: $agentId');
     }
@@ -617,13 +617,13 @@ class _McpToolAdapter implements Tool {
 }
 
 class _ListSubAgentsTool implements Tool {
-  final SubAgentUseCases useCases;
-  const _ListSubAgentsTool(this.useCases);
+  final SubAgentRegistry registry;
+  const _ListSubAgentsTool(this.registry);
   @override String get name => 'list_sub_agents';
   @override String get description => 'List enabled specialist agents and their capabilities. Use this before delegating a task.';
   @override Map<String,dynamic> get inputSchema => {'type':'object','properties':{},'additionalProperties':false};
   @override Future<ToolResult> execute(Map<String,dynamic> arguments) async {
-    final agents=(await useCases.list()).where((agent)=>agent.enabled);
+    final agents=await registry.listEnabled();
     return ToolResult.success(agents.map((a)=>{
       'id':a.id,'name':a.name,'description':a.description,
       'capabilities':a.capabilities,'memory_mode':a.memoryMode,

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../domain/entities/chat_message.dart';
 import '../enums/chat_message_type_enum.dart';
 
@@ -84,7 +86,14 @@ class ChatMessageModel extends ChatMessage {
     if (value is Map) {
       return Map<String, dynamic>.from(value);
     }
-
+    if (value is String && value.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {
+        return null;
+      }
+    }
     return null;
   }
 }

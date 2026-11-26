@@ -6,6 +6,7 @@ import 'package:imrabo/features/settings/data/datasources/llm_config_local_data_
 import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
 import 'package:imrabo/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:imrabo/features/settings/presentation/bloc/settings_event.dart';
+import 'package:imrabo/features/settings/domain/repositories/settings_repository.dart';
 
 class LlmConfigurationsView extends StatefulWidget {
   const LlmConfigurationsView({super.key});
@@ -25,11 +26,39 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
       database: locator<AppDatabase>(),
       secureStorage: locator<SecureStorageService>(),
     );
-    _configs = _source.getConfigs();
+    _configs = _loadConfigs();
+  }
+
+  Future<List<Map<String, Object?>>> _loadConfigs() async {
+    var configs = await _source.getConfigs();
+
+    // On upgrade, surface the existing provider settings as a normal saved
+    // profile so the user does not lose the configuration they already use.
+    if (configs.isEmpty) {
+      final legacySettings = await locator<SettingsRepository>().getLlmSettings();
+      final legacyModel = legacySettings.llmModel?.trim() ?? '';
+      if (legacyModel.isNotEmpty) {
+        final legacyApiKey = await locator<SecureStorageService>().read(
+          key: 'llm_api_key',
+        );
+        await _source.saveConfig(
+          id: 'legacy-default',
+          name: 'Current provider configuration',
+          provider: legacySettings.llmProvider.name,
+          baseUrl: legacySettings.llmBaseUrl ?? '',
+          model: legacyModel,
+          apiKey: legacyApiKey,
+        );
+        await _source.activateConfig('legacy-default');
+        configs = await _source.getConfigs();
+      }
+    }
+
+    return configs;
   }
 
   void _refresh() {
-    setState(() => _configs = _source.getConfigs());
+    setState(() => _configs = _loadConfigs());
   }
 
   Future<void> _create() async {

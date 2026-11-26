@@ -38,6 +38,7 @@ class LlmConfigLocalDataSource {
       whereArgs: [id],
       limit: 1,
     );
+    final wasActive = existing.isNotEmpty && existing.first['is_active'] == 1;
 
     await db.insert(
       'llm_configs',
@@ -59,6 +60,12 @@ class LlmConfigLocalDataSource {
         key: _apiKeyKey(id),
         value: apiKey.trim(),
       );
+    }
+
+    // Editing the active profile must immediately keep the legacy runtime
+    // settings and API-key compatibility bridge in sync.
+    if (wasActive) {
+      await activateConfig(id);
     }
   }
 

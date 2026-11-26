@@ -181,19 +181,34 @@ class AgentRuntime {
 
   Future<String?> _ensureRequiredPermission(String toolName) async {
     final normalized = toolName.toLowerCase();
-    final permission = normalized == 'voice_listen' ||
-            normalized.contains('microphone') ||
-            normalized.contains('audio_record')
-        ? AppPermission.microphone
-        : normalized.contains('camera') || normalized.contains('photo_capture')
-            ? AppPermission.camera
-            : normalized.contains('notification_schedule') ||
-                    normalized.contains('notification_send') ||
-                    normalized.contains('notification_show')
-                ? AppPermission.notifications
-                : null;
+
+    // Keep this mapping explicit: unrelated tools must not trigger an OS
+    // permission prompt, and permission-sensitive tools must never bypass it.
+    final AppPermission? permission;
+    if (normalized == 'voice_listen' ||
+        normalized.contains('microphone') ||
+        normalized.contains('audio_record')) {
+      permission = AppPermission.microphone;
+    } else if (normalized.contains('camera') ||
+        normalized.contains('photo_capture')) {
+      permission = AppPermission.camera;
+    } else if (normalized.contains('notification_schedule') ||
+        normalized.contains('notification_send') ||
+        normalized.contains('notification_show')) {
+      permission = AppPermission.notifications;
+    } else {
+      permission = null;
+    }
 
     if (permission == null) return null;
+
+    final permissionLabel = switch (permission) {
+      AppPermission.microphone => 'microphone',
+      AppPermission.camera => 'camera',
+      AppPermission.notifications => 'notification',
+      AppPermission.photos => 'photo library',
+      AppPermission.storage => 'storage',
+    };
 
     try {
       final current = await permissionService.check(permission);
@@ -202,17 +217,20 @@ class AgentRuntime {
         return null;
       }
 
-      // This invokes the native OS permission prompt. The tool is not run
-      // unless the operating system reports that access was granted.
+      // Ask through the native operating-system permission dialog before
+      // invoking the tool. Never execute the tool after a denied request.
       final requested = await permissionService.request(permission);
       if (requested == AppPermissionStatus.granted ||
           requested == AppPermissionStatus.limited) {
         return null;
       }
       if (requested == AppPermissionStatus.permanentlyDenied) {
-        return 'Permission permanently denied. Open the app settings and grant access before retrying. The tool was not executed.';
+        return 'The $permissionLabel permission is permanently denied. The tool was not executed. Ask the user to open ImRabo in system app settings and grant $permissionLabel access, then retry.';
       }
-      return 'Permission was not granted. The tool was not executed.';
+      if (requested == AppPermissionStatus.unavailable) {
+        return 'The $permissionLabel permission is unavailable on this device. The tool was not executed.';
+      }
+      return 'The $permissionLabel permission is required, but the user did not grant it. The tool was not executed. Explain why access is needed and ask the user to grant permission before retrying.';
     } catch (error, stackTrace) {
       developer.log(
         'Permission check/request failed for $toolName',
@@ -220,7 +238,7 @@ class AgentRuntime {
         error: error,
         stackTrace: stackTrace,
       );
-      return 'Unable to verify the required operating-system permission: $error. The tool was not executed.';
+      return 'Unable to verify the required $permissionLabel permission: $error. The tool was not executed. Ask the user to check the permission in system settings before retrying.';
     }
   }
 

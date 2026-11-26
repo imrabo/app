@@ -28,7 +28,6 @@ class McpServerToolsState {
     );
   }
 
-  @override
   List<Object?> get props => [server, tools, error];
 }
 

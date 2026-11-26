@@ -28,10 +28,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(ChatLoading(data: ChatData(conversationId: id)));
     try {
       final messages = await chatUseCases.getMessages(id);
+      final executions = await chatUseCases.getToolExecutions(id);
       if (state.conversationId != id) return;
       emit(
         ChatLoaded(
-          data: ChatData(conversationId: id, messages: messages),
+          data: ChatData(conversationId: id, messages: messages, toolExecutions: executions),
         ),
       );
     } catch (error) {
@@ -72,11 +73,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         message: userMessage,
       );
       await chatUseCases.saveMessage(assistantMessage);
+      final executions = await chatUseCases.getToolExecutions(event.message.conversationId);
       if (state.conversationId != previous.conversationId) return;
       emit(
         ChatLoaded(
           data: previous.copyWith(
             messages: [...visibleMessages, assistantMessage],
+            toolExecutions: executions,
           ),
           didSendMessage: true,
         ),

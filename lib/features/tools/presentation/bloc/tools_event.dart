@@ -1,7 +1,6 @@
 sealed class ToolsEvent {
   const ToolsEvent();
 
-  @override
   List<Object?> get props => [];
 }
 

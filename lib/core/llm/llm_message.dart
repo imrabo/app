@@ -7,7 +7,7 @@ enum LlmMessageRole {
 
 class LlmMessage {
   final LlmMessageRole role;
-  final String content;
+  final dynamic content;
   final String? toolCallId;
   final String? toolName;
   final Map<String, dynamic>? toolArguments;
@@ -31,7 +31,7 @@ class LlmMessage {
     );
   }
 
-  factory LlmMessage.user(String content) {
+  factory LlmMessage.user(dynamic content) {
     return LlmMessage(
       role: LlmMessageRole.user,
       content: content,

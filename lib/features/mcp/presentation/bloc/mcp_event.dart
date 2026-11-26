@@ -3,7 +3,6 @@ import '../../data/models/mcp_server.dart';
 sealed class McpEvent {
   const McpEvent();
 
-  @override
   List<Object?> get props => [];
 }
 

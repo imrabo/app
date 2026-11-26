@@ -28,7 +28,6 @@ class McpServerToolsState {
     );
   }
 
-  @override
   List<Object?> get props => [server, tools, error];
 }
 
@@ -73,6 +72,5 @@ class ToolsState {
     return mcpServers.fold(0, (total, server) => total + server.tools.length);
   }
 
-  @override
   List<Object?> get props => [status, builtinTools, mcpServers, error];
 }

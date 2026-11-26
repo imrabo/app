@@ -6,7 +6,7 @@ class ToolExecutionModel {
   final String messageId;
   final String toolName;
   final Map<String, dynamic> arguments;
-  final String result;
+  final dynamic result;
   final String? error;
   final DateTime startedAt;
   final DateTime? completedAt;
@@ -25,17 +25,15 @@ class ToolExecutionModel {
 
   factory ToolExecutionModel.fromJson(Map<String, dynamic> json) {
     return ToolExecutionModel(
-      id: json['id'] as String,
-      conversationId: json['conversationId'] as String,
-      messageId: json['messageId'] as String,
-      toolName: json['toolName'] as String,
-      arguments: Map<String, dynamic>.from(json['arguments'] as Map),
+      id: json['id']?.toString() ?? '',
+      conversationId: json['conversationId']?.toString() ?? '',
+      messageId: json['messageId']?.toString() ?? '',
+      toolName: json['toolName']?.toString() ?? '',
+      arguments: _parseArguments(json['arguments']),
       result: json['result'],
-      error: json['error'] as String?,
-      startedAt: DateTime.parse(json['startedAt'] as String),
-      completedAt: json['completedAt'] != null
-          ? DateTime.parse(json['completedAt'] as String)
-          : null,
+      error: json['error']?.toString(),
+      startedAt: _parseDateTime(json['startedAt']),
+      completedAt: _parseNullableDateTime(json['completedAt']),
     );
   }
 
@@ -53,6 +51,20 @@ class ToolExecutionModel {
     );
   }
 
+  ToolExecution toEntity() {
+    return ToolExecution(
+      id: id,
+      conversationId: conversationId,
+      messageId: messageId,
+      toolName: toolName,
+      arguments: arguments,
+      result: result,
+      error: error,
+      startedAt: startedAt,
+      completedAt: completedAt,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -65,5 +77,33 @@ class ToolExecutionModel {
       'startedAt': startedAt.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),
     };
+  }
+
+  static Map<String, dynamic> _parseArguments(dynamic value) {
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+
+    return {};
+  }
+
+  static DateTime _parseDateTime(dynamic value) {
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+    }
+
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  static DateTime? _parseNullableDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+
+    if (value is String) {
+      return DateTime.tryParse(value);
+    }
+
+    return null;
   }
 }

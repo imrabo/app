@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -542,13 +544,14 @@ class _McpDetailContentState extends State<_McpDetailContent> {
       return {};
     }
 
-    if (trimmed != '{}') {
+    final decoded = jsonDecode(trimmed);
+    if (decoded is! Map) {
       throw const FormatException(
         'Tool arguments must be a valid JSON object.',
       );
     }
 
-    return {};
+    return Map<String, dynamic>.from(decoded);
   }
 
   Future<void> _saveServer(BuildContext context, McpServerConfig server) async {
@@ -557,21 +560,43 @@ class _McpDetailContentState extends State<_McpDetailContent> {
     }
 
     final bloc = context.read<McpBloc>();
-
     final updatedServer = server.copyWith(
       name: _nameController.text.trim(),
       url: _urlController.text.trim(),
     );
 
+    // Serialize these operations. Both events mutate the same BLoC state and
+    // dispatching them together can let their completion states race.
+    final saveCompletion = bloc.stream.firstWhere(
+      (state) =>
+          state.status == McpStatus.success ||
+          state.status == McpStatus.failure,
+    );
     bloc.add(McpServerSaveRequested(server: updatedServer));
+    final saveResult = await saveCompletion;
 
-    final token = _tokenController.text.trim();
-
-    if (token.isNotEmpty) {
-      bloc.add(McpServerTokenSetRequested(serverId: server.id, token: token));
+    if (!context.mounted || saveResult.status == McpStatus.failure) {
+      return;
     }
 
-    _tokenController.clear();
+    final token = _tokenController.text.trim();
+    if (token.isNotEmpty) {
+      final tokenCompletion = bloc.stream.firstWhere(
+        (state) =>
+            state.status == McpStatus.success ||
+            state.status == McpStatus.failure,
+      );
+      bloc.add(McpServerTokenSetRequested(serverId: server.id, token: token));
+      final tokenResult = await tokenCompletion;
+
+      if (!context.mounted || tokenResult.status == McpStatus.failure) {
+        return;
+      }
+    }
+
+    if (context.mounted) {
+      _tokenController.clear();
+    }
   }
 
   Future<void> _deleteServer(

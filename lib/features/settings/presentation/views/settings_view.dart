@@ -166,6 +166,15 @@ class _SettingsViewState extends State<SettingsView> {
                   },
                 ),
               ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.storage_rounded),
+                  title: const Text('Saved LLM configurations'),
+                  subtitle: const Text('Manage local provider and model profiles.'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.llmConfigurations),
+                ),
+              ),
               const SizedBox(height: 16),
               const _SectionTitle(title: 'Tools & integrations'),
               Card(
@@ -195,6 +204,17 @@ class _SettingsViewState extends State<SettingsView> {
                       },
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const _SectionTitle(title: 'Support'),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.feedback_outlined),
+                  title: const Text('Help & feedback'),
+                  subtitle: const Text('FAQs, bug reports, and feature requests.'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.helpFeedback),
                 ),
               ),
             ],

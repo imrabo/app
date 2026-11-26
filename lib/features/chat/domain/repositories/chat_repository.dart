@@ -4,6 +4,8 @@ import '../entities/tool_execution.dart';
 abstract class ChatRepository {
   Future<List<ChatMessage>> getMessages(String conversationId);
 
+  Future<List<ToolExecution>> getToolExecutions(String conversationId);
+
   Future<ChatMessage> sendMessage({required ChatMessage message});
 
   Future<void> saveMessage(ChatMessage message);

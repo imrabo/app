@@ -1,5 +1,12 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
+
 import 'package:imrabo/core/widgets/app_toaster.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
 import 'package:imrabo/features/chat/domain/entities/chat_message.dart';
@@ -22,10 +29,13 @@ class ChatView extends StatefulWidget {
 
 class _ChatViewState extends State<ChatView> {
   final TextEditingController _messageController = TextEditingController();
+  final FocusNode _messageFocusNode = FocusNode();
+  final List<Map<String, dynamic>> _attachments = [];
 
   @override
   void initState() {
     super.initState();
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<ConversationBloc>().add(const ConversationsStarted());
@@ -36,19 +46,23 @@ class _ChatViewState extends State<ChatView> {
   @override
   void dispose() {
     _messageController.dispose();
+    _messageFocusNode.dispose();
     super.dispose();
   }
 
   void _sendMessage() {
     final content = _messageController.text.trim();
+
     final conversationId = context
         .read<ConversationBloc>()
         .state
         .selectedConversation
         ?.id;
-    if (content.isEmpty || conversationId == null) return;
+
+    if ((content.isEmpty && _attachments.isEmpty) || conversationId == null) return;
 
     final now = DateTime.now();
+
     context.read<ChatBloc>().add(
       SendMessage(
         ChatMessage(
@@ -58,197 +72,703 @@ class _ChatViewState extends State<ChatView> {
           type: ChatMessageType.user,
           createdAt: now,
           updatedAt: now,
-          metadata: null,
+          metadata: _attachments.isEmpty
+              ? null
+              : {'attachments': List<Map<String, dynamic>>.from(_attachments)},
         ),
       ),
     );
+
     _messageController.clear();
+    setState(_attachments.clear);
+    _messageFocusNode.requestFocus();
   }
 
-  @override
-  Widget build(BuildContext context) => MultiBlocListener(
-    listeners: [
-      BlocListener<ConversationBloc, ConversationState>(
-        listenWhen: (previous, current) =>
-            previous.error != current.error && current.error != null,
-        listener: (context, state) {
-          // ScaffoldMessenger.of(context)
-          //   ..hideCurrentSnackBar()
-          //   ..showSnackBar(SnackBar(content: Text(state.error!)));
-
-          AppToast.error(context, state.error!);
-        },
-      ),
-      BlocListener<ConversationBloc, ConversationState>(
-        listenWhen: (previous, current) =>
-            previous.selectedConversation?.id !=
-            current.selectedConversation?.id,
-        listener: (context, state) {
-          context.read<ChatBloc>().add(
-            LoadChatMessages(state.selectedConversation?.id),
-          );
-        },
-      ),
-      BlocListener<ChatBloc, ChatState>(
-        listenWhen: (previous, current) =>
-            current is ChatLoaded &&
-            current.didSendMessage &&
-            (previous is! ChatLoaded || !previous.didSendMessage),
-        listener: (context, state) {
-          final id = state.conversationId;
-          if (id != null) {
-            context.read<ConversationBloc>().add(
-              ConversationActivityUpdated(id),
-            );
-          }
-        },
-      ),
-    ],
-    child: Scaffold(
-      drawer: const ConversationDrawer(),
-      appBar: AppBar(
-        leading: Builder(
-          builder: (context) => IconButton(
-            tooltip: 'Open menu',
-            icon: const Icon(Icons.menu_rounded),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
-        titleSpacing: 0,
-        centerTitle: true,
-        title: BlocBuilder<ConversationBloc, ConversationState>(
-          builder: (context, state) => Text(
-            state.selectedConversation?.title ?? 'ImRabo',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: () {
-              final id = context
-                  .read<ConversationBloc>()
-                  .state
-                  .selectedConversation
-                  ?.id;
-              context.read<ConversationBloc>().add(
-                const ConversationsRefreshRequested(),
-              );
-              context.read<ChatBloc>().add(LoadChatMessages(id));
-            },
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1),
-        ),
-      ),
-      body: SafeArea(
-        child: BlocBuilder<ChatBloc, ChatState>(
-          builder: (context, state) {
-            final selectedId = context
-                .watch<ConversationBloc>()
-                .state
-                .selectedConversation
-                ?.id;
-            final isSending = state is ChatSending;
-            return Column(
-              children: [
-                const Expanded(child: MessageView()),
-                if (isSending) const LinearProgressIndicator(minHeight: 2),
-                if (state is ChatFailure)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      state.message,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                const Divider(height: 1),
-                _MessageComposer(
-                  controller: _messageController,
-                  onSend: _sendMessage,
-                  enabled: selectedId != null && !isSending,
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    ),
-  );
-}
-
-class _MessageComposer extends StatelessWidget {
-  final TextEditingController controller;
-  final VoidCallback onSend;
-  final bool enabled;
-
-  const _MessageComposer({
-    required this.controller,
-    required this.onSend,
-    required this.enabled,
-  });
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 850),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+  Future<void> _pickAttachments() async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Wrap(
           children: [
-            Expanded(
-              child: TextField(
-                controller: controller,
-                enabled: enabled,
-                minLines: 1,
-                maxLines: 6,
-                textInputAction: TextInputAction.newline,
-                onSubmitted: (_) {
-                  if (enabled) onSend();
-                },
-                decoration: InputDecoration(
-                  hintText: enabled
-                      ? 'Message ImRabo...'
-                      : 'Select a conversation...',
-                  filled: true,
-                  fillColor: Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 14,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 1.2,
-                    ),
-                  ),
-                ),
-              ),
+            ListTile(
+              leading: const Icon(Icons.folder_open_outlined),
+              title: const Text('Choose files'),
+              subtitle: const Text('Images, videos, documents, and other files'),
+              onTap: () => Navigator.pop(context, 'files'),
             ),
-            const SizedBox(width: 10),
-            IconButton.filled(
-              tooltip: 'Send message',
-              onPressed: enabled ? onSend : null,
-              icon: const Icon(Icons.arrow_upward_rounded),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take photo'),
+              onTap: () => Navigator.pop(context, 'photo'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam_outlined),
+              title: const Text('Record video'),
+              onTap: () => Navigator.pop(context, 'video'),
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+
+    if (action == 'files') {
+      await _pickFiles();
+      return;
+    }
+    if (action == 'photo') {
+      await _capturePhoto();
+      return;
+    }
+    if (action == 'video') {
+      await _captureVideo();
+      return;
+    }
+  }
+
+  Future<Directory> _attachmentDirectory() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final directory = Directory(
+      path.join(documents.path, 'imrabo', 'chat_attachments'),
+    );
+    await directory.create(recursive: true);
+    return directory;
+  }
+
+  Future<void> _storeAttachment({
+    required String sourcePath,
+    required String name,
+    required int sizeBytes,
+  }) async {
+    if (sizeBytes > 50 * 1024 * 1024) {
+      if (mounted) AppToast.error(context, '$name exceeds the 50 MB attachment limit.');
+      return;
+    }
+    final directory = await _attachmentDirectory();
+    final extension = path.extension(name).replaceFirst('.', '').toLowerCase();
+    final safeName = name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final destination = path.join(
+      directory.path,
+      '${DateTime.now().microsecondsSinceEpoch}_$safeName',
+    );
+    final copied = await File(sourcePath).copy(destination);
+    if (!mounted) return;
+    setState(() {
+      _attachments.add({
+        'name': name,
+        'path': copied.path,
+        'extension': extension,
+        'mimeType': _mimeType(extension),
+        'sizeBytes': sizeBytes,
+      });
+    });
+  }
+
+  Future<void> _pickFiles() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        allowMultiple: true,
+        type: FileType.any,
+        withData: false,
+      );
+      if (result == null || !mounted) return;
+      for (final picked in result.files) {
+        final sourcePath = picked.path;
+        if (sourcePath == null || sourcePath.isEmpty) continue;
+        await _storeAttachment(
+          sourcePath: sourcePath,
+          name: picked.name,
+          sizeBytes: picked.size,
+        );
+      }
+      if (mounted) AppToast.success(context, 'Selected files were added to the message.');
+    } catch (error) {
+      if (mounted) AppToast.error(context, 'Could not attach files: $error');
+    }
+  }
+
+  Future<void> _capturePhoto() async {
+    try {
+      final captured = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        imageQuality: 90,
+      );
+      if (captured == null) return;
+      await _storeAttachment(
+        sourcePath: captured.path,
+        name: captured.name,
+        sizeBytes: await captured.length(),
+      );
+    } catch (error) {
+      if (mounted) {
+        AppToast.error(context, 'Could not capture a photo. Check camera permission and device support: $error');
+      }
+    }
+  }
+
+  Future<void> _captureVideo() async {
+    try {
+      final captured = await ImagePicker().pickVideo(
+        source: ImageSource.camera,
+        maxDuration: const Duration(seconds: 60),
+      );
+      if (captured == null) return;
+      await _storeAttachment(
+        sourcePath: captured.path,
+        name: captured.name,
+        sizeBytes: await captured.length(),
+      );
+    } catch (error) {
+      if (mounted) {
+        AppToast.error(context, 'Could not record video. Check camera/microphone permission and device support: $error');
+      }
+    }
+  }
+
+  String _mimeType(String extension) => switch (extension) {
+    'png' => 'image/png',
+    'jpg' || 'jpeg' => 'image/jpeg',
+    'gif' => 'image/gif',
+    'webp' => 'image/webp',
+    'bmp' => 'image/bmp',
+    'svg' => 'image/svg+xml',
+    'mp4' || 'm4v' => 'video/mp4',
+    'mov' => 'video/quicktime',
+    'webm' => 'video/webm',
+    'pdf' => 'application/pdf',
+    'json' => 'application/json',
+    'csv' => 'text/csv',
+    'txt' || 'md' => 'text/plain',
+    _ => 'application/octet-stream',
+  };
+
+  void _usePrompt(String prompt) {
+    _messageController.text = prompt;
+    _messageController.selection = TextSelection.collapsed(
+      offset: prompt.length,
+    );
+
+    _messageFocusNode.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<ConversationBloc, ConversationState>(
+          listenWhen: (previous, current) =>
+              previous.error != current.error && current.error != null,
+          listener: (context, state) {
+            AppToast.error(context, state.error!);
+          },
+        ),
+
+        BlocListener<ConversationBloc, ConversationState>(
+          listenWhen: (previous, current) =>
+              previous.selectedConversation?.id !=
+              current.selectedConversation?.id,
+          listener: (context, state) {
+            context.read<ChatBloc>().add(
+              LoadChatMessages(state.selectedConversation?.id),
+            );
+          },
+        ),
+
+        BlocListener<ChatBloc, ChatState>(
+          listenWhen: (previous, current) =>
+              current is ChatLoaded &&
+              current.didSendMessage &&
+              (previous is! ChatLoaded || !previous.didSendMessage),
+          listener: (context, state) {
+            final id = state.conversationId;
+
+            if (id != null) {
+              context.read<ConversationBloc>().add(
+                ConversationActivityUpdated(id),
+              );
+            }
+          },
+        ),
+      ],
+      child: Scaffold(
+        backgroundColor: colorScheme.surface,
+
+        drawer: const ConversationDrawer(),
+
+        appBar: AppBar(
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: colorScheme.surface,
+          leading: Builder(
+            builder: (context) => IconButton(
+              tooltip: 'Open conversations',
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            ),
+          ),
+          titleSpacing: 0,
+          title: BlocBuilder<ConversationBloc, ConversationState>(
+            builder: (context, state) {
+              final title = state.selectedConversation?.title ?? 'ImRabo';
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'AI workspace',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Refresh conversation',
+              onPressed: () {
+                final id = context
+                    .read<ConversationBloc>()
+                    .state
+                    .selectedConversation
+                    ?.id;
+
+                context.read<ConversationBloc>().add(
+                  const ConversationsRefreshRequested(),
+                );
+
+                if (id != null) {
+                  context.read<ChatBloc>().add(LoadChatMessages(id));
+                }
+              },
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+            const SizedBox(width: 8),
+          ],
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(height: 1, thickness: 1),
+          ),
+        ),
+
+        body: SafeArea(
+          child: BlocBuilder<ChatBloc, ChatState>(
+            builder: (context, state) {
+              final selectedId = context
+                  .watch<ConversationBloc>()
+                  .state
+                  .selectedConversation
+                  ?.id;
+
+              final isSending = state is ChatSending;
+              final hasConversation = selectedId != null;
+
+              return Column(
+                children: [
+                  // Conversation messages.
+                  const Expanded(child: MessageView()),
+
+                  // Sending indicator.
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: isSending
+                        ? const LinearProgressIndicator(
+                            key: ValueKey('sending'),
+                            minHeight: 2,
+                          )
+                        : const SizedBox(key: ValueKey('idle'), height: 2),
+                  ),
+
+                  // Error presentation.
+                  if (state is ChatFailure)
+                    _ChatErrorBanner(message: state.message),
+
+                  const Divider(height: 1),
+
+                  if (_attachments.isNotEmpty)
+                    _PendingAttachments(
+                      attachments: _attachments,
+                      onRemove: (index) => setState(() => _attachments.removeAt(index)),
+                    ),
+
+                  // Message composer.
+                  _MessageComposer(
+                    controller: _messageController,
+                    focusNode: _messageFocusNode,
+                    onSend: _sendMessage,
+                    onPromptSelected: _usePrompt,
+                    onPickAttachments: _pickAttachments,
+                    hasAttachments: _attachments.isNotEmpty,
+                    enabled: hasConversation && !isSending,
+                    isSending: isSending,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageComposer extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onSend;
+  final ValueChanged<String> onPromptSelected;
+  final VoidCallback onPickAttachments;
+  final bool hasAttachments;
+  final bool enabled;
+  final bool isSending;
+
+  const _MessageComposer({
+    required this.controller,
+    required this.focusNode,
+    required this.onSend,
+    required this.onPromptSelected,
+    required this.onPickAttachments,
+    required this.hasAttachments,
+    required this.enabled,
+    required this.isSending,
+  });
+
+  static const List<String> _prompts = [
+    'Explain something',
+    'Help me write',
+    'Summarize this',
+    'Generate ideas',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 850),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Quick prompts appear when the composer is empty.
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: controller,
+                  builder: (context, value, child) {
+                    if (value.text.trim().isNotEmpty || !enabled) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: _prompts.map((prompt) {
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ActionChip(
+                                label: Text(prompt),
+                                avatar: Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 15,
+                                  color: colorScheme.primary,
+                                ),
+                                backgroundColor: colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: 0.55),
+                                side: BorderSide(
+                                  color: colorScheme.outlineVariant.withValues(
+                                    alpha: 0.5,
+                                  ),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                onPressed: () {
+                                  onPromptSelected(switch (prompt) {
+                                    'Explain something' =>
+                                      'Explain this topic to me: ',
+                                    'Help me write' => 'Help me write: ',
+                                    'Summarize this' =>
+                                      'Summarize the following: ',
+                                    'Generate ideas' => 'Give me ideas for: ',
+                                    _ => prompt,
+                                  });
+                                },
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                // Main composer container.
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: focusNode.hasFocus
+                          ? colorScheme.primary.withValues(alpha: 0.65)
+                          : colorScheme.outlineVariant.withValues(alpha: 0.5),
+                      width: focusNode.hasFocus ? 1.4 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        enabled: enabled,
+                        minLines: 1,
+                        maxLines: 6,
+                        textInputAction: TextInputAction.newline,
+                        keyboardType: TextInputType.multiline,
+                        decoration: InputDecoration(
+                          hintText: enabled
+                              ? 'Message ImRabo...'
+                              : isSending
+                              ? 'ImRabo is thinking...'
+                              : 'Select a conversation...',
+                          hintStyle: TextStyle(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 2,
+                          ),
+                        ),
+                        style: theme.textTheme.bodyLarge,
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.keyboard_return_rounded,
+                                  size: 15,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Enter for a new line',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          IconButton(
+                            tooltip: 'Attach files',
+                            onPressed: enabled ? onPickAttachments : null,
+                            icon: const Icon(Icons.attach_file_rounded),
+                          ),
+
+                          // Animated send button.
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: controller,
+                            builder: (context, value, child) {
+                              final canSend = enabled &&
+                                  (value.text.trim().isNotEmpty || hasAttachments);
+
+                              return AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 180),
+                                transitionBuilder: (child, animation) {
+                                  return ScaleTransition(
+                                    scale: animation,
+                                    child: FadeTransition(
+                                      opacity: animation,
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: IconButton.filled(
+                                  key: ValueKey(
+                                    isSending
+                                        ? 'loading'
+                                        : canSend
+                                        ? 'send'
+                                        : 'disabled',
+                                  ),
+                                  tooltip: isSending
+                                      ? 'Sending message'
+                                      : 'Send message',
+                                  onPressed: canSend ? onSend : null,
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: colorScheme.primary,
+                                    disabledBackgroundColor:
+                                        colorScheme.surfaceContainerHighest,
+                                    foregroundColor: colorScheme.onPrimary,
+                                    disabledForegroundColor:
+                                        colorScheme.onSurfaceVariant,
+                                    minimumSize: const Size(44, 44),
+                                    maximumSize: const Size(44, 44),
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                  icon: isSending
+                                      ? const SizedBox(
+                                          width: 19,
+                                          height: 19,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Icon(
+                                          canSend
+                                              ? Icons.arrow_upward_rounded
+                                              : Icons.arrow_upward_rounded,
+                                          size: 21,
+                                        ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                Center(
+                  child: Text(
+                    'ImRabo can make mistakes. Verify important information.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.75,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PendingAttachments extends StatelessWidget {
+  final List<Map<String, dynamic>> attachments;
+  final ValueChanged<int> onRemove;
+
+  const _PendingAttachments({
+    required this.attachments,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 58,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        scrollDirection: Axis.horizontal,
+        itemCount: attachments.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final item = attachments[index];
+          final isImage = (item['mimeType']?.toString() ?? '').startsWith('image/');
+          return InputChip(
+            avatar: Icon(isImage ? Icons.image_outlined : Icons.insert_drive_file_outlined, size: 18),
+            label: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: Text(
+                item['name']?.toString() ?? 'Attachment',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            onDeleted: () => onRemove(index),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ChatErrorBanner extends StatelessWidget {
+  final String message;
+
+  const _ChatErrorBanner({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colorScheme.errorContainer.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colorScheme.error.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              color: colorScheme.error,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onErrorContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

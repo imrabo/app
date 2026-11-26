@@ -11,33 +11,22 @@ class ToolsBloc extends Bloc<ToolsEvent, ToolsState> {
   final ToolRegistry toolRegistry;
   final McpLocalDataSource mcpLocalDataSource;
 
-  ToolsBloc({
-    required this.toolRegistry,
-    required this.mcpLocalDataSource,
-  }) : super(const ToolsState()) {
+  ToolsBloc({required this.toolRegistry, required this.mcpLocalDataSource})
+    : super(const ToolsState()) {
     on<ToolsStarted>(_onStarted);
     on<ToolsRefreshed>(_onRefreshed);
     on<McpToolsRefreshed>(_onMcpToolsRefreshed);
   }
 
-  Future<void> _onStarted(
-    ToolsStarted event,
-    Emitter<ToolsState> emit,
-  ) async {
-    await _load(
-      emit,
-      initialLoad: true,
-    );
+  Future<void> _onStarted(ToolsStarted event, Emitter<ToolsState> emit) async {
+    await _load(emit, initialLoad: true);
   }
 
   Future<void> _onRefreshed(
     ToolsRefreshed event,
     Emitter<ToolsState> emit,
   ) async {
-    await _load(
-      emit,
-      initialLoad: false,
-    );
+    await _load(emit, initialLoad: false);
   }
 
   Future<void> _onMcpToolsRefreshed(
@@ -45,12 +34,7 @@ class ToolsBloc extends Bloc<ToolsEvent, ToolsState> {
     Emitter<ToolsState> emit,
   ) async {
     try {
-      emit(
-        state.copyWith(
-          status: ToolsStatus.refreshing,
-          clearError: true,
-        ),
-      );
+      emit(state.copyWith(status: ToolsStatus.refreshing, clearError: true));
 
       final mcpServers = await _discoverMcpTools();
 
@@ -63,10 +47,7 @@ class ToolsBloc extends Bloc<ToolsEvent, ToolsState> {
       );
     } catch (error) {
       emit(
-        state.copyWith(
-          status: ToolsStatus.failure,
-          error: error.toString(),
-        ),
+        state.copyWith(status: ToolsStatus.failure, error: error.toString()),
       );
     }
   }
@@ -78,9 +59,7 @@ class ToolsBloc extends Bloc<ToolsEvent, ToolsState> {
     try {
       emit(
         state.copyWith(
-          status: initialLoad
-              ? ToolsStatus.loading
-              : ToolsStatus.refreshing,
+          status: initialLoad ? ToolsStatus.loading : ToolsStatus.refreshing,
           clearError: true,
         ),
       );
@@ -99,19 +78,17 @@ class ToolsBloc extends Bloc<ToolsEvent, ToolsState> {
       );
     } catch (error) {
       emit(
-        state.copyWith(
-          status: ToolsStatus.failure,
-          error: error.toString(),
-        ),
+        state.copyWith(status: ToolsStatus.failure, error: error.toString()),
       );
     }
   }
 
   Future<List<McpServerToolsState>> _discoverMcpTools() async {
-    final servers = mcpLocalDataSource
-        .getServers()
-        .where((server) => server.enabled)
-        .toList();
+    // Retrieve server configurations from SQLite.
+    final allServers = await mcpLocalDataSource.getServers();
+
+    // Filter enabled MCP server configurations.
+    final servers = allServers.where((server) => server.enabled).toList();
 
     final results = <McpServerToolsState>[];
 
@@ -119,31 +96,29 @@ class ToolsBloc extends Bloc<ToolsEvent, ToolsState> {
       McpStreamableHttpClient? client;
 
       try {
+        final token = await mcpLocalDataSource.getToken(server.id);
+
         client = McpStreamableHttpClient(
           dio: locator(),
           endpoint: server.url,
-          token: await mcpLocalDataSource.getToken(server.id),
+          token: token,
         );
 
         await client.connect();
 
         final tools = await client.listTools();
 
-        results.add(
-          McpServerToolsState(
-            server: server,
-            tools: tools,
-          ),
-        );
+        results.add(McpServerToolsState(server: server, tools: tools));
       } catch (error) {
         results.add(
-          McpServerToolsState(
-            server: server,
-            error: error.toString(),
-          ),
+          McpServerToolsState(server: server, error: error.toString()),
         );
       } finally {
-        await client?.disconnect();
+        try {
+          await client?.disconnect();
+        } catch (_) {
+          // Ignore cleanup errors so other servers can still be processed.
+        }
       }
     }
 

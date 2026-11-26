@@ -22,6 +22,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     on<McpToolResultCleared>(_onToolResultCleared);
   }
 
+  // ---------------------------------------------------------------------------
+  // Load MCP server configurations
+  // ---------------------------------------------------------------------------
+
   Future<void> _onServersLoadRequested(
     McpServersLoadRequested event,
     Emitter<McpState> emit,
@@ -29,7 +33,9 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     emit(state.copyWith(status: McpStatus.loading, clearError: true));
 
     try {
-      final servers = useCases.getServers();
+      final servers = await useCases.getServers();
+
+      if (emit.isDone) return;
 
       emit(
         state.copyWith(
@@ -39,6 +45,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -47,6 +55,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Create MCP server configuration
+  // ---------------------------------------------------------------------------
 
   Future<void> _onServerCreateRequested(
     McpServerCreateRequested event,
@@ -60,7 +72,9 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         url: event.url,
       );
 
-      final servers = useCases.getServers();
+      final servers = await useCases.getServers();
+
+      if (emit.isDone) return;
 
       emit(
         state.copyWith(
@@ -71,6 +85,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -79,6 +95,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Save MCP server configuration
+  // ---------------------------------------------------------------------------
 
   Future<void> _onServerSaveRequested(
     McpServerSaveRequested event,
@@ -89,7 +109,9 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     try {
       final server = await useCases.saveServer(event.server);
 
-      final servers = useCases.getServers();
+      final servers = await useCases.getServers();
+
+      if (emit.isDone) return;
 
       emit(
         state.copyWith(
@@ -100,6 +122,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -108,6 +132,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Delete MCP server configuration
+  // ---------------------------------------------------------------------------
 
   Future<void> _onServerDeleteRequested(
     McpServerDeleteRequested event,
@@ -118,23 +146,28 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     try {
       await useCases.deleteServer(event.serverId);
 
-      final servers = useCases.getServers();
+      final servers = await useCases.getServers();
 
-      final selectedId = state.selectedServerId == event.serverId
-          ? null
-          : state.selectedServerId;
+      final shouldClearSelection = state.selectedServerId == event.serverId;
+
+      if (emit.isDone) return;
 
       emit(
         state.copyWith(
           status: McpStatus.success,
           servers: servers,
-          selectedServerId: selectedId,
-          clearSelectedServerId: state.selectedServerId == event.serverId,
-          clearTools: state.selectedServerId == event.serverId,
+          selectedServerId: shouldClearSelection
+              ? null
+              : state.selectedServerId,
+          clearSelectedServerId: shouldClearSelection,
+          clearTools: shouldClearSelection,
+          clearToolResult: shouldClearSelection,
           clearError: true,
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -143,6 +176,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Enable or disable MCP server configuration
+  // ---------------------------------------------------------------------------
 
   Future<void> _onServerEnabledChanged(
     McpServerEnabledChanged event,
@@ -156,17 +193,25 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         enabled: event.enabled,
       );
 
-      final servers = useCases.getServers();
+      final servers = await useCases.getServers();
+
+      if (emit.isDone) return;
 
       emit(
         state.copyWith(
           status: McpStatus.success,
           servers: servers,
           selectedServerId: server.id,
+          clearTools:
+              !event.enabled && state.selectedServerId == event.serverId,
+          clearToolResult:
+              !event.enabled && state.selectedServerId == event.serverId,
           clearError: true,
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -175,6 +220,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Set MCP server authentication token
+  // ---------------------------------------------------------------------------
 
   Future<void> _onServerTokenSetRequested(
     McpServerTokenSetRequested event,
@@ -185,14 +234,20 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     try {
       await useCases.setServerToken(id: event.serverId, token: event.token);
 
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.success,
           selectedServerId: event.serverId,
+          clearTools: true,
+          clearToolResult: true,
           clearError: true,
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -201,6 +256,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Connect to MCP server
+  // ---------------------------------------------------------------------------
 
   Future<void> _onServerConnectRequested(
     McpServerConnectRequested event,
@@ -217,6 +276,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     try {
       await useCases.connectServer(event.serverId);
 
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.connected,
@@ -225,6 +286,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -234,6 +297,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Disconnect from MCP server
+  // ---------------------------------------------------------------------------
 
   Future<void> _onServerDisconnectRequested(
     McpServerDisconnectRequested event,
@@ -250,15 +317,20 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     try {
       await useCases.disconnectServer(event.serverId);
 
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.success,
           selectedServerId: event.serverId,
           clearTools: true,
+          clearToolResult: true,
           clearError: true,
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -268,6 +340,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Load MCP tools
+  // ---------------------------------------------------------------------------
 
   Future<void> _onToolsLoadRequested(
     McpToolsLoadRequested event,
@@ -284,6 +360,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     try {
       final tools = await useCases.listTools(event.serverId);
 
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.loaded,
@@ -293,6 +371,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         ),
       );
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -302,6 +382,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
       );
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Execute MCP tool
+  // ---------------------------------------------------------------------------
 
   Future<void> _onToolCallRequested(
     McpToolCallRequested event,
@@ -323,6 +407,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         arguments: event.arguments,
       );
 
+      if (emit.isDone) return;
+
       if (result.success) {
         emit(
           state.copyWith(
@@ -343,6 +429,8 @@ class McpBloc extends Bloc<McpEvent, McpState> {
         );
       }
     } catch (error) {
+      if (emit.isDone) return;
+
       emit(
         state.copyWith(
           status: McpStatus.failure,
@@ -353,9 +441,17 @@ class McpBloc extends Bloc<McpEvent, McpState> {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Clear error
+  // ---------------------------------------------------------------------------
+
   void _onErrorCleared(McpErrorCleared event, Emitter<McpState> emit) {
     emit(state.copyWith(clearError: true));
   }
+
+  // ---------------------------------------------------------------------------
+  // Clear tool result
+  // ---------------------------------------------------------------------------
 
   void _onToolResultCleared(
     McpToolResultCleared event,
@@ -363,6 +459,10 @@ class McpBloc extends Bloc<McpEvent, McpState> {
   ) {
     emit(state.copyWith(clearToolResult: true));
   }
+
+  // ---------------------------------------------------------------------------
+  // Error handling
+  // ---------------------------------------------------------------------------
 
   String _errorMessage(Object error) {
     if (error is StateError) {

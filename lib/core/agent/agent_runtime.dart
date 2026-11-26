@@ -137,6 +137,7 @@ class AgentRuntime {
                 .toList(),
           ),
         );
+        _ensureExecutionDeadline(request);
 
         // No more tool calls: return the assistant response.
         if (!response.hasToolCalls) {
@@ -388,8 +389,9 @@ class AgentRuntime {
           'execution_max_iterations': agent.maxIterations,
           'execution_context': context,
           'working_memory_mode': agent.memoryMode,
+          'execution_deadline': DateTime.now().toUtc().add(Duration(seconds: agent.timeoutSeconds)).toIso8601String(),
         },
-      )).timeout(Duration(seconds: agent.timeoutSeconds));
+      ));
       return ToolResult.success({
         'agent_id': agent.id,
         'agent_name': agent.name,

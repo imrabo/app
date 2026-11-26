@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/core/widgets/app_toaster.dart';
+import 'package:imrabo/features/mcp/data/models/mcp_server.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_bloc.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_event.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_state.dart';

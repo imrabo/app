@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -542,13 +544,14 @@ class _McpDetailContentState extends State<_McpDetailContent> {
       return {};
     }
 
-    if (trimmed != '{}') {
+    final decoded = jsonDecode(trimmed);
+    if (decoded is! Map) {
       throw const FormatException(
         'Tool arguments must be a valid JSON object.',
       );
     }
 
-    return {};
+    return Map<String, dynamic>.from(decoded);
   }
 
   Future<void> _saveServer(BuildContext context, McpServerConfig server) async {

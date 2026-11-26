@@ -175,6 +175,7 @@ Future<void> setupLocator() async {
       llmClientResolver: locator<LlmClientResolver>(),
       settingsRepository: locator<SettingsRepository>(),
       secureStorage: locator<SecureStorageService>(),
+      permissionService: locator<PermissionService>(),
       mcpLocalDataSource: locator<McpLocalDataSource>(),
       dio: locator<Dio>(),
       toolRegistry: locator<ToolRegistry>(),

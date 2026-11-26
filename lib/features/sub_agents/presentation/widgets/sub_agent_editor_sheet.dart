@@ -20,7 +20,7 @@ class _SubAgentEditorSheetState extends State<SubAgentEditorSheet> {
   List<McpServerConfig> mcpServers=const [];
   String llmMode='inherit',memoryMode='hybrid';int maxIterations=5,timeout=120;
   @override void initState(){super.initState();_loadMcpServers();final a=widget.existing;name=TextEditingController(text:a?.name??'');description=TextEditingController(text:a?.description??'');instructions=TextEditingController(text:a?.instructions??'');if(a!=null){capabilities..clear()..addAll(a.capabilities);llmMode=a.llmMode;memoryMode=a.memoryMode;maxIterations=a.maxIterations;timeout=a.timeoutSeconds;}}
-  Future<void> _loadMcpServers() async { try { final servers=await locator<McpLocalDataSource>().getServers(); if(!mounted)return; setState((){mcpServers=servers; mcpServerIds.addAll(widget.existing?.mcpServerIds??const []);}); } catch (_) {} }
+  Future<void> _loadMcpServers() async { try { final servers=(await locator<McpLocalDataSource>().getServers()).where((server)=>server.enabled).toList(); if(!mounted)return; setState((){mcpServers=servers; mcpServerIds.addAll(widget.existing?.mcpServerIds??const []);}); } catch (_) {} }
   @override void dispose(){name.dispose();description.dispose();instructions.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Padding(padding:EdgeInsets.only(left:20,right:20,top:20,bottom:MediaQuery.of(context).viewInsets.bottom+20),
     child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[

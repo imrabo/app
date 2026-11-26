@@ -72,6 +72,7 @@ class AgentRuntime {
     final tools = <Tool>[...toolRegistry.all];
 
     final clients = <McpClient>[];
+    final executions = <AgentToolExecution>[];
 
     try {
       // MCP loading must never prevent ordinary chat.
@@ -105,6 +106,7 @@ class AgentRuntime {
           return AgentResponse(
             content: response.content,
             requestId: request.id,
+            executions: executions,
           );
         }
 
@@ -128,11 +130,21 @@ class AgentRuntime {
 
         // Execute requested tools independently.
         for (final call in response.toolCalls) {
+          final startedAt = DateTime.now();
           final result = await _executeTool(
             callName: call.name,
             arguments: call.arguments,
             toolsByName: toolsByName,
           );
+          executions.add(AgentToolExecution(
+            capabilityId: call.name,
+            arguments: call.arguments,
+            result: result.data,
+            success: result.success,
+            error: result.error,
+            startedAt: startedAt,
+            completedAt: DateTime.now(),
+          ));
 
           messages.add(
             LlmMessage.tool(

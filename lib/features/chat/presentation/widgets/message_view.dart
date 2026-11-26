@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -86,6 +87,7 @@ class _MessageViewState extends State<MessageView> {
                 content: message.content,
                 isUser: isUser,
                 executions: executions,
+                metadata: message.metadata,
               );
             },
           );
@@ -99,18 +101,24 @@ class _MessageItem extends StatelessWidget {
   final String content;
   final bool isUser;
   final List<ToolExecution> executions;
+  final Map<String, dynamic>? metadata;
 
   const _MessageItem({
     super.key,
     required this.content,
     required this.isUser,
     required this.executions,
+    required this.metadata,
   });
 
   @override
   Widget build(BuildContext context) {
     if (isUser) {
-      return _UserMessage(content: content);
+      final rawAttachments = metadata?['attachments'];
+      final attachments = rawAttachments is List
+          ? rawAttachments.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
+          : const <Map<String, dynamic>>[];
+      return _UserMessage(content: content, attachments: attachments);
     }
 
     return Column(
@@ -561,8 +569,9 @@ class _DetailSection extends StatelessWidget {
 
 class _UserMessage extends StatelessWidget {
   final String content;
+  final List<Map<String, dynamic>> attachments;
 
-  const _UserMessage({required this.content});
+  const _UserMessage({required this.content, this.attachments = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -578,9 +587,49 @@ class _UserMessage extends StatelessWidget {
           color: colors.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: SelectableText(
-          content,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (content.isNotEmpty)
+              SelectableText(
+                content,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
+              ),
+            if (attachments.isNotEmpty) ...[
+              if (content.isNotEmpty) const SizedBox(height: 10),
+              ...attachments.map((attachment) {
+                final name = attachment['name']?.toString() ?? 'Attachment';
+                final filePath = attachment['path']?.toString();
+                final mime = attachment['mimeType']?.toString() ?? '';
+                if (mime.startsWith('image/') && filePath != null) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.file(
+                        File(filePath),
+                        width: 220,
+                        height: 150,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _AttachmentLabel(
+                          name: name,
+                          icon: Icons.broken_image_outlined,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                final icon = mime.startsWith('video/')
+                    ? Icons.video_file_outlined
+                    : Icons.insert_drive_file_outlined;
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: _AttachmentLabel(name: name, icon: icon),
+                );
+              }),
+            ],
+          ],
         ),
       ),
     );
@@ -590,6 +639,33 @@ class _UserMessage extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // Assistant message
 // -----------------------------------------------------------------------------
+
+class _AttachmentLabel extends StatelessWidget {
+  final String name;
+  final IconData icon;
+
+  const _AttachmentLabel({required this.name, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 260),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Flexible(child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        ],
+      ),
+    );
+  }
+}
 
 class _AssistantMessage extends StatelessWidget {
   final String content;

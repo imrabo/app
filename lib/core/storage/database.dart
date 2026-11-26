@@ -5,7 +5,7 @@ import '../logging/logger.dart';
 
 class AppDatabase {
   static const String databaseName = 'imrabo.db';
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 4;
 
   Database? _database;
   Future<Database>? _opening;
@@ -76,6 +76,7 @@ class AppDatabase {
 
     await _createCoreTables(db);
     await _createMcpTables(db);
+    await _createLlmConfigTable(db);
     await _createIndexes(db);
 
     logger.info(
@@ -220,6 +221,21 @@ class AppDatabase {
     logger.info('MCP database tables created');
   }
 
+  Future<void> _createLlmConfigTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS llm_configs (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        base_url TEXT,
+        model TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+  }
+
   Future<void> _createIndexes(Database db) async {
     await db.execute('''
       CREATE INDEX idx_chat_messages_conversation
@@ -265,6 +281,11 @@ class AppDatabase {
       await _createMcpTables(db);
 
       logger.info('Migrated MCP database tables');
+    }
+
+    if (oldVersion < 4) {
+      await _createLlmConfigTable(db);
+      logger.info('Migrated local LLM configuration profiles');
     }
 
     await _createIndexes(db);

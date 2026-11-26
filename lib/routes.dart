@@ -7,6 +7,7 @@ import 'package:imrabo/features/memory/presentation/screens/memory_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/ai_provider_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:imrabo/features/mcp/presentation/screens/mcp_servers_screen.dart';
+import 'package:imrabo/features/mcp/presentation/screens/connector_catalog_screen.dart';
 import 'package:imrabo/features/splash/splash_screen.dart';
 import 'package:imrabo/features/splash/permission_screen.dart';
 import 'package:imrabo/features/tools/presentation/screens/tools_screen.dart';
@@ -34,6 +35,7 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String aiProvider = '/ai-provider';
   static const String mcpServers = '/mcp-servers';
+  static const String connectorCatalog = '/connector-catalog';
   static const String mcpServersDetails = '/mcp-servers-details';
   static const String tools = '/tools';
   static const String subAgents = '/sub-agents';
@@ -82,6 +84,11 @@ abstract final class AppRoutes {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => const McpServersScreen(),
+        );
+      case AppRoutes.connectorCatalog:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const ConnectorCatalogScreen(),
         );
       case AppRoutes.mcpServersDetails:
         final serverId = settings.arguments as String;

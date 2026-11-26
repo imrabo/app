@@ -30,12 +30,19 @@ class ChatRepositoryImpl implements ChatRepository {
   @override
   Future<ChatMessage> sendMessage({required ChatMessage message}) async {
     final content = message.content.trim();
-    if (content.isEmpty) {
-      throw ArgumentError('Message content cannot be empty.');
+    final attachments = message.metadata?['attachments'];
+    final hasAttachments = attachments is List && attachments.isNotEmpty;
+    if (content.isEmpty && !hasAttachments) {
+      throw ArgumentError('Add a message or at least one attachment.');
     }
     try {
       final response = await agentLoop.run(
-        AgentRequest(id: _generateId(), message: content),
+        AgentRequest(
+          id: _generateId(),
+          message: content,
+          conversationId: message.conversationId,
+          metadata: message.metadata ?? const {},
+        ),
       );
       final now = DateTime.now();
       final assistantMessage = ChatMessageModel(

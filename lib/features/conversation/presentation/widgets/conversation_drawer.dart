@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/routes.dart';
+import 'package:imrabo/features/activity/presentation/activity_screen.dart';
 
 import '../bloc/conversation_bloc.dart';
 import '../bloc/conversation_event.dart';
@@ -184,6 +185,8 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
               padding: const EdgeInsets.all(10),
               child: Column(
                 children: [
+                  _DrawerNavigationTile(icon:Icons.timeline_rounded,title:'Activity',onTap:(){Navigator.of(context).pop();Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ActivityScreen()));}),
+                  const SizedBox(height:4),
                   _DrawerNavigationTile(
                     icon: Icons.settings_outlined,
                     title: 'Settings',

@@ -85,7 +85,13 @@ class AgentRuntime {
       final toolsByName = {for (final tool in tools) tool.name: tool};
 
       final messages = <LlmMessage>[
-        LlmMessage(role: LlmMessageRole.user, content: await _buildUserContent(request)),
+        LlmMessage.system(
+          'You are ImRabo. When the user asks to view a known location and you have reliable latitude and longitude, include a fenced osm_map block containing valid JSON with lat, lon, title, and optional description. Do not invent coordinates. For a useful external action, you may include a fenced imrabo_card block with valid JSON fields title, description, action_label, and an https URL. Do not output executable HTML or JavaScript.',
+        ),
+        LlmMessage(
+          role: LlmMessageRole.user,
+          content: await _buildUserContent(request),
+        ),
       ];
 
       // Agent execution loop.

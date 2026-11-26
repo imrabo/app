@@ -20,7 +20,12 @@ class ChatRepositoryImpl implements ChatRepository {
   });
 
   @override
-  Future<List<ChatMessage>> getMessages(String conversationId) =>\n      localDataSource.getMessages(conversationId);\n\n  @override\n  Future<List<ToolExecution>> getToolExecutions(String conversationId) async =>\n      (await localDataSource.getToolExecutions(conversationId)).toList();
+  Future<List<ChatMessage>> getMessages(String conversationId) =>
+      localDataSource.getMessages(conversationId);
+
+  @override
+  Future<List<ToolExecution>> getToolExecutions(String conversationId) async =>
+      (await localDataSource.getToolExecutions(conversationId)).toList();
 
   @override
   Future<ChatMessage> sendMessage({required ChatMessage message}) async {
@@ -32,7 +37,24 @@ class ChatRepositoryImpl implements ChatRepository {
       final response = await agentLoop.run(
         AgentRequest(id: _generateId(), message: content),
       );
-      final now = DateTime.now();\n      final assistantId = _generateId();\n      for (var index = 0; index < response.executions.length; index++) {\n        final execution = response.executions[index];\n        await saveToolExecution(ToolExecution(\n          id: '${message.id}-${index + 1}',\n          conversationId: message.conversationId,\n          messageId: assistantId,\n          toolName: execution.capabilityId,\n          arguments: execution.arguments,\n          result: execution.result,\n          error: execution.error,\n          startedAt: execution.startedAt,\n          completedAt: execution.completedAt,\n        ));\n      }\n      return ChatMessageModel(\n        id: assistantId,
+      final now = DateTime.now();
+      final assistantId = _generateId();
+      for (var index = 0; index < response.executions.length; index++) {
+        final execution = response.executions[index];
+        await saveToolExecution(ToolExecution(
+          id: '${message.id}-${index + 1}',
+          conversationId: message.conversationId,
+          messageId: assistantId,
+          toolName: execution.capabilityId,
+          arguments: execution.arguments,
+          result: execution.result,
+          error: execution.error,
+          startedAt: execution.startedAt,
+          completedAt: execution.completedAt,
+        ));
+      }
+      return ChatMessageModel(
+        id: assistantId,
         conversationId: message.conversationId,
         content: response.content,
         type: ChatMessageType.assistant,

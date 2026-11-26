@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../models/connector_catalog_entry.dart';
@@ -38,6 +40,10 @@ class ConnectorCatalogDataSource {
 
   Map<String, dynamic> _asMap(dynamic value) {
     if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is String) {
+      final decoded = jsonDecode(value);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    }
     throw const FormatException('Connector registry response must be a JSON object.');
   }
 }

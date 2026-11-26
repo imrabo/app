@@ -667,6 +667,121 @@ class _AttachmentLabel extends StatelessWidget {
   }
 }
 
+class _OsmMapResultCard extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const _OsmMapResultCard({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final lat = _asDouble(data['lat']);
+    final lon = _asDouble(data['lon']);
+    if (lat == null || lat < -90 || lat > 90 || lon == null || lon < -180 || lon > 180) {
+      return const SizedBox.shrink();
+    }
+    final zoom = (_asDouble(data['zoom'])?.round() ?? 16).clamp(2, 19);
+    final mapUri = Uri.https(
+      'www.openstreetmap.org',
+      '/',
+      {'mlat': lat.toString(), 'mlon': lon.toString()},
+      'map=$zoom/$lat/$lon',
+    );
+    final title = data['title']?.toString().trim();
+    final description = data['description']?.toString().trim();
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 84,
+            width: double.infinity,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: const Center(child: Icon(Icons.map_outlined, size: 40)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title == null || title.isEmpty ? 'Map location' : title, style: Theme.of(context).textTheme.titleMedium),
+                if (description != null && description.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(description),
+                ],
+                const SizedBox(height: 4),
+                Text('${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)}', style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.tonalIcon(
+                    onPressed: () => launchUrl(mapUri, mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: const Text('Open in OpenStreetMap'),
+                  ),
+                ),
+                const Text('Map data © OpenStreetMap contributors', style: TextStyle(fontSize: 10)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  double? _asDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '');
+  }
+}
+
+class _InteractiveActionCard extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const _InteractiveActionCard({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final title = data['title']?.toString().trim() ?? '';
+    final description = data['description']?.toString().trim() ?? '';
+    final label = data['action_label']?.toString().trim() ?? 'Open';
+    final uri = Uri.tryParse(data['url']?.toString() ?? '');
+    if (title.isEmpty || uri == null || !{'http', 'https'}.contains(uri.scheme) || uri.host.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Icon(Icons.open_in_new, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.titleSmall),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(description, style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () => launchUrl(uri, mode: LaunchMode.externalApplication),
+              child: Text(label.isEmpty ? 'Open' : label),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _AssistantMessage extends StatelessWidget {
   final String content;
 

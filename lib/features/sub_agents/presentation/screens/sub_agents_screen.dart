@@ -18,6 +18,7 @@ class _SubAgentsView extends StatelessWidget {
     body:BlocBuilder<SubAgentsBloc,SubAgentsState>(builder:(context,state){
       if(state.loading&&state.agents.isEmpty)return const Center(child:CircularProgressIndicator());
       if(state.agents.isEmpty)return Center(child:Padding(padding:const EdgeInsets.all(32),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        if(state.error!=null) Text(state.error!,style:TextStyle(color:Theme.of(context).colorScheme.error),textAlign:TextAlign.center),
         const Icon(Icons.smart_toy_outlined,size:48),const SizedBox(height:12),const Text('No sub-agents configured'),
         const SizedBox(height:6),const Text('Create a specialist or import a JSON manifest.',textAlign:TextAlign.center),
         const SizedBox(height:16),OutlinedButton.icon(onPressed:()=>_import(context),icon:const Icon(Icons.code),label:const Text('Import JSON'))])));

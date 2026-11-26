@@ -1,5 +1,10 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:imrabo/core/widgets/app_toaster.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
@@ -24,6 +29,7 @@ class ChatView extends StatefulWidget {
 class _ChatViewState extends State<ChatView> {
   final TextEditingController _messageController = TextEditingController();
   final FocusNode _messageFocusNode = FocusNode();
+  final List<Map<String, dynamic>> _attachments = [];
 
   @override
   void initState() {
@@ -52,7 +58,7 @@ class _ChatViewState extends State<ChatView> {
         .selectedConversation
         ?.id;
 
-    if (content.isEmpty || conversationId == null) return;
+    if ((content.isEmpty && _attachments.isEmpty) || conversationId == null) return;
 
     final now = DateTime.now();
 
@@ -65,14 +71,84 @@ class _ChatViewState extends State<ChatView> {
           type: ChatMessageType.user,
           createdAt: now,
           updatedAt: now,
-          metadata: null,
+          metadata: _attachments.isEmpty
+              ? null
+              : {'attachments': List<Map<String, dynamic>>.from(_attachments)},
         ),
       ),
     );
 
     _messageController.clear();
+    setState(_attachments.clear);
     _messageFocusNode.requestFocus();
   }
+
+  Future<void> _pickAttachments() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        allowMultiple: true,
+        type: FileType.any,
+        withData: false,
+      );
+      if (result == null || !mounted) return;
+
+      final documents = await getApplicationDocumentsDirectory();
+      final attachmentDirectory = Directory(
+        path.join(documents.path, 'imrabo', 'chat_attachments'),
+      );
+      await attachmentDirectory.create(recursive: true);
+
+      final added = <Map<String, dynamic>>[];
+      for (final picked in result.files) {
+        final sourcePath = picked.path;
+        if (sourcePath == null || sourcePath.isEmpty) continue;
+        if (picked.size > 50 * 1024 * 1024) {
+          AppToast.error(context, '${picked.name} exceeds the 50 MB attachment limit.');
+          continue;
+        }
+
+        final extension = path.extension(picked.name).replaceFirst('.', '').toLowerCase();
+        final safeName = picked.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+        final destination = path.join(
+          attachmentDirectory.path,
+          '${DateTime.now().microsecondsSinceEpoch}_$safeName',
+        );
+        final copied = await File(sourcePath).copy(destination);
+        added.add({
+          'name': picked.name,
+          'path': copied.path,
+          'extension': extension,
+          'mimeType': _mimeType(extension),
+          'sizeBytes': picked.size,
+        });
+      }
+
+      if (!mounted) return;
+      setState(() => _attachments.addAll(added));
+      if (added.isNotEmpty) {
+        AppToast.success(context, 'Added ${added.length} attachment(s).');
+      }
+    } catch (error) {
+      if (mounted) AppToast.error(context, 'Could not attach files: $error');
+    }
+  }
+
+  String _mimeType(String extension) => switch (extension) {
+    'png' => 'image/png',
+    'jpg' || 'jpeg' => 'image/jpeg',
+    'gif' => 'image/gif',
+    'webp' => 'image/webp',
+    'bmp' => 'image/bmp',
+    'svg' => 'image/svg+xml',
+    'mp4' || 'm4v' => 'video/mp4',
+    'mov' => 'video/quicktime',
+    'webm' => 'video/webm',
+    'pdf' => 'application/pdf',
+    'json' => 'application/json',
+    'csv' => 'text/csv',
+    'txt' || 'md' => 'text/plain',
+    _ => 'application/octet-stream',
+  };
 
   void _usePrompt(String prompt) {
     _messageController.text = prompt;
@@ -232,12 +308,19 @@ class _ChatViewState extends State<ChatView> {
 
                   const Divider(height: 1),
 
+                  if (_attachments.isNotEmpty)
+                    _PendingAttachments(
+                      attachments: _attachments,
+                      onRemove: (index) => setState(() => _attachments.removeAt(index)),
+                    ),
+
                   // Message composer.
                   _MessageComposer(
                     controller: _messageController,
                     focusNode: _messageFocusNode,
                     onSend: _sendMessage,
                     onPromptSelected: _usePrompt,
+                    onPickAttachments: _pickAttachments,
                     enabled: hasConversation && !isSending,
                     isSending: isSending,
                   ),
@@ -256,6 +339,7 @@ class _MessageComposer extends StatelessWidget {
   final FocusNode focusNode;
   final VoidCallback onSend;
   final ValueChanged<String> onPromptSelected;
+  final VoidCallback onPickAttachments;
   final bool enabled;
   final bool isSending;
 
@@ -264,6 +348,7 @@ class _MessageComposer extends StatelessWidget {
     required this.focusNode,
     required this.onSend,
     required this.onPromptSelected,
+    required this.onPickAttachments,
     required this.enabled,
     required this.isSending,
   });
@@ -419,12 +504,18 @@ class _MessageComposer extends StatelessWidget {
                             ),
                           ),
 
+                          IconButton(
+                            tooltip: 'Attach files',
+                            onPressed: enabled ? onPickAttachments : null,
+                            icon: const Icon(Icons.attach_file_rounded),
+                          ),
+
                           // Animated send button.
                           ValueListenableBuilder<TextEditingValue>(
                             valueListenable: controller,
                             builder: (context, value, child) {
-                              final canSend =
-                                  enabled && value.text.trim().isNotEmpty;
+                              final canSend = enabled &&
+                                  (value.text.trim().isNotEmpty);
 
                               return AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 180),
@@ -501,6 +592,44 @@ class _MessageComposer extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PendingAttachments extends StatelessWidget {
+  final List<Map<String, dynamic>> attachments;
+  final ValueChanged<int> onRemove;
+
+  const _PendingAttachments({
+    required this.attachments,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 58,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        scrollDirection: Axis.horizontal,
+        itemCount: attachments.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final item = attachments[index];
+          final isImage = (item['mimeType']?.toString() ?? '').startsWith('image/');
+          return InputChip(
+            avatar: Icon(isImage ? Icons.image_outlined : Icons.insert_drive_file_outlined, size: 18),
+            label: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: Text(
+                item['name']?.toString() ?? 'Attachment',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            onDeleted: () => onRemove(index),
+          );
+        },
       ),
     );
   }

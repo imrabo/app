@@ -6,7 +6,7 @@ class ToolExecutionModel {
   final String messageId;
   final String toolName;
   final Map<String, dynamic> arguments;
-  final String result;
+  final dynamic result;
   final String? error;
   final DateTime startedAt;
   final DateTime? completedAt;
@@ -30,7 +30,7 @@ class ToolExecutionModel {
       messageId: json['messageId']?.toString() ?? '',
       toolName: json['toolName']?.toString() ?? '',
       arguments: _parseArguments(json['arguments']),
-      result: json['result']?.toString() ?? '',
+      result: json['result'],
       error: json['error']?.toString(),
       startedAt: _parseDateTime(json['startedAt']),
       completedAt: _parseNullableDateTime(json['completedAt']),

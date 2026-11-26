@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:uuid/uuid.dart';
 import '../../domain/entities/sub_agent_definition.dart';
 import '../../domain/usecases/sub_agent_use_cases.dart';
 sealed class SubAgentsEvent { const SubAgentsEvent(); }

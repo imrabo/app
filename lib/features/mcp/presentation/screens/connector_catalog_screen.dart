@@ -98,6 +98,18 @@ class _ConnectorCatalogScreenState extends State<ConnectorCatalogScreen> {
       if (!mounted || token == null) return;
 
       final useCases = locator<McpUseCases>();
+      final installed = await useCases.getServers();
+      final alreadyInstalled = installed.any(
+        (server) => server.metadata['catalog'] is Map &&
+            (server.metadata['catalog'] as Map)['connectorId'] == manifest.id,
+      );
+      if (alreadyInstalled) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${manifest.name} is already installed.')),
+        );
+        return;
+      }
       final server = await useCases.createServer(name: manifest.name, url: manifest.endpoint);
       await useCases.saveServer(server.copyWith(metadata: {
         'catalog': {

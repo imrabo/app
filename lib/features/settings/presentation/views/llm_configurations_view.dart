@@ -32,9 +32,13 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
   Future<List<Map<String, Object?>>> _loadConfigs() async {
     var configs = await _source.getConfigs();
 
-    // On upgrade, surface the existing provider settings as a normal saved
-    // profile so the user does not lose the configuration they already use.
-    if (configs.isEmpty) {
+    // Always expose the pre-profile AI Provider configuration in this list,
+    // even when the user has already created additional profiles. This keeps
+    // existing installations compatible without overwriting the chosen profile.
+    final hasLegacyProfile = configs.any(
+      (config) => config['id'] == 'legacy-default',
+    );
+    if (!hasLegacyProfile) {
       final legacySettings = await locator<SettingsRepository>().getLlmSettings();
       final legacyModel = legacySettings.llmModel?.trim() ?? '';
       if (legacyModel.isNotEmpty) {
@@ -49,7 +53,14 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
           model: legacyModel,
           apiKey: legacyApiKey,
         );
-        await _source.activateConfig('legacy-default');
+
+        // Make the legacy profile active only when no saved profile is active.
+        final hasActiveProfile = configs.any(
+          (config) => config['is_active'] == 1,
+        );
+        if (!hasActiveProfile) {
+          await _source.activateConfig('legacy-default');
+        }
         configs = await _source.getConfigs();
       }
     }
@@ -147,12 +158,17 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
-                        final endpoint = Uri.tryParse(value?.trim() ?? '');
+                        final raw = value?.trim() ?? '';
+                        // A blank URL is valid for providers with a built-in
+                        // endpoint; AgentRuntime supplies the provider default.
+                        if (raw.isEmpty) return null;
+                        final endpoint = Uri.tryParse(raw);
                         if (endpoint == null ||
                             !endpoint.hasAuthority ||
                             endpoint.host.isEmpty ||
-                            !{'http', 'https'}.contains(endpoint.scheme)) {
-                          return 'Enter a valid HTTP(S) base URL.';
+                            !{'http', 'https'}.contains(endpoint.scheme) ||
+                            endpoint.userInfo.isNotEmpty) {
+                          return 'Enter a valid absolute HTTP(S) base URL.';
                         }
                         return null;
                       },

@@ -112,16 +112,23 @@ class MemoryUpdateTool implements Tool {
     final content = a['content'];
     final type = a['type'];
     final scope = a['scope'];
-    if ([id, content, type, scope].any((v) => v is! String || (v as String).trim().isEmpty)) {
+    if (id is! String ||
+        id.trim().isEmpty ||
+        content is! String ||
+        content.trim().isEmpty ||
+        type is! String ||
+        type.trim().isEmpty ||
+        scope is! String ||
+        scope.trim().isEmpty) {
       return const ToolResult.failure('id, content, type, and scope are required.');
     }
-    final existing = await capability.get(id as String);
+    final existing = await capability.get(id);
     if (existing == null) return ToolResult.failure('Memory not found: $id');
     final memory = Memory(
       id: existing.id,
-      content: (content as String).trim(),
-      type: MemoryType.values.byName(type as String),
-      scope: MemoryScope.values.byName(scope as String),
+      content: content.trim(),
+      type: MemoryType.values.byName(type),
+      scope: MemoryScope.values.byName(scope),
       createdAt: existing.createdAt,
       updatedAt: DateTime.now(),
       metadata: existing.metadata,

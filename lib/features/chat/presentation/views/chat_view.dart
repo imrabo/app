@@ -112,15 +112,17 @@ class _ChatViewState extends State<ChatView> {
       ),
     );
 
-    switch (action) {
-      case 'files':
-        await _pickFiles();
-      case 'photo':
-        await _capturePhoto();
-      case 'video':
-        await _captureVideo();
-      default:
-        return;
+    if (action == 'files') {
+      await _pickFiles();
+      return;
+    }
+    if (action == 'photo') {
+      await _capturePhoto();
+      return;
+    }
+    if (action == 'video') {
+      await _captureVideo();
+      return;
     }
   }
 

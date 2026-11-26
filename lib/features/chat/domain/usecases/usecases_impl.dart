@@ -8,7 +8,13 @@ class ChatUseCasesImpl implements ChatUseCases {
 
   ChatUseCasesImpl(this.repository);
 
-  @override\n  Future<List<ChatMessage>> getMessages(String conversationId) =>\n      repository.getMessages(conversationId);\n\n  @override\n  Future<List<ToolExecution>> getToolExecutions(String conversationId) =>\n      repository.getToolExecutions(conversationId);
+  @override
+  Future<List<ChatMessage>> getMessages(String conversationId) =>
+      repository.getMessages(conversationId);
+
+  @override
+  Future<List<ToolExecution>> getToolExecutions(String conversationId) =>
+      repository.getToolExecutions(conversationId);
 
   @override
   Future<ChatMessage> sendMessage({required ChatMessage message}) {

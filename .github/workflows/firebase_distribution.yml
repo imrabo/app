@@ -31,8 +31,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build APK (debug signed)
-        run: flutter build apk --release
+      - name: Analyze Dart and Flutter
+        run: flutter analyze --no-pub
+
+      - name: Run Flutter tests
+        run: flutter test --no-pub
+
+      - name: Build APK
+        run: flutter build apk --release --no-pub
 
       - name: Install Firebase CLI
         run: npm install -g firebase-tools

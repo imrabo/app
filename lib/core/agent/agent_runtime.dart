@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
@@ -22,7 +23,6 @@ import 'package:imrabo/features/tools/config/tool_executor.dart';
 import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
 import 'package:imrabo/core/agent/sub_agent_registry.dart';
-import 'package:imrabo/features/sub_agents/domain/entities/sub_agent_definition.dart';
 
 class AgentRuntime {
   final LlmClientResolver llmClientResolver;
@@ -363,7 +363,9 @@ class AgentRuntime {
     }
     final allowedTools = parentTools
         .where((tool) => tool.name != 'list_sub_agents' && tool.name != 'run_sub_agent')
-        .where((tool) => agent.capabilities.contains(tool.name))
+        .where((tool) => agent.capabilities.contains(tool.name) ||
+            agent.mcpServerIds.any((serverId) =>
+                tool.name.startsWith('mcp_${serverId.replaceAll('-', '')}_')))
         .map((tool) => tool.name)
         .toList(growable: false);
     final allowedServers = agent.mcpServerIds;

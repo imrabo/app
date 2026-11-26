@@ -9,6 +9,7 @@ import 'package:get_it/get_it.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
 import 'package:imrabo/core/network/api_service.dart';
 import 'package:imrabo/core/services/activity/activity_service.dart';
+import 'package:imrabo/core/services/activity/activity_local_data_source.dart';
 import 'package:imrabo/core/services/audio/audio_service.dart';
 import 'package:imrabo/core/services/audio/tts_service.dart';
 import 'package:imrabo/core/services/clipboard/clipboard_service.dart';
@@ -119,9 +120,8 @@ Future<void> setupLocator() async {
     () => FlutterAppLifecycleService(),
   );
 
-  locator.registerLazySingleton<ActivityService>(
-    () => InMemoryActivityService(),
-  );
+  locator.registerLazySingleton<ActivityService>(() => InMemoryActivityService());
+  locator.registerLazySingleton<ActivityLocalDataSource>(() => ActivityLocalDataSource(database: locator<AppDatabase>()));
 
   // ===========================================================================
   // DATABASE

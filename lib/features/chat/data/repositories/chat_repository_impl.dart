@@ -38,13 +38,24 @@ class ChatRepositoryImpl implements ChatRepository {
         AgentRequest(id: _generateId(), message: content),
       );
       final now = DateTime.now();
-      final assistantId = _generateId();
+      final assistantMessage = ChatMessageModel(
+        id: _generateId(),
+        conversationId: message.conversationId,
+        content: response.content,
+        type: ChatMessageType.assistant,
+        createdAt: now,
+        updatedAt: now,
+        metadata: const {},
+      );
+      // tool_executions.message_id references chat_messages, so persist
+      // the assistant row before inserting its execution records.
+      await saveMessage(assistantMessage);
       for (var index = 0; index < response.executions.length; index++) {
         final execution = response.executions[index];
         await saveToolExecution(ToolExecution(
           id: '${message.id}-${index + 1}',
           conversationId: message.conversationId,
-          messageId: assistantId,
+          messageId: assistantMessage.id,
           toolName: execution.capabilityId,
           arguments: execution.arguments,
           result: execution.result,
@@ -53,15 +64,7 @@ class ChatRepositoryImpl implements ChatRepository {
           completedAt: execution.completedAt,
         ));
       }
-      return ChatMessageModel(
-        id: assistantId,
-        conversationId: message.conversationId,
-        content: response.content,
-        type: ChatMessageType.assistant,
-        createdAt: now,
-        updatedAt: now,
-        metadata: const {},
-      );
+      return assistantMessage;
     } catch (error, stackTrace) {
       logger.error(
         'Failed to generate assistant response',

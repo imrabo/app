@@ -23,6 +23,8 @@ import 'package:imrabo/features/tools/config/tool_executor.dart';
 import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
 import 'package:imrabo/core/agent/sub_agent_registry.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/core/services/activity/activity_local_data_source.dart';
 
 class AgentRuntime {
   final LlmClientResolver llmClientResolver;
@@ -178,6 +180,7 @@ class AgentRuntime {
             toolsByName: toolsByName,
           )
               : ToolResult.failure(permissionError);
+          final toolCompletedAt=DateTime.now();
           executions.add(AgentToolExecution(
             capabilityId: call.name,
             arguments: call.arguments,
@@ -185,8 +188,9 @@ class AgentRuntime {
             success: result.success,
             error: result.error,
             startedAt: startedAt,
-            completedAt: DateTime.now(),
+            completedAt: toolCompletedAt,
           ));
+          await locator<ActivityLocalDataSource>().record(conversationId:request.conversationId,requestId:request.id,type:'tool',title:'Tool ${call.name}',status:result.success?'success':'error',details:{'toolName':call.name,'arguments':call.arguments,'result':result.data,'error':result.error,'startedAt':startedAt.toIso8601String(),'completedAt':toolCompletedAt.toIso8601String(),'durationMs':toolCompletedAt.difference(startedAt).inMilliseconds,'agentId':request.metadata['agent_id'],'agentName':request.metadata['agent_name']??'ImRabo'});
 
           messages.add(
             LlmMessage.tool(

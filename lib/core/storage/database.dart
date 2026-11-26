@@ -5,7 +5,7 @@ import '../logging/logger.dart';
 
 class AppDatabase {
   static const String databaseName = 'imrabo.db';
-  static const int databaseVersion = 5;
+  static const int databaseVersion = 6;
 
   Database? _database;
   Future<Database>? _opening;
@@ -78,6 +78,7 @@ class AppDatabase {
     await _createMcpTables(db);
     await _createLlmConfigTable(db);
     await _createSubAgentTable(db);
+    await _createActivityTable(db);
     await _createIndexes(db);
 
     logger.info(
@@ -254,6 +255,11 @@ class AppDatabase {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sub_agents_enabled ON sub_agents(enabled)');
   }
 
+  Future<void> _createActivityTable(Database db) async {
+    await db.execute('CREATE TABLE IF NOT EXISTS activity_events (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, request_id TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, details TEXT NOT NULL)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_activity_events_created ON activity_events(created_at)');
+  }
+
   Future<void> _createIndexes(Database db) async {
     await db.execute('''
       CREATE INDEX idx_chat_messages_conversation
@@ -310,6 +316,7 @@ class AppDatabase {
       await _createSubAgentTable(db);
       logger.info('Migrated local sub-agent definitions');
     }
+    if (oldVersion < 6) await _createActivityTable(db);
 
     await _createIndexes(db);
 

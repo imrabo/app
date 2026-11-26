@@ -5,7 +5,7 @@ import '../logging/logger.dart';
 
 class AppDatabase {
   static const String databaseName = 'imrabo.db';
-  static const int databaseVersion = 4;
+  static const int databaseVersion = 5;
 
   Database? _database;
   Future<Database>? _opening;
@@ -77,6 +77,7 @@ class AppDatabase {
     await _createCoreTables(db);
     await _createMcpTables(db);
     await _createLlmConfigTable(db);
+    await _createSubAgentTable(db);
     await _createIndexes(db);
 
     logger.info(
@@ -236,6 +237,23 @@ class AppDatabase {
     ''');
   }
 
+  Future<void> _createSubAgentTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sub_agents (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        instructions TEXT NOT NULL,
+        config_json TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        schema_version INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sub_agents_enabled ON sub_agents(enabled)');
+  }
+
   Future<void> _createIndexes(Database db) async {
     await db.execute('''
       CREATE INDEX idx_chat_messages_conversation
@@ -286,6 +304,11 @@ class AppDatabase {
     if (oldVersion < 4) {
       await _createLlmConfigTable(db);
       logger.info('Migrated local LLM configuration profiles');
+    }
+
+    if (oldVersion < 5) {
+      await _createSubAgentTable(db);
+      logger.info('Migrated local sub-agent definitions');
     }
 
     await _createIndexes(db);

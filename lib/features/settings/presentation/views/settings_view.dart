@@ -206,6 +206,15 @@ class _SettingsViewState extends State<SettingsView> {
                   ],
                 ),
               ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.smart_toy_outlined),
+                  title: const Text('Sub-Agents'),
+                  subtitle: const Text('Create and manage specialist agents available to the Main Agent.'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.subAgents),
+                ),
+              ),
               const SizedBox(height: 16),
               const _SectionTitle(title: 'Support'),
               Card(

@@ -1,3 +1,9 @@
+import 'package:imrabo/core/agent/sub_agent_registry.dart';
+import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_local_data_source.dart';
+import 'package:imrabo/features/sub_agents/data/repositories/sub_agent_repository_impl.dart';
+import 'package:imrabo/features/sub_agents/domain/repositories/sub_agent_repository.dart';
+import 'package:imrabo/features/sub_agents/domain/usecases/sub_agent_use_cases.dart';
+import 'package:imrabo/features/sub_agents/presentation/bloc/sub_agents_bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
@@ -122,6 +128,19 @@ Future<void> setupLocator() async {
   // ===========================================================================
 
   locator.registerLazySingleton<AppDatabase>(() => AppDatabase());
+  locator.registerLazySingleton<SubAgentLocalDataSource>(
+    () => SubAgentLocalDataSource(database: locator<AppDatabase>()),
+  );
+  locator.registerLazySingleton<SubAgentRepository>(
+    () => SubAgentRepositoryImpl(localDataSource: locator<SubAgentLocalDataSource>()),
+  );
+  locator.registerLazySingleton<SubAgentUseCases>(
+    () => SubAgentUseCases(repository: locator<SubAgentRepository>()),
+  );
+  locator.registerLazySingleton<SubAgentRegistry>(
+    () => SubAgentRegistry(useCases: locator<SubAgentUseCases>()),
+  );
+
   locator.registerLazySingleton<McpLocalDataSource>(
     () => McpLocalDataSource(
       database: locator<AppDatabase>(),
@@ -180,6 +199,7 @@ Future<void> setupLocator() async {
       dio: locator<Dio>(),
       toolRegistry: locator<ToolRegistry>(),
       toolExecutor: locator<ToolExecutor>(),
+      subAgentRegistry: locator<SubAgentRegistry>(),
     ),
   );
 
@@ -265,6 +285,10 @@ Future<void> setupLocator() async {
   // ===========================================================================
   // BLOCS
   // ===========================================================================
+
+  locator.registerFactory<SubAgentsBloc>(
+    () => SubAgentsBloc(useCases: locator<SubAgentUseCases>()),
+  );
 
   locator.registerFactory<ChatBloc>(
     () => ChatBloc(chatUseCases: locator<ChatUseCases>()),

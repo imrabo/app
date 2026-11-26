@@ -25,7 +25,9 @@ class ChatRepositoryImpl implements ChatRepository {
 
   @override
   Future<List<ToolExecution>> getToolExecutions(String conversationId) async =>
-      (await localDataSource.getToolExecutions(conversationId)).toList();
+      (await localDataSource.getToolExecutions(conversationId))
+          .map((execution) => execution.toEntity())
+          .toList();
 
   @override
   Future<ChatMessage> sendMessage({required ChatMessage message}) async {

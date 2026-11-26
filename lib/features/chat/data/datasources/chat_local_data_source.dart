@@ -22,7 +22,28 @@ class ChatLocalDataSource {
     return rows.map(ChatMessageModel.fromJson).toList();
   }
 
-  Future<List<ToolExecutionModel>> getToolExecutions(String conversationId) async {\n    final db = await database.database;\n    final rows = await db.query(\n      'tool_executions',\n      where: 'conversation_id = ?',\n      whereArgs: [conversationId],\n      orderBy: 'started_at ASC',\n    );\n    return rows.map((row) => ToolExecutionModel.fromJson({\n      'id': row['id'],\n      'conversationId': row['conversation_id'],\n      'messageId': row['message_id'],\n      'toolName': row['tool_name'],\n      'arguments': row['arguments'] == null ? {} : jsonDecode(row['arguments'] as String),\n      'result': row['result'] == null ? null : jsonDecode(row['result'] as String),\n      'error': row['error'],\n      'startedAt': row['started_at'],\n      'completedAt': row['completed_at'],\n    })).toList();\n  }\n\n  Future<void> saveMessage(ChatMessageModel message) async {
+  Future<List<ToolExecutionModel>> getToolExecutions(String conversationId) async {
+    final db = await database.database;
+    final rows = await db.query(
+      'tool_executions',
+      where: 'conversation_id = ?',
+      whereArgs: [conversationId],
+      orderBy: 'started_at ASC',
+    );
+    return rows.map((row) => ToolExecutionModel.fromJson({
+      'id': row['id'],
+      'conversationId': row['conversation_id'],
+      'messageId': row['message_id'],
+      'toolName': row['tool_name'],
+      'arguments': row['arguments'] == null ? {} : jsonDecode(row['arguments'] as String),
+      'result': row['result'] == null ? null : jsonDecode(row['result'] as String),
+      'error': row['error'],
+      'startedAt': row['started_at'],
+      'completedAt': row['completed_at'],
+    })).toList();
+  }
+
+  Future<void> saveMessage(ChatMessageModel message) async {
     final json = message.toJson();
     final db = await database.database;
     await db.insert(

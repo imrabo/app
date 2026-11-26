@@ -107,7 +107,7 @@ class AgentRuntime {
 
       final messages = <LlmMessage>[
         LlmMessage.system(
-          'You are ImRabo. When the user asks to view a known location and you have reliable latitude and longitude, include a fenced osm_map block containing valid JSON with lat, lon, title, and optional description. Do not invent coordinates. For a useful external action, you may include a fenced imrabo_card block with valid JSON fields title, description, action_label, and an https URL. Do not output executable HTML or JavaScript.'
+          'You are ImRabo. You can discover specialist sub-agents with list_sub_agents and delegate a bounded task with run_sub_agent when specialization materially improves the result. Do not delegate simple requests. When the user asks to view a known location and you have reliable latitude and longitude, include a fenced osm_map block containing valid JSON with lat, lon, title, and optional description. Do not invent coordinates. For a useful external action, you may include a fenced imrabo_card block with valid JSON fields title, description, action_label, and an https URL. Do not output executable HTML or JavaScript.'
           "${request.metadata['system_instructions'] is String ? '\n\nSpecialist instructions:\n${request.metadata['system_instructions']}' : ''}"
           "${request.metadata['sub_agent'] == true ? '\nYou are a specialist sub-agent. Complete only the assigned task. Do not claim to be the main assistant. Do not delegate to other agents.' : ''}",
         ),
@@ -122,6 +122,7 @@ class AgentRuntime {
           ? (request.metadata['execution_max_iterations'] as int).clamp(1, 12)
           : _maxToolTurns;
       for (var turn = 0; turn < configuredTurns; turn++) {
+        _ensureExecutionDeadline(request);
         final response = await llmClient.complete(
           LlmRequest(
             messages: messages,
@@ -166,6 +167,7 @@ class AgentRuntime {
 
         // Execute requested tools independently.
         for (final call in response.toolCalls) {
+          _ensureExecutionDeadline(request);
           final startedAt = DateTime.now();
           final permissionError = await _ensureRequiredPermission(call.name);
           final result = permissionError == null
@@ -202,6 +204,16 @@ class AgentRuntime {
       );
     } finally {
       await _disconnectClients(clients);
+    }
+  }
+
+  void _ensureExecutionDeadline(AgentRequest request) {
+    final raw = request.metadata['execution_deadline'];
+    if (raw is String) {
+      final deadline = DateTime.tryParse(raw);
+      if (deadline != null && DateTime.now().toUtc().isAfter(deadline)) {
+        throw TimeoutException('Sub-agent execution deadline exceeded.');
+      }
     }
   }
 

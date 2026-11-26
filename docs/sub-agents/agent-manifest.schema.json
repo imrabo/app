@@ -8,7 +8,7 @@
   "name":{"type":"string","minLength":1,"maxLength":80},
   "description":{"type":"string","minLength":1,"maxLength":500},
   "instructions":{"type":"string","minLength":1,"maxLength":20000},
-  "llm":{"type":"object","properties":{"mode":{"enum":["inherit","profile"]},"profile_id":{"type":["string","null"]}},"additionalProperties":false},
+  "llm":{"type":"object","properties":{"mode":{"const":"inherit"},"profile_id":{"type":["string","null"]}},"additionalProperties":false},
   "capabilities":{"type":"array","items":{"type":"string"},"uniqueItems":true},
   "mcp_servers":{"type":"array","items":{"type":"string"},"uniqueItems":true},
   "memory":{"type":"object","properties":{"mode":{"enum":["shared","isolated","hybrid"]}},"additionalProperties":false},

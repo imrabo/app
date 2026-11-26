@@ -51,6 +51,20 @@ class ToolExecutionModel {
     );
   }
 
+  ToolExecution toEntity() {
+    return ToolExecution(
+      id: id,
+      conversationId: conversationId,
+      messageId: messageId,
+      toolName: toolName,
+      arguments: arguments,
+      result: result,
+      error: error,
+      startedAt: startedAt,
+      completedAt: completedAt,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

@@ -74,7 +74,7 @@ class McpServersViewState extends State<McpServersView> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addServer,
+        onPressed: () => _addServer(context),
         icon: const Icon(Icons.add),
         label: const Text('Add server'),
       ),
@@ -166,8 +166,32 @@ class McpServersViewState extends State<McpServersView> {
       return;
     }
 
-    context.read<McpBloc>().add(
+    final bloc = context.read<McpBloc>();
+    bloc.add(
       McpServerCreateRequested(name: name.trim(), url: url.trim()),
     );
+
+    // The create event persists the server and exposes its generated ID.
+    // Store credentials only after that event has completed successfully.
+    await bloc.stream.firstWhere(
+      (state) =>
+          state.status == McpStatus.success ||
+          state.status == McpStatus.failure,
+    );
+    if (!context.mounted) return;
+
+    final createdServer = bloc.state.servers
+        .where((server) => server.id == bloc.state.selectedServerId)
+        .firstOrNull;
+    if (createdServer == null) return;
+
+    if (token.trim().isNotEmpty) {
+      bloc.add(
+        McpServerTokenSetRequested(
+          serverId: createdServer.id,
+          token: token.trim(),
+        ),
+      );
+    }
   }
 }

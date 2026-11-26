@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:uuid/uuid.dart';
+import '../bloc/sub_agents_bloc.dart';
+import '../../domain/entities/sub_agent_definition.dart';
+
+class SubAgentEditorSheet extends StatefulWidget {
+  final SubAgentDefinition? existing;
+  const SubAgentEditorSheet({super.key,this.existing});
+  @override State<SubAgentEditorSheet> createState()=>_SubAgentEditorSheetState();
+}
+class _SubAgentEditorSheetState extends State<SubAgentEditorSheet> {
+  late final TextEditingController name,description,instructions;
+  final capabilities=<String>{'web_search'};
+  String llmMode='inherit',memoryMode='hybrid';int maxIterations=5,timeout=120;
+  @override void initState(){super.initState();final a=widget.existing;name=TextEditingController(text:a?.name??'');description=TextEditingController(text:a?.description??'');instructions=TextEditingController(text:a?.instructions??'');if(a!=null){capabilities..clear()..addAll(a.capabilities);llmMode=a.llmMode;memoryMode=a.memoryMode;maxIterations=a.maxIterations;timeout=a.timeoutSeconds;}}
+  @override void dispose(){name.dispose();description.dispose();instructions.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>Padding(padding:EdgeInsets.only(left:20,right:20,top:20,bottom:MediaQuery.of(context).viewInsets.bottom+20),
+    child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
+      Text(widget.existing==null?'Create sub-agent':'Edit sub-agent',style:Theme.of(context).textTheme.titleLarge),
+      TextField(controller:name,decoration:const InputDecoration(labelText:'Agent name')),
+      TextField(controller:description,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'Description and capabilities')),
+      TextField(controller:instructions,minLines:4,maxLines:8,decoration:const InputDecoration(labelText:'Markdown instructions')),
+      const SizedBox(height:12),const Text('LLM profile'),
+      RadioListTile<String>(contentPadding:EdgeInsets.zero,value:'inherit',groupValue:llmMode,onChanged:(v)=>setState(()=>llmMode=v!),title:const Text('Inherit Main Agent model')),
+      RadioListTile<String>(contentPadding:EdgeInsets.zero,value:'profile',groupValue:llmMode,onChanged:(v)=>setState(()=>llmMode=v!),title:const Text('Use profile ID from JSON manifest')),
+      const Text('Capabilities (runtime restricts these to registered tools)'),
+      ...['web_search','file_read','github','code_execution'].map((v)=>CheckboxListTile(contentPadding:EdgeInsets.zero,value:capabilities.contains(v),title:Text(v),onChanged:(x)=>setState(()=>x!?capabilities.add(v):capabilities.remove(v)))),
+      DropdownButtonFormField<String>(value:memoryMode,decoration:const InputDecoration(labelText:'Memory policy'),items:const [DropdownMenuItem(value:'shared',child:Text('Shared')),DropdownMenuItem(value:'isolated',child:Text('Isolated working memory')),DropdownMenuItem(value:'hybrid',child:Text('Hybrid'))],onChanged:(v)=>setState(()=>memoryMode=v??memoryMode)),
+      DropdownButtonFormField<int>(value:maxIterations,decoration:const InputDecoration(labelText:'Maximum tool turns'),items:[3,5,8,10,12].map((v)=>DropdownMenuItem(value:v,child:Text('$v'))).toList(),onChanged:(v)=>setState(()=>maxIterations=v??maxIterations)),
+      DropdownButtonFormField<int>(value:timeout,decoration:const InputDecoration(labelText:'Timeout'),items:[30,60,120,300,600].map((v)=>DropdownMenuItem(value:v,child:Text('$v seconds'))).toList(),onChanged:(v)=>setState(()=>timeout=v??timeout)),
+      const SizedBox(height:16),FilledButton(onPressed:_save,child:const Text('Save agent')),
+      if(widget.existing!=null)TextButton(onPressed:(){context.read<SubAgentsBloc>().add(DeleteSubAgent(widget.existing!.id));Navigator.pop(context);},child:const Text('Delete agent')),
+    ])));
+  void _save(){
+    if(name.text.trim().isEmpty||description.text.trim().isEmpty||instructions.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Complete all required fields.')));return;}
+    final old=widget.existing;final now=DateTime.now().toUtc();
+    final agent=SubAgentDefinition(id:old?.id??const Uuid().v4(),name:name.text.trim(),description:description.text.trim(),instructions:instructions.text.trim(),llmMode:llmMode,llmProfileId:old?.llmProfileId,capabilities:capabilities.toList(),mcpServerIds:old?.mcpServerIds??const [],memoryMode:memoryMode,maxIterations:maxIterations,timeoutSeconds:timeout,allowedActions:old?.allowedActions??const [],enabled:old?.enabled??true,createdAt:old?.createdAt??now,updatedAt:now);
+    context.read<SubAgentsBloc>().add(SaveSubAgent(agent));Navigator.pop(context);
+  }
+}

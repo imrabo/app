@@ -1,0 +1,19 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://imrabo.app/schemas/sub-agent-v1.json",
+ "title":"ImRabo Sub-Agent Manifest","type":"object","additionalProperties":false,
+ "required":["schema_version","id","name","description","instructions"],
+ "properties":{
+  "schema_version":{"const":1},"id":{"type":"string","minLength":1,"maxLength":128},
+  "name":{"type":"string","minLength":1,"maxLength":80},
+  "description":{"type":"string","minLength":1,"maxLength":500},
+  "instructions":{"type":"string","minLength":1,"maxLength":20000},
+  "llm":{"type":"object","properties":{"mode":{"enum":["inherit","profile"]},"profile_id":{"type":["string","null"]}},"additionalProperties":false},
+  "capabilities":{"type":"array","items":{"type":"string"},"uniqueItems":true},
+  "mcp_servers":{"type":"array","items":{"type":"string"},"uniqueItems":true},
+  "memory":{"type":"object","properties":{"mode":{"enum":["shared","isolated","hybrid"]}},"additionalProperties":false},
+  "execution":{"type":"object","properties":{"max_iterations":{"type":"integer","minimum":1,"maximum":12},"timeout_seconds":{"type":"integer","minimum":5,"maximum":600},"max_delegation_depth":{"const":0}},"additionalProperties":false},
+  "permissions":{"type":"object","properties":{"allowed_actions":{"type":"array","items":{"type":"string"}}},"additionalProperties":false},
+  "enabled":{"type":"boolean"},"created_at":{"type":"string","format":"date-time"},"updated_at":{"type":"string","format":"date-time"}
+ }
+}

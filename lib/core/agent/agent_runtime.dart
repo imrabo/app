@@ -10,6 +10,7 @@ import 'package:imrabo/core/llm/llm_client_resolver.dart';
 import 'package:imrabo/core/llm/llm_configuration.dart';
 import 'package:imrabo/core/llm/llm_message.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
+import 'package:imrabo/core/services/permissions/permission_service.dart';
 import 'package:imrabo/features/mcp/data/datasources/mcp_client.dart';
 import 'package:imrabo/features/mcp/data/datasources/mcp_local_data_source.dart';
 import 'package:imrabo/features/mcp/data/models/mcp_server.dart';
@@ -25,6 +26,7 @@ class AgentRuntime {
   final LlmClientResolver llmClientResolver;
   final SettingsRepository settingsRepository;
   final SecureStorageService secureStorage;
+  final PermissionService permissionService;
   final McpLocalDataSource mcpLocalDataSource;
   final Dio dio;
   final ToolRegistry toolRegistry;
@@ -34,6 +36,7 @@ class AgentRuntime {
     required this.llmClientResolver,
     required this.settingsRepository,
     required this.secureStorage,
+    required this.permissionService,
     required this.mcpLocalDataSource,
     required this.dio,
     required this.toolRegistry,
@@ -132,11 +135,14 @@ class AgentRuntime {
         // Execute requested tools independently.
         for (final call in response.toolCalls) {
           final startedAt = DateTime.now();
-          final result = await _executeTool(
+          final permissionError = await _ensureRequiredPermission(call.name);
+          final result = permissionError == null
+              ? await _executeTool(
             callName: call.name,
             arguments: call.arguments,
             toolsByName: toolsByName,
-          );
+          )
+              : ToolResult.failure(permissionError);
           executions.add(AgentToolExecution(
             capabilityId: call.name,
             arguments: call.arguments,
@@ -164,6 +170,50 @@ class AgentRuntime {
       );
     } finally {
       await _disconnectClients(clients);
+    }
+  }
+
+  Future<String?> _ensureRequiredPermission(String toolName) async {
+    final normalized = toolName.toLowerCase();
+    final permission = normalized == 'voice_listen' ||
+            normalized.contains('microphone') ||
+            normalized.contains('audio_record')
+        ? AppPermission.microphone
+        : normalized.contains('camera') || normalized.contains('photo_capture')
+            ? AppPermission.camera
+            : normalized.contains('notification_schedule') ||
+                    normalized.contains('notification_send')
+                ? AppPermission.notifications
+                : null;
+
+    if (permission == null) return null;
+
+    try {
+      final current = await permissionService.check(permission);
+      if (current == AppPermissionStatus.granted ||
+          current == AppPermissionStatus.limited) {
+        return null;
+      }
+
+      // This invokes the native OS permission prompt. The tool is not run
+      // unless the operating system reports that access was granted.
+      final requested = await permissionService.request(permission);
+      if (requested == AppPermissionStatus.granted ||
+          requested == AppPermissionStatus.limited) {
+        return null;
+      }
+      if (requested == AppPermissionStatus.permanentlyDenied) {
+        return 'Permission permanently denied. Open the app settings and grant access before retrying. The tool was not executed.';
+      }
+      return 'Permission was not granted. The tool was not executed.';
+    } catch (error, stackTrace) {
+      developer.log(
+        'Permission check/request failed for $toolName',
+        name: 'AgentRuntime',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return 'Unable to verify the required operating-system permission: $error. The tool was not executed.';
     }
   }
 

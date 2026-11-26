@@ -674,26 +674,53 @@ class _AssistantMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mapPattern = RegExp(r'```osm_map\s*([\s\S]*?)```');
+    final cardPattern = RegExp(r'```imrabo_card\s*([\s\S]*?)```');
+    final maps = _extractBlocks(mapPattern);
+    final cards = _extractBlocks(cardPattern);
+    final markdown = content.replaceAll(mapPattern, '').replaceAll(cardPattern, '').trim();
+
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 850),
         margin: const EdgeInsets.only(right: 20, bottom: 28),
-        child: MarkdownBody(
-          data: content,
-          selectable: true,
-          onTapLink: (text, href, title) async {
-            if (href == null) return;
-
-            final uri = Uri.tryParse(href);
-            if (uri == null) return;
-
-            await launchUrl(uri, mode: LaunchMode.externalApplication);
-          },
-          styleSheet: _markdownStyle(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ...maps.map((data) => _OsmMapResultCard(data: data)),
+            ...cards.map((data) => _InteractiveActionCard(data: data)),
+            if (markdown.isNotEmpty)
+              MarkdownBody(
+                data: markdown,
+                selectable: true,
+                onTapLink: (text, href, title) async {
+                  if (href == null) return;
+                  final uri = Uri.tryParse(href);
+                  if (uri == null || !{'http', 'https'}.contains(uri.scheme)) return;
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                },
+                styleSheet: _markdownStyle(context),
+              ),
+          ],
         ),
       ),
     );
+  }
+
+  List<Map<String, dynamic>> _extractBlocks(RegExp pattern) {
+    final result = <Map<String, dynamic>>[];
+    for (final match in pattern.allMatches(content)) {
+      final raw = match.group(1);
+      if (raw == null) continue;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) result.add(Map<String, dynamic>.from(decoded));
+      } catch (_) {
+        // Keep surrounding assistant text visible when a widget payload is invalid.
+      }
+    }
+    return result;
   }
 
   MarkdownStyleSheet _markdownStyle(BuildContext context) {

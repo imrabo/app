@@ -18,6 +18,8 @@ class AgentToolExecution {
   final dynamic result;
   final bool success;
   final String? error;
+  final DateTime startedAt;
+  final DateTime completedAt;
 
   const AgentToolExecution({
     required this.capabilityId,
@@ -25,5 +27,7 @@ class AgentToolExecution {
     this.result,
     required this.success,
     this.error,
+    required this.startedAt,
+    required this.completedAt,
   });
 }

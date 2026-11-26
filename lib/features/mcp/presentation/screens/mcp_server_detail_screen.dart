@@ -12,7 +12,7 @@ class McpServerDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: locator<McpBloc>(),
-      child: const McpDetailView(serverId: ''),
+      child: McpDetailView(serverId: serverId),
     );
   }
 }

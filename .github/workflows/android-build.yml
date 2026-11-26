@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -38,10 +38,13 @@ jobs:
       - name: Build Android release APK
         run: flutter build apk --release --no-pub
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish APK as a direct GitHub Release asset
+        uses: softprops/action-gh-release@v2
         with:
-          name: imrabo-android-release-${{ github.sha }}
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: android-build-${{ github.run_number }}
+          name: Android APK build ${{ github.run_number }}
+          body: |
+            Automated Android release APK from main.
+            Commit: ${{ github.sha }}
+          prerelease: true
+          files: build/app/outputs/flutter-apk/app-release.apk

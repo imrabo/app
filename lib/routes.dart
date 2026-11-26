@@ -9,6 +9,8 @@ import 'package:imrabo/features/mcp/presentation/screens/mcp_servers_screen.dart
 import 'package:imrabo/features/splash/splash_screen.dart';
 import 'package:imrabo/features/splash/permission_screen.dart';
 import 'package:imrabo/features/tools/presentation/screens/tools_screen.dart';
+import 'package:imrabo/features/settings/presentation/views/llm_configurations_view.dart';
+import 'package:imrabo/features/settings/presentation/views/help_feedback_view.dart';
 
 /// Application route names.
 ///
@@ -33,6 +35,8 @@ abstract final class AppRoutes {
   static const String mcpServers = '/mcp-servers';
   static const String mcpServersDetails = '/mcp-servers-details';
   static const String tools = '/tools';
+  static const String llmConfigurations = '/llm-configurations';
+  static const String helpFeedback = '/help-feedback';
 
   // ---------------------------------------------------------------------------
   // Route generation
@@ -88,6 +92,16 @@ abstract final class AppRoutes {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => const ToolsScreen(),
+        );
+      case AppRoutes.llmConfigurations:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const LlmConfigurationsView(),
+        );
+      case AppRoutes.helpFeedback:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const HelpFeedbackView(),
         );
 
       default:

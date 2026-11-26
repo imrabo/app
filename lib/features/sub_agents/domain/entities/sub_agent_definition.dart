@@ -66,7 +66,7 @@ class SubAgentDefinition {
     if(timeout<5 || timeout>600) throw const FormatException('timeout_seconds must be 5..600');
     if(depth!=0) throw const FormatException('Nested delegation is disabled in schema v1');
     final llmMode=llm['mode'] as String? ?? 'inherit';
-    if(!['inherit','profile'].contains(llmMode)) throw const FormatException('Invalid llm.mode');
+    if(llmMode!='inherit') throw const FormatException('Only inherited LLM profiles are supported in schema v1');
     final memoryMode=memory['mode'] as String? ?? 'hybrid';
     if(!['shared','isolated','hybrid'].contains(memoryMode)) throw const FormatException('Invalid memory.mode');
     return SubAgentDefinition(id:requiredString('id'),name:requiredString('name'),

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/core/di/locator.dart';
 import '../bloc/sub_agents_bloc.dart';
 import '../widgets/sub_agent_editor_sheet.dart';
-import '../../domain/entities/sub_agent_definition.dart';
 
 class SubAgentsScreen extends StatelessWidget {
   const SubAgentsScreen({super.key});

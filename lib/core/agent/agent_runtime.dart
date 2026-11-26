@@ -108,8 +108,8 @@ class AgentRuntime {
       final messages = <LlmMessage>[
         LlmMessage.system(
           'You are ImRabo. When the user asks to view a known location and you have reliable latitude and longitude, include a fenced osm_map block containing valid JSON with lat, lon, title, and optional description. Do not invent coordinates. For a useful external action, you may include a fenced imrabo_card block with valid JSON fields title, description, action_label, and an https URL. Do not output executable HTML or JavaScript.'
-          ${request.metadata['system_instructions'] is String ? '\\n\\nSpecialist instructions:\\n${request.metadata['system_instructions']}' : ''}
-          ${request.metadata['sub_agent'] == true ? '\\nYou are a specialist sub-agent. Complete only the assigned task. Do not claim to be the main assistant. Do not delegate to other agents.' : ''},
+          "${request.metadata['system_instructions'] is String ? '\n\nSpecialist instructions:\n${request.metadata['system_instructions']}' : ''}"
+          "${request.metadata['sub_agent'] == true ? '\nYou are a specialist sub-agent. Complete only the assigned task. Do not claim to be the main assistant. Do not delegate to other agents.' : ''}",
         ),
         LlmMessage(
           role: LlmMessageRole.user,
@@ -375,7 +375,7 @@ class AgentRuntime {
           'execution_context': context,
           'working_memory_mode': agent.memoryMode,
         },
-      ));
+      )).timeout(Duration(seconds: agent.timeoutSeconds));
       return ToolResult.success({
         'agent_id': agent.id,
         'agent_name': agent.name,

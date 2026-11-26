@@ -138,6 +138,30 @@ class LlmConfigLocalDataSource {
 
   Future<void> deleteConfig(String id) async {
     final db = await database.database;
+    final current = await db.query(
+      'llm_configs',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (current.isEmpty) return;
+
+    if (current.first['is_active'] == 1) {
+      final alternatives = await db.query(
+        'llm_configs',
+        where: 'id != ?',
+        whereArgs: [id],
+        orderBy: 'updated_at DESC',
+        limit: 1,
+      );
+      if (alternatives.isEmpty) {
+        throw StateError(
+          'Add or activate another configuration before deleting the active one.',
+        );
+      }
+      await activateConfig(alternatives.first['id'].toString());
+    }
+
     await db.delete('llm_configs', where: 'id = ?', whereArgs: [id]);
     await secureStorage.delete(key: _apiKeyKey(id));
   }

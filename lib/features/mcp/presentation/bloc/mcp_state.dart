@@ -78,7 +78,6 @@ class McpState {
     return null;
   }
 
-  @override
   List<Object?> get props => [
     status,
     servers,

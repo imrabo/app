@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:imrabo/core/agent/agent_request.dart';
@@ -81,7 +82,7 @@ class AgentRuntime {
       final toolsByName = {for (final tool in tools) tool.name: tool};
 
       final messages = <LlmMessage>[
-        LlmMessage(role: LlmMessageRole.user, content: request.message),
+        LlmMessage(role: LlmMessageRole.user, content: await _buildUserContent(request)),
       ];
 
       // Agent execution loop.
@@ -164,6 +165,73 @@ class AgentRuntime {
     } finally {
       await _disconnectClients(clients);
     }
+  }
+
+  Future<dynamic> _buildUserContent(AgentRequest request) async {
+    final rawAttachments = request.metadata['attachments'];
+    if (rawAttachments is! List || rawAttachments.isEmpty) {
+      return request.message;
+    }
+
+    final parts = <Map<String, dynamic>>[
+      {'type': 'text', 'text': request.message},
+    ];
+    const textExtensions = {
+      'txt', 'md', 'markdown', 'json', 'csv', 'xml', 'html',
+      'yaml', 'yml', 'log', 'dart', 'py', 'js', 'ts', 'sql',
+    };
+
+    for (final item in rawAttachments) {
+      if (item is! Map) continue;
+      final attachment = Map<String, dynamic>.from(item);
+      final name = attachment['name']?.toString() ?? 'attachment';
+      final path = attachment['path']?.toString();
+      final mimeType = attachment['mimeType']?.toString() ?? '';
+      final extension = attachment['extension']?.toString().toLowerCase() ?? '';
+
+      if (path == null || path.isEmpty) {
+        parts.add({'type': 'text', 'text': 'Attached file: $name (local path unavailable).'});
+        continue;
+      }
+
+      try {
+        final file = File(path);
+        if (!await file.exists()) {
+          parts.add({'type': 'text', 'text': 'Attached file: $name (file is no longer available on this device).'});
+          continue;
+        }
+        final length = await file.length();
+
+        if (mimeType.startsWith('image/') && length <= 12 * 1024 * 1024) {
+          final encoded = base64Encode(await file.readAsBytes());
+          parts.add({
+            'type': 'image_url',
+            'image_url': {'url': 'data:$mimeType;base64,$encoded'},
+          });
+        } else if (textExtensions.contains(extension) && length <= 512 * 1024) {
+          final text = await file.readAsString();
+          parts.add({
+            'type': 'text',
+            'text': 'File: $name\n\n${text.substring(0, text.length > 120000 ? 120000 : text.length)}',
+          });
+        } else {
+          parts.add({
+            'type': 'text',
+            'text': 'A file named "$name" is attached locally. The current OpenAI-compatible chat request does not include its binary contents. Do not claim to have inspected it; ask the user for a supported format or provider if its contents are needed.',
+          });
+        }
+      } catch (error, stackTrace) {
+        developer.log(
+          'Unable to prepare chat attachment: $name',
+          name: 'AgentRuntime',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        parts.add({'type': 'text', 'text': 'Attachment "$name" could not be read: $error'});
+      }
+    }
+
+    return parts;
   }
 
   /// Loads MCP tools without making MCP availability mandatory.

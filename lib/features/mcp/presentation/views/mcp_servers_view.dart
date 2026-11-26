@@ -31,7 +31,16 @@ class McpServersViewState extends State<McpServersView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('MCP Connections')),
+      appBar: AppBar(
+        title: const Text('MCP Connections'),
+        actions: [
+          IconButton(
+            tooltip: 'Connector marketplace',
+            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.connectorCatalog),
+            icon: const Icon(Icons.storefront_outlined),
+          ),
+        ],
+      ),
 
       body: BlocConsumer<McpBloc, McpState>(
         listener: (context, state) {

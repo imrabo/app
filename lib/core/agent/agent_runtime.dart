@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
@@ -21,6 +22,7 @@ import 'package:imrabo/features/tools/config/tool.dart';
 import 'package:imrabo/features/tools/config/tool_executor.dart';
 import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
+import 'package:imrabo/core/agent/sub_agent_registry.dart';
 
 class AgentRuntime {
   final LlmClientResolver llmClientResolver;
@@ -31,6 +33,7 @@ class AgentRuntime {
   final Dio dio;
   final ToolRegistry toolRegistry;
   final ToolExecutor toolExecutor;
+  final SubAgentRegistry subAgentRegistry;
 
   const AgentRuntime({
     required this.llmClientResolver,
@@ -41,6 +44,7 @@ class AgentRuntime {
     required this.dio,
     required this.toolRegistry,
     required this.toolExecutor,
+    required this.subAgentRegistry,
   });
 
   static const int _maxToolTurns = 5;
@@ -80,13 +84,32 @@ class AgentRuntime {
 
     try {
       // MCP loading must never prevent ordinary chat.
-      await _loadMcpTools(tools: tools, clients: clients);
+      final isSubAgent = request.metadata['sub_agent'] == true;
+      final allowedMcpServers = isSubAgent
+          ? (request.metadata['allowed_mcp_server_ids'] as List? ?? const []).whereType<String>().toSet()
+          : null;
+      await _loadMcpTools(
+        tools: tools,
+        clients: clients,
+        allowedServerIds: allowedMcpServers,
+      );
+
+      if (isSubAgent) {
+        final allowed = (request.metadata['allowed_tool_names'] as List? ?? const [])
+            .whereType<String>().toSet();
+        tools.removeWhere((tool) => !allowed.contains(tool.name));
+      } else {
+        tools.add(_ListSubAgentsTool(subAgentRegistry));
+        tools.add(_RunSubAgentTool((arguments) => _runSubAgent(request, tools, arguments)));
+      }
 
       final toolsByName = {for (final tool in tools) tool.name: tool};
 
       final messages = <LlmMessage>[
         LlmMessage.system(
-          'You are ImRabo. When the user asks to view a known location and you have reliable latitude and longitude, include a fenced osm_map block containing valid JSON with lat, lon, title, and optional description. Do not invent coordinates. For a useful external action, you may include a fenced imrabo_card block with valid JSON fields title, description, action_label, and an https URL. Do not output executable HTML or JavaScript.',
+          'You are ImRabo. You can discover specialist sub-agents with list_sub_agents and delegate a bounded task with run_sub_agent when specialization materially improves the result. Do not delegate simple requests. When the user asks to view a known location and you have reliable latitude and longitude, include a fenced osm_map block containing valid JSON with lat, lon, title, and optional description. Do not invent coordinates. For a useful external action, you may include a fenced imrabo_card block with valid JSON fields title, description, action_label, and an https URL. Do not output executable HTML or JavaScript.'
+          "${request.metadata['system_instructions'] is String ? '\n\nSpecialist instructions:\n${request.metadata['system_instructions']}' : ''}"
+          "${request.metadata['sub_agent'] == true ? '\nYou are a specialist sub-agent. Complete only the assigned task. Do not claim to be the main assistant. Do not delegate to other agents.' : ''}",
         ),
         LlmMessage(
           role: LlmMessageRole.user,
@@ -95,7 +118,11 @@ class AgentRuntime {
       ];
 
       // Agent execution loop.
-      for (var turn = 0; turn < _maxToolTurns; turn++) {
+      final configuredTurns = request.metadata['execution_max_iterations'] is int
+          ? (request.metadata['execution_max_iterations'] as int).clamp(1, 12)
+          : _maxToolTurns;
+      for (var turn = 0; turn < configuredTurns; turn++) {
+        _ensureExecutionDeadline(request);
         final response = await llmClient.complete(
           LlmRequest(
             messages: messages,
@@ -110,6 +137,7 @@ class AgentRuntime {
                 .toList(),
           ),
         );
+        _ensureExecutionDeadline(request);
 
         // No more tool calls: return the assistant response.
         if (!response.hasToolCalls) {
@@ -140,6 +168,7 @@ class AgentRuntime {
 
         // Execute requested tools independently.
         for (final call in response.toolCalls) {
+          _ensureExecutionDeadline(request);
           final startedAt = DateTime.now();
           final permissionError = await _ensureRequiredPermission(call.name);
           final result = permissionError == null
@@ -172,10 +201,20 @@ class AgentRuntime {
       }
 
       throw StateError(
-        'The agent exceeded the maximum of $_maxToolTurns tool turns.',
+        'The agent exceeded the maximum of $configuredTurns tool turns.',
       );
     } finally {
       await _disconnectClients(clients);
+    }
+  }
+
+  void _ensureExecutionDeadline(AgentRequest request) {
+    final raw = request.metadata['execution_deadline'];
+    if (raw is String) {
+      final deadline = DateTime.tryParse(raw);
+      if (deadline != null && DateTime.now().toUtc().isAfter(deadline)) {
+        throw TimeoutException('Sub-agent execution deadline exceeded.');
+      }
     }
   }
 
@@ -309,10 +348,71 @@ class AgentRuntime {
     return parts;
   }
 
+  Future<ToolResult> _runSubAgent(
+    AgentRequest parent,
+    List<Tool> parentTools,
+    Map<String, dynamic> arguments,
+  ) async {
+    final agentId = arguments['agent_id']?.toString() ?? '';
+    final task = arguments['task']?.toString() ?? '';
+    if (agentId.isEmpty || task.trim().isEmpty) {
+      return ToolResult.failure('agent_id and task are required.');
+    }
+    final agent = await subAgentRegistry.getById(agentId);
+    if (agent == null || !agent.enabled) {
+      return ToolResult.failure('Sub-agent is unavailable or disabled: $agentId');
+    }
+    final allowedTools = parentTools
+        .where((tool) => tool.name != 'list_sub_agents' && tool.name != 'run_sub_agent')
+        .where((tool) => agent.capabilities.contains(tool.name) ||
+            agent.mcpServerIds.any((serverId) =>
+                tool.name.startsWith('mcp_${serverId.replaceAll('-', '')}_')))
+        .map((tool) => tool.name)
+        .toList(growable: false);
+    final allowedServers = agent.mcpServerIds;
+    final context = arguments['context'] is Map
+        ? Map<String, dynamic>.from(arguments['context'] as Map)
+        : <String, dynamic>{};
+    try {
+      final result = await run(AgentRequest(
+        id: 'sub-${DateTime.now().microsecondsSinceEpoch}',
+        message: task,
+        conversationId: parent.conversationId,
+        metadata: {
+          'sub_agent': true,
+          'parent_request_id': parent.id,
+          'agent_id': agent.id,
+          'agent_name': agent.name,
+          'system_instructions': agent.instructions,
+          'allowed_tool_names': allowedTools,
+          'allowed_mcp_server_ids': allowedServers,
+          'execution_max_iterations': agent.maxIterations,
+          'execution_context': context,
+          'working_memory_mode': agent.memoryMode,
+          'execution_deadline': DateTime.now().toUtc().add(Duration(seconds: agent.timeoutSeconds)).toIso8601String(),
+        },
+      ));
+      return ToolResult.success({
+        'agent_id': agent.id,
+        'agent_name': agent.name,
+        'content': result.content,
+        'tool_executions': result.executions.map((e) => {
+          'tool': e.capabilityId,
+          'success': e.success,
+          'result': e.result,
+          'error': e.error,
+        }).toList(),
+      });
+    } catch (error) {
+      return ToolResult.failure('Sub-agent execution failed: $error');
+    }
+  }
+
   /// Loads MCP tools without making MCP availability mandatory.
   Future<void> _loadMcpTools({
     required List<Tool> tools,
     required List<McpClient> clients,
+    Set<String>? allowedServerIds,
   }) async {
     List<McpServerConfig> allServers;
 
@@ -331,7 +431,8 @@ class AgentRuntime {
     }
 
     final enabledServers = allServers
-        .where((server) => server.enabled)
+        .where((server) => server.enabled &&
+            (allowedServerIds == null || allowedServerIds.contains(server.id)))
         .toList();
 
     for (final server in enabledServers) {
@@ -529,4 +630,34 @@ class _McpToolAdapter implements Tool {
       return ToolResult.failure('MCP tool execution failed: $error');
     }
   }
+}
+
+class _ListSubAgentsTool implements Tool {
+  final SubAgentRegistry registry;
+  const _ListSubAgentsTool(this.registry);
+  @override String get name => 'list_sub_agents';
+  @override String get description => 'List enabled specialist agents and their capabilities. Use this before delegating a task.';
+  @override Map<String,dynamic> get inputSchema => {'type':'object','properties':{},'additionalProperties':false};
+  @override Future<ToolResult> execute(Map<String,dynamic> arguments) async {
+    final agents=await registry.listEnabled();
+    return ToolResult.success(agents.map((a)=>{
+      'id':a.id,'name':a.name,'description':a.description,
+      'capabilities':a.capabilities,'memory_mode':a.memoryMode,
+    }).toList());
+  }
+}
+
+class _RunSubAgentTool implements Tool {
+  final Future<ToolResult> Function(Map<String,dynamic>) callback;
+  const _RunSubAgentTool(this.callback);
+  @override String get name => 'run_sub_agent';
+  @override String get description => 'Delegate a bounded specialist task to one enabled sub-agent. The specialist cannot delegate further.';
+  @override Map<String,dynamic> get inputSchema => {
+    'type':'object','properties':{
+      'agent_id':{'type':'string','description':'ID from list_sub_agents'},
+      'task':{'type':'string','description':'One specific task for the specialist'},
+      'context':{'type':'object','description':'Relevant task context only'},
+    },'required':['agent_id','task'],'additionalProperties':false,
+  };
+  @override Future<ToolResult> execute(Map<String,dynamic> arguments)=>callback(arguments);
 }

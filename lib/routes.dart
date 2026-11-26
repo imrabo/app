@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:imrabo/features/chat/presentation/screens/chat_screen.dart';
+import 'package:imrabo/features/sub_agents/presentation/screens/sub_agents_screen.dart';
 import 'package:imrabo/features/mcp/presentation/screens/mcp_server_detail_screen.dart';
 import 'package:imrabo/features/memory/presentation/screens/memory_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/ai_provider_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:imrabo/features/mcp/presentation/screens/mcp_servers_screen.dart';
+import 'package:imrabo/features/mcp/presentation/screens/connector_catalog_screen.dart';
 import 'package:imrabo/features/splash/splash_screen.dart';
 import 'package:imrabo/features/splash/permission_screen.dart';
 import 'package:imrabo/features/tools/presentation/screens/tools_screen.dart';
@@ -33,8 +35,10 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String aiProvider = '/ai-provider';
   static const String mcpServers = '/mcp-servers';
+  static const String connectorCatalog = '/connector-catalog';
   static const String mcpServersDetails = '/mcp-servers-details';
   static const String tools = '/tools';
+  static const String subAgents = '/sub-agents';
   static const String llmConfigurations = '/llm-configurations';
   static const String helpFeedback = '/help-feedback';
 
@@ -81,6 +85,11 @@ abstract final class AppRoutes {
           settings: settings,
           builder: (_) => const McpServersScreen(),
         );
+      case AppRoutes.connectorCatalog:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const ConnectorCatalogScreen(),
+        );
       case AppRoutes.mcpServersDetails:
         final serverId = settings.arguments as String;
         print("--------------------server details: $serverId");
@@ -88,6 +97,8 @@ abstract final class AppRoutes {
           settings: settings,
           builder: (_) => McpServerDetailScreen(serverId: serverId),
         );
+      case AppRoutes.subAgents:
+        return MaterialPageRoute(settings: settings, builder: (_) => const SubAgentsScreen());
       case AppRoutes.tools:
         return MaterialPageRoute(
           settings: settings,

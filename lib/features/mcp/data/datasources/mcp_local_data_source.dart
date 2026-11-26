@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:imrabo/core/logging/logger.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:imrabo/core/storage/database.dart';
@@ -115,7 +117,7 @@ class McpLocalDataSource {
         'url': server.url,
         'transport': server.transport,
         'enabled': server.enabled ? 1 : 0,
-        'metadata': null,
+        'metadata': jsonEncode(server.metadata),
         'created_at': now,
         'updated_at': now,
       });
@@ -167,6 +169,7 @@ class McpLocalDataSource {
           'url': server.url,
           'transport': server.transport,
           'enabled': server.enabled ? 1 : 0,
+          'metadata': jsonEncode(server.metadata),
           'created_at': createdAt,
           'updated_at': now,
         };
@@ -175,8 +178,7 @@ class McpLocalDataSource {
           await txn.insert(_table, {
             'id': server.id,
             ...values,
-            'metadata': null,
-          });
+            });
         } else {
           await txn.update(
             _table,
@@ -309,7 +311,22 @@ class McpLocalDataSource {
       'url': row['url'],
       'transport': row['transport'],
       'enabled': row['enabled'] == 1,
+      'metadata': _decodeMetadata(row['metadata']),
     });
+  }
+
+  Map<String, dynamic> _decodeMetadata(Object? value) {
+    if (value == null) return const {};
+    try {
+      final decoded = jsonDecode(value as String);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (error) {
+      logger.warning(
+        '[MCP:LOCAL] Invalid server metadata; using empty metadata',
+        metadata: {'error': error.toString()},
+      );
+    }
+    return const {};
   }
 
   String _tokenKey(String id) => 'mcp_server_token_$id';

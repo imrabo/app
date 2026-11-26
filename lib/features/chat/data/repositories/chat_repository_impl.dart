@@ -1,6 +1,8 @@
 import 'package:imrabo/core/agent/agent_loop.dart';
 import 'package:imrabo/core/agent/agent_request.dart';
 import 'package:imrabo/core/logging/logger.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/core/services/activity/activity_local_data_source.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
 
 import '../../domain/entities/chat_message.dart';
@@ -37,16 +39,19 @@ class ChatRepositoryImpl implements ChatRepository {
     if (content.isEmpty && !hasAttachments) {
       throw ArgumentError('Add a message or at least one attachment.');
     }
+    final requestId=_generateId();
+    await locator<ActivityLocalDataSource>().record(conversationId:message.conversationId,requestId:requestId,type:'chat',title:'User message sent',status:'success',details:{'messageId':message.id,'contentLength':content.length,'attachments':hasAttachments});
     try {
       final response = await agentLoop.run(
         AgentRequest(
-          id: _generateId(),
+          id: requestId,
           message: content,
           conversationId: message.conversationId,
           metadata: message.metadata ?? const {},
         ),
       );
       final now = DateTime.now();
+      await locator<ActivityLocalDataSource>().record(conversationId:message.conversationId,requestId:requestId,type:'chat',title:'Assistant response generated',status:'success',details:{'responseLength':response.content.length,'agent':response.metadata,'toolCount':response.executions.length});
       final assistantMessage = ChatMessageModel(
         id: _generateId(),
         conversationId: message.conversationId,
@@ -75,6 +80,7 @@ class ChatRepositoryImpl implements ChatRepository {
       }
       return assistantMessage;
     } catch (error, stackTrace) {
+      await locator<ActivityLocalDataSource>().record(conversationId:message.conversationId,requestId:requestId,type:'error',title:'Assistant response failed',status:'error',details:{'error':error.toString()});
       logger.error(
         'Failed to generate assistant response',
         metadata: {

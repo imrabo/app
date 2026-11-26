@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
@@ -84,6 +85,84 @@ class _ChatViewState extends State<ChatView> {
   }
 
   Future<void> _pickAttachments() async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.folder_open_outlined),
+              title: const Text('Choose files'),
+              subtitle: const Text('Images, videos, documents, and other files'),
+              onTap: () => Navigator.pop(context, 'files'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take photo'),
+              onTap: () => Navigator.pop(context, 'photo'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam_outlined),
+              title: const Text('Record video'),
+              onTap: () => Navigator.pop(context, 'video'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    switch (action) {
+      case 'files':
+        await _pickFiles();
+      case 'photo':
+        await _capturePhoto();
+      case 'video':
+        await _captureVideo();
+      default:
+        return;
+    }
+  }
+
+  Future<Directory> _attachmentDirectory() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final directory = Directory(
+      path.join(documents.path, 'imrabo', 'chat_attachments'),
+    );
+    await directory.create(recursive: true);
+    return directory;
+  }
+
+  Future<void> _storeAttachment({
+    required String sourcePath,
+    required String name,
+    required int sizeBytes,
+  }) async {
+    if (sizeBytes > 50 * 1024 * 1024) {
+      if (mounted) AppToast.error(context, '$name exceeds the 50 MB attachment limit.');
+      return;
+    }
+    final directory = await _attachmentDirectory();
+    final extension = path.extension(name).replaceFirst('.', '').toLowerCase();
+    final safeName = name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final destination = path.join(
+      directory.path,
+      '${DateTime.now().microsecondsSinceEpoch}_$safeName',
+    );
+    final copied = await File(sourcePath).copy(destination);
+    if (!mounted) return;
+    setState(() {
+      _attachments.add({
+        'name': name,
+        'path': copied.path,
+        'extension': extension,
+        'mimeType': _mimeType(extension),
+        'sizeBytes': sizeBytes,
+      });
+    });
+  }
+
+  Future<void> _pickFiles() async {
     try {
       final result = await FilePicker.platform.pickFiles(
         allowMultiple: true,
@@ -91,45 +170,56 @@ class _ChatViewState extends State<ChatView> {
         withData: false,
       );
       if (result == null || !mounted) return;
-
-      final documents = await getApplicationDocumentsDirectory();
-      final attachmentDirectory = Directory(
-        path.join(documents.path, 'imrabo', 'chat_attachments'),
-      );
-      await attachmentDirectory.create(recursive: true);
-
-      final added = <Map<String, dynamic>>[];
       for (final picked in result.files) {
         final sourcePath = picked.path;
         if (sourcePath == null || sourcePath.isEmpty) continue;
-        if (picked.size > 50 * 1024 * 1024) {
-          AppToast.error(context, '${picked.name} exceeds the 50 MB attachment limit.');
-          continue;
-        }
-
-        final extension = path.extension(picked.name).replaceFirst('.', '').toLowerCase();
-        final safeName = picked.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-        final destination = path.join(
-          attachmentDirectory.path,
-          '${DateTime.now().microsecondsSinceEpoch}_$safeName',
+        await _storeAttachment(
+          sourcePath: sourcePath,
+          name: picked.name,
+          sizeBytes: picked.size,
         );
-        final copied = await File(sourcePath).copy(destination);
-        added.add({
-          'name': picked.name,
-          'path': copied.path,
-          'extension': extension,
-          'mimeType': _mimeType(extension),
-          'sizeBytes': picked.size,
-        });
       }
-
-      if (!mounted) return;
-      setState(() => _attachments.addAll(added));
-      if (added.isNotEmpty) {
-        AppToast.success(context, 'Added ${added.length} attachment(s).');
-      }
+      if (mounted) AppToast.success(context, 'Selected files were added to the message.');
     } catch (error) {
       if (mounted) AppToast.error(context, 'Could not attach files: $error');
+    }
+  }
+
+  Future<void> _capturePhoto() async {
+    try {
+      final captured = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        imageQuality: 90,
+      );
+      if (captured == null) return;
+      await _storeAttachment(
+        sourcePath: captured.path,
+        name: captured.name,
+        sizeBytes: await captured.length(),
+      );
+    } catch (error) {
+      if (mounted) {
+        AppToast.error(context, 'Could not capture a photo. Check camera permission and device support: $error');
+      }
+    }
+  }
+
+  Future<void> _captureVideo() async {
+    try {
+      final captured = await ImagePicker().pickVideo(
+        source: ImageSource.camera,
+        maxDuration: const Duration(seconds: 60),
+      );
+      if (captured == null) return;
+      await _storeAttachment(
+        sourcePath: captured.path,
+        name: captured.name,
+        sizeBytes: await captured.length(),
+      );
+    } catch (error) {
+      if (mounted) {
+        AppToast.error(context, 'Could not record video. Check camera/microphone permission and device support: $error');
+      }
     }
   }
 

@@ -90,6 +90,9 @@ class ConnectorInstallService {
       'auth':manifest.auth,'configuration':manifest.configuration,'tools':manifest.tools,
     });
     _validateCredentialInput(manifest,credentials);
+    if(manifest.authType=='oauth2') {
+      throw UnsupportedError('OAuth2 connector installation is not yet available; use a connector with bearer, apiKey, basic or custom authentication.');
+    }
     final savedKeys=<String>[];
     String? createdMcpServerId;
     try {
@@ -206,7 +209,8 @@ class ConnectorInstallService {
   }
 
   void _validateCredentialInput(ConnectorManifest manifest,Map<String,String> values) {
-    if(manifest.authType!='none' && (manifest.auth['secretRef']?.toString().trim().isEmpty??true)) {
+    if({'bearer','apiKey','basic'}.contains(manifest.authType) &&
+        (manifest.auth['secretRef']?.toString().trim().isEmpty??true)) {
       throw const FormatException('Authenticated connector manifests must declare auth.secretRef.');
     }
     for(final field in _credentialFields(manifest)) {

@@ -4,7 +4,9 @@ class ConnectorDefinition {
   final ConnectorType type;
   final Map<String, dynamic> connection, auth, configuration;
   final List<Map<String, dynamic>> tools;
-  const ConnectorDefinition({required this.id, required this.name, required this.description, required this.version, required this.type, this.connection = const {}, this.auth = const {'type':'none'}, this.configuration = const {}, this.tools = const []});
+  final String? documentation;
+  final List<Map<String,dynamic>> permissions;
+  const ConnectorDefinition({required this.id, required this.name, required this.description, required this.version, required this.type, this.connection = const {}, this.auth = const {'type':'none'}, this.configuration = const {}, this.tools = const [], this.documentation, this.permissions = const []});
   factory ConnectorDefinition.fromJson(Map<String, dynamic> json) {
     final id = json['id'], name = json['name'];
     if (id is! String || id.trim().isEmpty || name is! String || name.trim().isEmpty) throw const FormatException('Connector requires id and name.');
@@ -30,7 +32,8 @@ class ConnectorDefinition {
     } else if (tools.isEmpty) {
       throw const FormatException('Builtin connector must reference registered tools.');
     }
-    return ConnectorDefinition(id:id, name:name, description:json['description'] as String? ?? '', version:json['version'] as String? ?? '1.0.0', type:type, connection:connection, auth:auth, configuration:Map<String,dynamic>.from(json['configuration'] as Map? ?? const {}), tools:tools);
+    final permissionValues=(json['permissions'] as List? ?? const []).map((e)=>Map<String,dynamic>.from(e as Map)).toList(growable:false);
+    return ConnectorDefinition(id:id, name:name, description:json['description'] as String? ?? '', version:json['version'] as String? ?? '1.0.0', type:type, connection:connection, auth:auth, configuration:Map<String,dynamic>.from(json['configuration'] as Map? ?? const {}), tools:tools, documentation:json['documentation'] as String?, permissions:permissionValues);
   }
-  Map<String,dynamic> toJson() => {'schemaVersion':1,'id':id,'name':name,'description':description,'version':version,'type':type.toJson(),'connection':connection,'auth':auth,'configuration':configuration,'tools':tools};
+  Map<String,dynamic> toJson() => {'schemaVersion':1,'id':id,'name':name,'description':description,'version':version,'type':type.toJson(),'connection':connection,'auth':auth,'configuration':configuration,'tools':tools,'documentation':documentation,'permissions':permissions};
 }

@@ -23,6 +23,7 @@ import 'package:imrabo/features/tools/config/tool_executor.dart';
 import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
 import 'package:imrabo/core/agent/sub_agent_registry.dart';
+import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/core/services/activity/activity_local_data_source.dart';
 
@@ -36,6 +37,7 @@ class AgentRuntime {
   final ToolRegistry toolRegistry;
   final ToolExecutor toolExecutor;
   final SubAgentRegistry subAgentRegistry;
+  final ConnectorInstallService connectorInstallService;
 
   const AgentRuntime({
     required this.llmClientResolver,
@@ -47,6 +49,7 @@ class AgentRuntime {
     required this.toolRegistry,
     required this.toolExecutor,
     required this.subAgentRegistry,
+    required this.connectorInstallService,
   });
 
   static const int _maxToolTurns = 5;
@@ -385,6 +388,18 @@ class AgentRuntime {
     final agent = await subAgentRegistry.getById(agentId);
     if (agent == null || !agent.enabled) {
       return ToolResult.failure('Sub-agent is unavailable or disabled: $agentId');
+    }
+    final missingConnectors=<String>[];
+    for(final connectorId in agent.requiredConnectorIds) {
+      final installed=await connectorInstallService.findInstalled(connectorId);
+      if(installed==null||!installed.enabled) missingConnectors.add(connectorId);
+    }
+    final missingBuiltins=agent.builtinDependencies
+        .where((name)=>!toolRegistry.contains(name)).toList(growable:false);
+    if(missingConnectors.isNotEmpty||missingBuiltins.isNotEmpty) {
+      return ToolResult.failure('Sub-agent dependencies are unavailable. '
+        'Connectors: ${missingConnectors.join(', ')}. '
+        'Built-in tools: ${missingBuiltins.join(', ')}.');
     }
     final allowedTools = parentTools
         .where((tool) => tool.name != 'list_sub_agents' && tool.name != 'run_sub_agent')

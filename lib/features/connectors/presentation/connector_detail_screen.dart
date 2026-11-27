@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/features/tools/presentation/bloc/tools_bloc.dart';
+import 'package:imrabo/features/tools/presentation/bloc/tools_event.dart';
 import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
 import 'package:imrabo/features/mcp/data/models/connector_catalog_entry.dart';
 
@@ -66,21 +69,21 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
   Future<void> _configureAndInstall() async {
     final values=await _requestCredentials();if(values==null||!mounted)return;
     setState(()=>_working=true);
-    try{await widget.installService.install(widget.manifest,values);if(mounted){setState(_reload);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Connector installed.')));}}
+    try{await widget.installService.install(widget.manifest,values);locator<ToolsBloc>().add(const ToolsRefreshed());if(mounted){setState(_reload);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Connector installed.')));}}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Installation failed: $e')));}
     finally{if(mounted)setState(()=>_working=false);}
   }
   Future<void> _configureAndUpdate() async {
     final values=await _requestCredentials();if(values==null||!mounted)return;
     setState(()=>_working=true);
-    try{await widget.installService.uninstall(widget.manifest.id);await widget.installService.install(widget.manifest,values);
+    try{await widget.installService.uninstall(widget.manifest.id);await widget.installService.install(widget.manifest,values);locator<ToolsBloc>().add(const ToolsRefreshed());
       if(mounted){setState(_reload);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Connector updated.')));}}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Update failed: $e')));}
     finally{if(mounted)setState(()=>_working=false);}
   }
   Future<void> _toggle(bool enabled) async {
     setState(()=>_working=true);
-    try{await widget.installService.setEnabled(widget.manifest.id,enabled);if(mounted)setState(_reload);}
+    try{await widget.installService.setEnabled(widget.manifest.id,enabled);locator<ToolsBloc>().add(const ToolsRefreshed());if(mounted)setState(_reload);}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not update connector: $e')));}
     finally{if(mounted)setState(()=>_working=false);}
   }
@@ -91,7 +94,7 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Uninstall'))]));
     if(confirmed!=true||!mounted)return;
     setState(()=>_working=true);
-    try{await widget.installService.uninstall(widget.manifest.id);if(mounted){setState(_reload);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Connector uninstalled.')));}}
+    try{await widget.installService.uninstall(widget.manifest.id);locator<ToolsBloc>().add(const ToolsRefreshed());if(mounted){setState(_reload);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Connector uninstalled.')));}}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Uninstall failed: $e')));}
     finally{if(mounted)setState(()=>_working=false);}
   }

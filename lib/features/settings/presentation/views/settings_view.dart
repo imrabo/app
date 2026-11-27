@@ -5,6 +5,7 @@ import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart'
 import 'package:imrabo/features/settings/data/enums/theme_mode_enum.dart';
 import 'package:imrabo/routes.dart';
 import 'package:imrabo/features/settings/presentation/widgets/app_update_card.dart';
+import 'package:imrabo/features/settings/presentation/widgets/floating_assistant_card.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
 import '../bloc/settings_state.dart';
@@ -149,6 +150,9 @@ class _SettingsViewState extends State<SettingsView> {
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              const _SectionTitle(title: 'Assistant'),
+              const FloatingAssistantCard(),
               const SizedBox(height: 24),
 
               const _SectionTitle(title: 'AI'),

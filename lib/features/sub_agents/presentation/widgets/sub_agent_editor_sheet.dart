@@ -18,7 +18,7 @@ class _SubAgentEditorSheetState extends State<SubAgentEditorSheet> {
   final capabilities=<String>{};
   final mcpServerIds=<String>{};
   List<McpServerConfig> mcpServers=const [];
-  String llmMode='inherit',memoryMode='hybrid';int maxIterations=5,timeout=120;
+  String llmMode='inherit',memoryMode='hybrid';int maxIterations=15,timeout=120;
   @override void initState(){super.initState();_loadMcpServers();final a=widget.existing;name=TextEditingController(text:a?.name??'');description=TextEditingController(text:a?.description??'');instructions=TextEditingController(text:a?.instructions??'');if(a!=null){capabilities..clear()..addAll(a.capabilities);llmMode=a.llmMode;memoryMode=a.memoryMode;maxIterations=a.maxIterations;timeout=a.timeoutSeconds;}}
   Future<void> _loadMcpServers() async { try { final servers=(await locator<McpLocalDataSource>().getServers()).where((server)=>server.enabled).toList(); if(!mounted)return; setState((){mcpServers=servers; mcpServerIds.addAll(widget.existing?.mcpServerIds??const []);}); } catch (_) {} }
   @override void dispose(){name.dispose();description.dispose();instructions.dispose();super.dispose();}
@@ -38,7 +38,7 @@ class _SubAgentEditorSheetState extends State<SubAgentEditorSheet> {
         ...mcpServers.map((server)=>CheckboxListTile(contentPadding:EdgeInsets.zero,value:mcpServerIds.contains(server.id),title:Text(server.name),subtitle:Text(server.url,maxLines:1,overflow:TextOverflow.ellipsis),onChanged:(v)=>setState(()=>v!?mcpServerIds.add(server.id):mcpServerIds.remove(server.id)))),
       ],
       DropdownButtonFormField<String>(value:memoryMode,decoration:const InputDecoration(labelText:'Memory policy'),items:const [DropdownMenuItem(value:'shared',child:Text('Shared')),DropdownMenuItem(value:'isolated',child:Text('Isolated working memory')),DropdownMenuItem(value:'hybrid',child:Text('Hybrid'))],onChanged:(v)=>setState(()=>memoryMode=v??memoryMode)),
-      DropdownButtonFormField<int>(value:maxIterations,decoration:const InputDecoration(labelText:'Maximum tool turns'),items:[3,5,8,10,12].map((v)=>DropdownMenuItem(value:v,child:Text('$v'))).toList(),onChanged:(v)=>setState(()=>maxIterations=v??maxIterations)),
+      DropdownButtonFormField<int>(value:maxIterations,decoration:const InputDecoration(labelText:'Maximum tool turns'),items:List<int>.generate(100, (i) => i + 1).map((v)=>DropdownMenuItem(value:v,child:Text('$v'))).toList(),onChanged:(v)=>setState(()=>maxIterations=v??maxIterations)),
       DropdownButtonFormField<int>(value:timeout,decoration:const InputDecoration(labelText:'Timeout'),items:[30,60,120,300,600].map((v)=>DropdownMenuItem(value:v,child:Text('$v seconds'))).toList(),onChanged:(v)=>setState(()=>timeout=v??timeout)),
       const SizedBox(height:16),FilledButton(onPressed:_save,child:const Text('Save agent')),
       if(widget.existing!=null)TextButton(onPressed:(){context.read<SubAgentsBloc>().add(DeleteSubAgent(widget.existing!.id));Navigator.pop(context);},child:const Text('Delete agent')),

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
 import 'package:imrabo/features/settings/data/enums/theme_mode_enum.dart';
 import 'package:imrabo/routes.dart';
+import 'package:imrabo/features/settings/presentation/widgets/app_update_card.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
 import '../bloc/settings_state.dart';
@@ -176,6 +177,9 @@ class _SettingsViewState extends State<SettingsView> {
                   onTap: () => Navigator.of(context).pushNamed(AppRoutes.llmConfigurations),
                 ),
               ),
+              const SizedBox(height: 16),
+              const _SectionTitle(title: 'App updates'),
+              const AppUpdateCard(),
               const SizedBox(height: 16),
               const _SectionTitle(title: 'Marketplace'),
               Card(child: ListTile(

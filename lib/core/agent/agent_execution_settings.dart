@@ -10,7 +10,6 @@ class AgentExecutionSettings {
   final int mainTimeoutSeconds;
   final int subAgentTimeoutSeconds;
   final int maxToolCalls;
-  final int retryAttempts;
   final bool detectRepeatedToolCalls;
 
   const AgentExecutionSettings({
@@ -19,7 +18,6 @@ class AgentExecutionSettings {
     this.mainTimeoutSeconds = 300,
     this.subAgentTimeoutSeconds = 120,
     this.maxToolCalls = 100,
-    this.retryAttempts = 1,
     this.detectRepeatedToolCalls = true,
   });
 
@@ -30,7 +28,6 @@ class AgentExecutionSettings {
         mainTimeoutSeconds: _bounded(json['main_timeout_seconds'], 300, 5, 1800),
         subAgentTimeoutSeconds: _bounded(json['sub_agent_timeout_seconds'], 120, 5, 1800),
         maxToolCalls: _bounded(json['max_tool_calls'], 100, 1, 500),
-        retryAttempts: _bounded(json['retry_attempts'], 1, 0, 5),
         detectRepeatedToolCalls: json['detect_repeated_tool_calls'] as bool? ?? true,
       );
 
@@ -43,7 +40,6 @@ class AgentExecutionSettings {
     'main_timeout_seconds': mainTimeoutSeconds,
     'sub_agent_timeout_seconds': subAgentTimeoutSeconds,
     'max_tool_calls': maxToolCalls,
-    'retry_attempts': retryAttempts,
     'detect_repeated_tool_calls': detectRepeatedToolCalls,
   };
 
@@ -63,14 +59,13 @@ class AgentExecutionSettings {
   AgentExecutionSettings copyWith({
     int? mainMaxIterations, int? subAgentMaxIterations,
     int? mainTimeoutSeconds, int? subAgentTimeoutSeconds,
-    int? maxToolCalls, int? retryAttempts, bool? detectRepeatedToolCalls,
+    int? maxToolCalls, bool? detectRepeatedToolCalls,
   }) => AgentExecutionSettings(
     mainMaxIterations: mainMaxIterations ?? this.mainMaxIterations,
     subAgentMaxIterations: subAgentMaxIterations ?? this.subAgentMaxIterations,
     mainTimeoutSeconds: mainTimeoutSeconds ?? this.mainTimeoutSeconds,
     subAgentTimeoutSeconds: subAgentTimeoutSeconds ?? this.subAgentTimeoutSeconds,
     maxToolCalls: maxToolCalls ?? this.maxToolCalls,
-    retryAttempts: retryAttempts ?? this.retryAttempts,
     detectRepeatedToolCalls: detectRepeatedToolCalls ?? this.detectRepeatedToolCalls,
   );
 }

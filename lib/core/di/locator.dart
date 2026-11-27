@@ -1,5 +1,7 @@
 import 'package:imrabo/core/agent/sub_agent_registry.dart';
 import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
+import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_catalog_data_source.dart';
+import 'package:imrabo/features/sub_agents/domain/services/sub_agent_marketplace_service.dart';
 import 'package:imrabo/features/mcp/data/datasources/connector_catalog_data_source.dart';
 import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_local_data_source.dart';
 import 'package:imrabo/features/sub_agents/data/repositories/sub_agent_repository_impl.dart';
@@ -324,6 +326,15 @@ Future<void> setupLocator() async {
       secureStorage: locator<SecureStorageService>(),
       mcp: locator<McpUseCases>(),
       toolRegistry: locator<ToolRegistry>(),
+    ),
+  );
+  locator.registerLazySingleton<SubAgentMarketplaceService>(
+    () => SubAgentMarketplaceService(
+      catalog: SubAgentCatalogDataSource(dio: locator<Dio>()),
+      useCases: locator<SubAgentUseCases>(),
+      connectors: locator<ConnectorInstallService>(),
+      tools: locator<ToolRegistry>(),
+      database: locator<AppDatabase>(),
     ),
   );
 }

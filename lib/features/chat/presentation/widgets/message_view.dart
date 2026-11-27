@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/core/services/audio/tts_service.dart';
 import 'package:imrabo/features/chat/domain/entities/tool_execution.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -781,18 +783,46 @@ class _InteractiveActionCard extends StatelessWidget {
   }
 }
 
-class _AssistantMessage extends StatelessWidget {
+class _AssistantMessage extends StatefulWidget {
   final String content;
-
   const _AssistantMessage({required this.content});
+  @override State<_AssistantMessage> createState() => _AssistantMessageState();
+}
+
+class _AssistantMessageState extends State<_AssistantMessage> {
+  bool _speaking = false;
+
+  Future<void> _toggleSpeech(String text) async {
+    final tts = locator<TtsService>();
+    if (_speaking) {
+      await tts.stop();
+      if (mounted) setState(() => _speaking = false);
+      return;
+    }
+    try {
+      await tts.initialize();
+      if (!mounted) return;
+      setState(() => _speaking = true);
+      await tts.speak(text);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not read the response aloud: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _speaking = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final mapPattern = RegExp(r'```osm_map\s*([\s\S]*?)```');
     final cardPattern = RegExp(r'```imrabo_card\s*([\s\S]*?)```');
-    final maps = _extractBlocks(mapPattern);
-    final cards = _extractBlocks(cardPattern);
+    final maps = _extractBlocks(mapPattern, content);
+    final cards = _extractBlocks(cardPattern, content);
     final markdown = content.replaceAll(mapPattern, '').replaceAll(cardPattern, '').trim();
+    final speechText = markdown.replaceAll(RegExp(r'[*#>`_~]'), ' ').replaceAll(RegExp(r'\\s+'), ' ').trim();
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -816,13 +846,19 @@ class _AssistantMessage extends StatelessWidget {
                 },
                 styleSheet: _markdownStyle(context),
               ),
+            if (speechText.isNotEmpty)
+              Align(alignment:Alignment.centerLeft,child:TextButton.icon(
+                onPressed:()=>_toggleSpeech(speechText),
+                icon:Icon(_speaking?Icons.stop_circle_outlined:Icons.volume_up_outlined),
+                label:Text(_speaking?'Stop reading':'Read aloud'),
+              )),
           ],
         ),
       ),
     );
   }
 
-  List<Map<String, dynamic>> _extractBlocks(RegExp pattern) {
+  List<Map<String, dynamic>> _extractBlocks(RegExp pattern, String content) {
     final result = <Map<String, dynamic>>[];
     for (final match in pattern.allMatches(content)) {
       final raw = match.group(1);

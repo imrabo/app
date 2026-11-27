@@ -18,7 +18,7 @@ class SubAgentDefinition {
     this.requiredConnectorIds = const [], this.optionalConnectorIds = const [],
     this.builtinDependencies = const [], this.marketplaceManaged = false, this.catalogId,
     this.capabilities = const [], this.mcpServerIds = const [],
-    this.memoryMode = 'hybrid', this.maxIterations = 5,
+    this.memoryMode = 'hybrid', this.maxIterations = 15,
     this.timeoutSeconds = 120, this.maxDelegationDepth = 0,
     this.allowedActions = const [], this.enabled = true,
     this.schemaVersion = currentSchemaVersion,
@@ -78,10 +78,10 @@ class SubAgentDefinition {
       if(raw['required']==true) { requiredConnectors.add(id); } else { optionalConnectors.add(id); }
     }
     final builtinDependencies=strings(dependencies['builtin']);
-    final iterations=execution['max_iterations'] as int? ?? 5;
+    final iterations=execution['max_iterations'] as int? ?? 15;
     final timeout=execution['timeout_seconds'] as int? ?? 120;
     final depth=execution['max_delegation_depth'] as int? ?? 0;
-    if(iterations<1 || iterations>12) throw const FormatException('max_iterations must be 1..12');
+    if(iterations<1 || iterations>100) throw const FormatException('max_iterations must be 1..100');
     if(timeout<5 || timeout>600) throw const FormatException('timeout_seconds must be 5..600');
     if(depth!=0) throw const FormatException('Nested delegation is disabled in schema v1');
     final llmMode=llm['mode'] as String? ?? 'inherit';

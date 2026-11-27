@@ -153,7 +153,7 @@ class McpServersViewState extends State<McpServersView> {
   }
 
   // ---------------------------------------------------------------------------
-  // Add MCP connection using bottom sheet
+  // Add MCP connection using a dedicated screen
   // ---------------------------------------------------------------------------
 
   Future<void> _addServer() async {

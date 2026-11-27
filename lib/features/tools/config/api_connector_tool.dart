@@ -41,7 +41,7 @@ class ApiConnectorTool implements Tool {
       }
       await _applyAuth(requestHeaders);
       final base = Uri.parse(baseUrl);
-      if (!path.startsWith('/') || path.startsWith('//') || path.contains('\\\\') ||
+      if (!path.startsWith('/') || path.startsWith('//') || path.contains(String.fromCharCode(92)) ||
           path.contains('?') || path.contains('#') ||
           path.split('/').any((segment) => segment == '..' || segment == '.')) {
         throw const FormatException('API tool path must be a safe path on the declared host.');
@@ -52,6 +52,7 @@ class ApiConnectorTool implements Tool {
           uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
         throw const FormatException('API tool path cannot change the declared API origin.');
       }
+      await _validateResolvedHost(uri.host);
       final query = <String,dynamic>{};
       for (final e in queryParams.entries) {
         query[e.key] = _resolve(e.value, arguments);
@@ -143,6 +144,39 @@ class ApiConnectorTool implements Tool {
     return value;
   }
 
+  Future<void> _validateResolvedHost(String host) async {
+    final literal = InternetAddress.tryParse(host);
+    final addresses = literal == null ? await InternetAddress.lookup(host) : [literal];
+    if (addresses.isEmpty || addresses.any(_isPrivateAddress)) {
+      throw const FormatException('API hostname resolves to a local or private network address.');
+    }
+  }
+
+  bool _isPrivateAddress(InternetAddress address) {
+    final bytes = address.rawAddress;
+    if (address.type == InternetAddressType.IPv4) {
+      return bytes[0] == 10 ||
+          (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+          (bytes[0] == 192 && bytes[1] == 168) ||
+          bytes[0] == 127 || bytes[0] == 0 ||
+          (bytes[0] == 169 && bytes[1] == 254) ||
+          (bytes[0] == 100 && bytes[1] >= 64 && bytes[1] <= 127) ||
+          (bytes[0] == 198 && (bytes[1] == 18 || bytes[1] == 19)) ||
+          bytes[0] >= 224;
+    }
+    final mappedV4 = bytes.take(10).every((b) => b == 0) &&
+        bytes[10] == 0xff && bytes[11] == 0xff;
+    if (mappedV4) {
+      final v4 = InternetAddress.fromRawAddress(bytes.skip(12).toList());
+      return _isPrivateAddress(v4);
+    }
+    return bytes.every((b) => b == 0) ||
+        (bytes.take(15).every((b) => b == 0) && bytes[15] == 1) ||
+        (bytes[0] & 0xfe) == 0xfc ||
+        (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0x80) ||
+        bytes[0] == 0xff;
+  }
+
   void _validateUrl(String value) {
     final uri = Uri.tryParse(value);
     if (uri == null || !uri.hasAuthority || uri.host.isEmpty ||
@@ -155,23 +189,8 @@ class ApiConnectorTool implements Tool {
       throw const FormatException('Local and private network API endpoints are blocked.');
     }
     final address = InternetAddress.tryParse(host);
-    if (address != null) {
-      final bytes = address.rawAddress;
-      final isPrivateV4 = address.type == InternetAddressType.IPv4 &&
-          (bytes[0] == 10 ||
-           (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
-           (bytes[0] == 192 && bytes[1] == 168) ||
-           bytes[0] == 127 || bytes[0] == 0 ||
-           (bytes[0] == 169 && bytes[1] == 254) ||
-           bytes[0] >= 224);
-      final isPrivateV6 = address.type == InternetAddressType.IPv6 &&
-          ((bytes.every((b) => b == 0)) ||
-           (bytes.take(15).every((b) => b == 0) && bytes[15] == 1) ||
-           (bytes[0] & 0xfe) == 0xfc ||
-           (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0x80));
-      if (isPrivateV4 || isPrivateV6) {
-        throw const FormatException('Local and private network API endpoints are blocked.');
-      }
+    if (address != null && _isPrivateAddress(address)) {
+      throw const FormatException('Local and private network API endpoints are blocked.');
     }
   }
 }

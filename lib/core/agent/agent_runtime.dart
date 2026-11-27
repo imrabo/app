@@ -401,9 +401,22 @@ class AgentRuntime {
         'Connectors: ${missingConnectors.join(', ')}. '
         'Built-in tools: ${missingBuiltins.join(', ')}.');
     }
+    final installedConnectors = await connectorInstallService.installed();
+    final availableConnectorIds = installedConnectors
+        .where((connector) => connector.enabled)
+        .map((connector) => connector.id)
+        .toSet();
+    final declaredConnectorIds = <String>{
+      ...agent.requiredConnectorIds,
+      ...agent.optionalConnectorIds,
+    }.intersection(availableConnectorIds);
     final allowedTools = parentTools
         .where((tool) => tool.name != 'list_sub_agents' && tool.name != 'run_sub_agent')
-        .where((tool) => agent.capabilities.contains(tool.name) ||
+        .where((tool) =>
+            agent.capabilities.contains(tool.name) ||
+            agent.builtinDependencies.contains(tool.name) ||
+            declaredConnectorIds.any((connectorId) =>
+                tool.name.startsWith('${connectorId}__')) ||
             agent.mcpServerIds.any((serverId) =>
                 tool.name.startsWith('mcp_${serverId.replaceAll('-', '')}_')))
         .map((tool) => tool.name)

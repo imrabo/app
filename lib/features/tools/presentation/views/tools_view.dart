@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/features/mcp/data/models/mcp_tool.dart';
 import 'package:imrabo/features/tools/config/api_connector_tool.dart';
@@ -17,6 +18,7 @@ class _ToolsViewState extends State<ToolsView> {
   final _filters=const ['All','MCP','API','Builtin'];
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Tools'),actions:[
+      const HelpAppBarAction(),
       IconButton(tooltip:'Add tool',onPressed:()=>Navigator.of(context).pushNamed(AppRoutes.connectorCatalog),
         icon:const Icon(Icons.add_circle_outline)),
       BlocBuilder<ToolsBloc,ToolsState>(buildWhen:(a,b)=>a.status!=b.status,builder:(context,state)=>IconButton(

@@ -26,7 +26,7 @@ class ConnectorRuntime {
       for (final config in definition.tools) {
         final tool = ApiConnectorTool(
           connectorId: definition.id,
-          toolName: config['name'] as String,
+          toolName: '${definition.id}__${config['name'] as String}',
           toolDescription: config['description'] as String? ?? definition.description,
           schema: Map<String,dynamic>.from(config['inputSchema'] as Map? ?? const {'type':'object','properties':{}}),
           baseUrl: definition.connection['baseUrl'] as String,

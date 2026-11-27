@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:imrabo/core/di/locator.dart';
@@ -6,6 +7,7 @@ import '../bloc/sub_agents_bloc.dart';
 import '../../domain/entities/sub_agent_definition.dart';
 import 'sub_agent_editor_screen.dart';
 import 'sub_agent_json_import_screen.dart';
+import 'package:imrabo/routes.dart';
 
 class SubAgentsScreen extends StatelessWidget {
   const SubAgentsScreen({super.key});
@@ -16,7 +18,10 @@ class SubAgentsScreen extends StatelessWidget {
 class _SubAgentsView extends StatelessWidget {
   const _SubAgentsView();
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Sub-Agents')),
+    appBar:AppBar(title:const Text('Sub-Agents'),actions:[
+      const HelpAppBarAction(),
+      IconButton(tooltip:'Sub-Agent marketplace',onPressed:()=>Navigator.of(context).pushNamed(AppRoutes.subAgentMarketplace),icon:const Icon(Icons.storefront_outlined)),
+    ]),
     floatingActionButton:FloatingActionButton.extended(
       onPressed:()=>_openEditor(context),icon:const Icon(Icons.add),label:const Text('Create agent')),
     body:BlocBuilder<SubAgentsBloc,SubAgentsState>(builder:(context,state){

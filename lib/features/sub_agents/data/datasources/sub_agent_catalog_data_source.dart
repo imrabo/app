@@ -12,8 +12,8 @@ class SubAgentCatalogEntry {
       manifest is! String||manifest.trim().isEmpty) {
       throw const FormatException('Sub-agent catalog item requires id, name and manifest.');
     }
-    return SubAgentCatalogEntry(id:id,name:name,description:json['description'] as String???'',
-      category:json['category'] as String? ?? 'Other',version:json['version'] as String???'1.0.0',
+    return SubAgentCatalogEntry(id:id,name:name,description:json['description'] as String? ?? '',
+      category:json['category'] as String? ?? 'Other',version:json['version'] as String? ?? '1.0.0',
       manifestPath:manifest);
   }
 }

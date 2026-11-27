@@ -36,6 +36,7 @@ class ApiConnectorTool implements Tool {
   @override
   Future<ToolResult> execute(Map<String,dynamic> arguments) async {
     try {
+      _validateArguments(arguments);
       final requestHeaders = <String,dynamic>{};
       for (final e in headers.entries) {
         requestHeaders[e.key] = _resolve(e.value, arguments);
@@ -77,6 +78,52 @@ class ApiConnectorTool implements Tool {
         : 'API request failed with HTTP $status.');
     } catch (e) {
       return ToolResult.failure('API tool failed: $e');
+    }
+  }
+
+  void _validateArguments(Map<String,dynamic> arguments) {
+    final required = schema['required'];
+    if (required is List) {
+      for (final key in required) {
+        if (key is String && (!arguments.containsKey(key) || arguments[key] == null)) {
+          throw FormatException('Missing required tool argument: $key');
+        }
+      }
+    }
+    final properties = schema['properties'];
+    if (properties is! Map) return;
+    if (schema['additionalProperties'] == false) {
+      final unknown = arguments.keys.where((key) => !properties.containsKey(key)).toList();
+      if (unknown.isNotEmpty) {
+        throw FormatException('Unexpected tool argument(s): ${unknown.join(', ')}');
+      }
+    }
+    for (final entry in arguments.entries) {
+      final definition = properties[entry.key];
+      if (definition is! Map || entry.value == null) continue;
+      final type = definition['type']?.toString();
+      final value = entry.value;
+      final valid = switch (type) {
+        'string' => value is String,
+        'integer' => value is int,
+        'number' => value is num,
+        'boolean' => value is bool,
+        'object' => value is Map,
+        'array' => value is List,
+        null => true,
+        _ => false,
+      };
+      if (!valid) throw FormatException('Argument "${entry.key}" must be $type.');
+      if (value is String) {
+        final min = definition['minLength'];
+        final max = definition['maxLength'];
+        if (min is int && value.length < min) throw FormatException('Argument "${entry.key}" is too short.');
+        if (max is int && value.length > max) throw FormatException('Argument "${entry.key}" is too long.');
+      }
+      final allowed = definition['enum'];
+      if (allowed is List && !allowed.contains(value)) {
+        throw FormatException('Argument "${entry.key}" has an unsupported value.');
+      }
     }
   }
 

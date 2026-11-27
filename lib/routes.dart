@@ -8,6 +8,7 @@ import 'package:imrabo/features/mcp/presentation/screens/mcp_server_detail_scree
 import 'package:imrabo/features/memory/presentation/screens/memory_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/ai_provider_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/settings_screen.dart';
+import 'package:imrabo/features/settings/presentation/screens/configuration_center_screen.dart';
 import 'package:imrabo/features/mcp/presentation/screens/mcp_servers_screen.dart';
 import 'package:imrabo/features/mcp/presentation/screens/connector_catalog_screen.dart';
 import 'package:imrabo/features/splash/splash_screen.dart';
@@ -45,6 +46,7 @@ abstract final class AppRoutes {
   static const String subAgents = '/sub-agents';
   static const String llmConfigurations = '/llm-configurations';
   static const String helpFeedback = '/help-feedback';
+  static const String configurationCenter = '/configuration-center';
 
   // ---------------------------------------------------------------------------
   // Route generation
@@ -79,6 +81,8 @@ abstract final class AppRoutes {
           settings: settings,
           builder: (_) => const SettingsScreen(),
         );
+      case AppRoutes.configurationCenter:
+        return MaterialPageRoute(settings: settings, builder: (_) => const ConfigurationCenterScreen());
       case AppRoutes.aiProvider:
         return MaterialPageRoute(
           settings: settings,

@@ -35,6 +35,11 @@ class _SubAgentMarketplaceDetailScreenState extends State<SubAgentMarketplaceDet
         SelectableText(agent.instructions),
         const SizedBox(height:20),Text('Capabilities',style:Theme.of(context).textTheme.titleMedium),
         Wrap(spacing:8,children:agent.capabilities.map((e)=>Chip(label:Text(e))).toList()),
+        const SizedBox(height:20),Text('Requested actions and permissions',style:Theme.of(context).textTheme.titleMedium),
+        if(agent.allowedActions.isEmpty)
+          const ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.shield_outlined),title:Text('No additional actions requested'))
+        else Wrap(spacing:8,runSpacing:4,children:agent.allowedActions.map((action)=>Chip(
+          avatar:const Icon(Icons.verified_user_outlined,size:16),label:Text(action))).toList()),
         const SizedBox(height:20),Text('Dependencies',style:Theme.of(context).textTheme.titleMedium),
         if(agent.requiredConnectorIds.isEmpty&&agent.optionalConnectorIds.isEmpty&&agent.builtinDependencies.isEmpty)
           const ListTile(leading:Icon(Icons.check_circle_outline),title:Text('No external dependencies'))

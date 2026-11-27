@@ -190,7 +190,27 @@ class AgentRuntime {
             startedAt: startedAt,
             completedAt: toolCompletedAt,
           ));
-          await locator<ActivityLocalDataSource>().record(conversationId:request.conversationId,requestId:request.id,type:'tool',title:'Tool ${call.name}',status:result.success?'success':'error',details:{'toolName':call.name,'arguments':call.arguments,'result':result.data,'error':result.error,'startedAt':startedAt.toIso8601String(),'completedAt':toolCompletedAt.toIso8601String(),'durationMs':toolCompletedAt.difference(startedAt).inMilliseconds,'agentId':request.metadata['agent_id'],'agentName':request.metadata['agent_name']??'ImRabo'});
+          final conversationId = request.conversationId;
+          if (conversationId != null && conversationId.isNotEmpty) {
+            await locator<ActivityLocalDataSource>().record(
+              conversationId: conversationId,
+              requestId: request.id,
+              type: 'tool',
+              title: 'Tool ${call.name}',
+              status: result.success ? 'success' : 'error',
+              details: {
+                'toolName': call.name,
+                'arguments': call.arguments,
+                'result': result.data,
+                'error': result.error,
+                'startedAt': startedAt.toIso8601String(),
+                'completedAt': toolCompletedAt.toIso8601String(),
+                'durationMs': toolCompletedAt.difference(startedAt).inMilliseconds,
+                'agentId': request.metadata['agent_id'],
+                'agentName': request.metadata['agent_name'] ?? 'ImRabo',
+              },
+            );
+          }
 
           messages.add(
             LlmMessage.tool(

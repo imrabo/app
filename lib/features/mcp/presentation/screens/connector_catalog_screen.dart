@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
 import 'package:imrabo/features/mcp/data/models/connector_catalog_entry.dart';
@@ -22,7 +23,8 @@ class _ConnectorCatalogScreenState extends State<ConnectorCatalogScreen> {
   void _reload(){_catalog=_service.getCatalog();_installed=_service.installed();}
   Future<void> _refresh() async {setState(_reload);await Future.wait([_catalog,_installed]);}
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Connectors'),actions:[IconButton(onPressed:()=>setState(_reload),icon:const Icon(Icons.refresh),tooltip:'Refresh')]),
+    appBar:AppBar(title:const Text('Connectors'),actions:[
+      const HelpAppBarAction(),IconButton(onPressed:()=>setState(_reload),icon:const Icon(Icons.refresh),tooltip:'Refresh')]),
     body:FutureBuilder<List<ConnectorCatalogEntry>>(future:_catalog,builder:(context,catalog){
       if(catalog.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
       if(catalog.hasError)return _error(catalog.error.toString());

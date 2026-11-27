@@ -88,6 +88,7 @@ class ConnectorInstallService {
       'connection':manifest.connection.isNotEmpty?manifest.connection:{
         'endpoint':manifest.endpoint,'transport':manifest.transport},
       'auth':manifest.auth,'configuration':manifest.configuration,'tools':manifest.tools,
+      'documentation':manifest.documentation,'permissions':manifest.permissions,
     });
     _validateCredentialInput(manifest,credentials);
     if(manifest.authType=='oauth2') {

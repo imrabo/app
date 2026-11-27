@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/tools/presentation/bloc/tools_bloc.dart';
 import 'package:imrabo/features/tools/presentation/bloc/tools_event.dart';
@@ -36,6 +37,24 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
         _info('Execution type',manifest.connectorType),_info('Authentication',manifest.authType),
         if(manifest.connectorType=='mcp')_info('Endpoint',manifest.endpoint)
         else if(manifest.connection['baseUrl']!=null)_info('Base URL',manifest.connection['baseUrl'].toString()),
+        if(manifest.documentation!=null&&manifest.documentation!.isNotEmpty)...[
+          const SizedBox(height:16),
+          Text('Documentation',style:Theme.of(context).textTheme.titleMedium),
+          ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_outlined),
+            title:const Text('Open connector documentation'),subtitle:SelectableText(manifest.documentation!),
+            trailing:const Icon(Icons.open_in_new),onTap:()=>_openDocumentation(manifest.documentation!)),
+        ],
+        if(manifest.permissions.isNotEmpty)...[
+          const SizedBox(height:16),
+          Text('Permissions and access',style:Theme.of(context).textTheme.titleMedium),
+          const Text('Review what this connector may access or do before installing.'),
+          ...manifest.permissions.map((permission)=>Card(child:ListTile(
+            leading:Icon(_permissionIcon(permission['risk']?.toString()??'other')),
+            title:Text(permission['id']?.toString()??'Permission'),
+            subtitle:Text(permission['description']?.toString()??''),
+            trailing:Text(permission['required']==true?'Required':'Optional'),
+          )))
+        ],
         if(fields.isNotEmpty)...[
           const SizedBox(height:16),Text('Required configuration',style:Theme.of(context).textTheme.titleMedium),
           ...fields.map((f)=>_info(f['label']?.toString()??f['key'].toString(),f['required']==true?'Required':'Optional'))
@@ -60,6 +79,37 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
     }),
   );
   Widget _info(String label,String value)=>ListTile(contentPadding:EdgeInsets.zero,title:Text(label),subtitle:SelectableText(value));
+  IconData _permissionIcon(String risk)=>switch(risk){
+    'read'=>Icons.visibility_outlined,'write'=>Icons.edit_outlined,
+    'network'=>Icons.public,'location'=>Icons.location_on_outlined,
+    'microphone'=>Icons.mic_none,'files'=>Icons.folder_open_outlined,
+    'notifications'=>Icons.notifications_none,'other'=>Icons.shield_outlined,_=>Icons.shield_outlined};
+  Future<void> _openDocumentation(String value) async {
+    final uri=Uri.tryParse(value);
+    if(uri==null||uri.scheme!='https'||uri.host.isEmpty){
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Documentation URL is invalid.')));return;
+    }
+    final opened=await launchUrl(uri,mode:LaunchMode.externalApplication);
+    if(!opened&&mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open documentation.')));
+  }
+  Future<bool> _confirmPermissionDisclosure() async {
+    final permissions=widget.manifest.permissions;
+    if(permissions.isEmpty)return true;
+    return await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Review connector permissions'),
+      content:SizedBox(width:520,child:SingleChildScrollView(child:Column(
+        crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,
+        children:[const Text('Installing this connector makes the following access and actions available to the agent.'),
+          const SizedBox(height:12),...permissions.map((p)=>Padding(padding:const EdgeInsets.only(bottom:10),child:Column(
+            crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text('${p['id']??'Permission'} · ${p['risk']??'other'}',style:Theme.of(ctx).textTheme.titleSmall),
+              Text(p['description']?.toString()??''),
+              Text(p['required']==true?'Required':'Optional',style:Theme.of(ctx).textTheme.labelSmall)
+            ])))
+        ]))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('I understand, continue'))]))??false;
+  }
   Future<Map<String,String>?> _requestCredentials() async {
     final fields=widget.installService.credentialFields(widget.manifest);
     if(fields.isEmpty)return <String,String>{};
@@ -67,6 +117,7 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
       builder:(_)=>ConnectorConfigurationScreen(connectorName:widget.manifest.name,fields:fields)));
   }
   Future<void> _configureAndInstall() async {
+    if(!await _confirmPermissionDisclosure()||!mounted)return;
     final values=await _requestCredentials();if(values==null||!mounted)return;
     setState(()=>_working=true);
     try{await widget.installService.install(widget.manifest,values);locator<ToolsBloc>().add(const ToolsRefreshed());if(mounted){setState(_reload);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Connector installed.')));}}
@@ -74,6 +125,7 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
     finally{if(mounted)setState(()=>_working=false);}
   }
   Future<void> _configureAndUpdate() async {
+    if(!await _confirmPermissionDisclosure()||!mounted)return;
     final values=await _requestCredentials();if(values==null||!mounted)return;
     setState(()=>_working=true);
     try{await widget.installService.uninstall(widget.manifest.id);await widget.installService.install(widget.manifest,values);locator<ToolsBloc>().add(const ToolsRefreshed());

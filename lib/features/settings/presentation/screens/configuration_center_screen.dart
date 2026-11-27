@@ -106,7 +106,6 @@ class _AgentExecutionSettingsScreenState extends State<AgentExecutionSettingsScr
       _number('Main agent timeout (seconds)', 'Wall-clock execution deadline for a main agent request.', value.mainTimeoutSeconds, 5, 1800, (v) => value = value.copyWith(mainTimeoutSeconds: v)),
       _number('Sub-agent timeout (seconds)', 'Default wall-clock deadline for specialist agents.', value.subAgentTimeoutSeconds, 5, 1800, (v) => value = value.copyWith(subAgentTimeoutSeconds: v)),
       _number('Maximum tool calls', 'Hard safety ceiling across one execution.', value.maxToolCalls, 1, 500, (v) => value = value.copyWith(maxToolCalls: v)),
-      _number('Retry attempts', 'Retry budget reserved for recoverable tool failures.', value.retryAttempts, 0, 5, (v) => value = value.copyWith(retryAttempts: v)),
       Card(child: SwitchListTile(
         title: const Text('Detect repeated tool calls'),
         subtitle: const Text('Stop an execution that repeats the same tool with identical arguments.'),

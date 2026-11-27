@@ -194,9 +194,10 @@ class ConnectorInstallService {
       return raw.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
     }
     if(manifest.authType=='none') return const [];
-    final ref=manifest.auth['secretRef']?.toString()??'';
+    final ref=manifest.auth['secretRef']?.toString() ??
+        (manifest.connectorType=='mcp' ? manifest.id : '');
     if(ref.isEmpty) return const [];
-    return [{'key':ref,'label':'Authentication credential','required':true,'type':'secret'}];
+    return [{'key':ref,'label':manifest.connectorType=='mcp'?'Bearer token':'Authentication credential','required':true,'type':'secret'}];
   }
 
   List<Map<String,dynamic>> _credentialFieldsFromMap(Map<String,dynamic> manifest) {
@@ -209,7 +210,7 @@ class ConnectorInstallService {
   }
 
   void _validateCredentialInput(ConnectorManifest manifest,Map<String,String> values) {
-    if({'bearer','apiKey','basic'}.contains(manifest.authType) &&
+    if(manifest.connectorType!='mcp' && {'bearer','apiKey','basic'}.contains(manifest.authType) &&
         (manifest.auth['secretRef']?.toString().trim().isEmpty??true)) {
       throw const FormatException('Authenticated connector manifests must declare auth.secretRef.');
     }

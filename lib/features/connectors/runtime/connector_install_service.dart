@@ -92,6 +92,7 @@ class ConnectorInstallService {
     });
     _validateCredentialInput(manifest,credentials);
     final savedKeys=<String>[];
+    String? createdMcpServerId;
     try {
       if(manifest.connectorType=='mcp') {
         final authType=manifest.authType;
@@ -99,6 +100,7 @@ class ConnectorInstallService {
           throw UnsupportedError('MCP currently supports none and bearer authentication only.');
         }
         final server=await mcp.createServer(name:manifest.name,url:manifest.endpoint);
+        createdMcpServerId=server.id;
         await mcp.saveServer(server.copyWith(metadata:{
           'connectorType':'mcp','catalog':{'connectorId':manifest.id,'version':manifest.version,
             'description':manifest.description,'source':ConnectorCatalogDataSource.registryUrl},
@@ -127,6 +129,9 @@ class ConnectorInstallService {
         runtime.register(definition);
       }
     } catch (_) {
+      if(createdMcpServerId!=null) {
+        try { await mcp.deleteServer(createdMcpServerId); } catch (_) { /* best-effort rollback */ }
+      }
       if(manifest.connectorType!='mcp') {
         final db=await database.database;
         await db.delete('connections',where:'id = ? AND type = ?',whereArgs:[manifest.id,'connector']);
@@ -201,6 +206,9 @@ class ConnectorInstallService {
   }
 
   void _validateCredentialInput(ConnectorManifest manifest,Map<String,String> values) {
+    if(manifest.authType!='none' && (manifest.auth['secretRef']?.toString().trim().isEmpty??true)) {
+      throw const FormatException('Authenticated connector manifests must declare auth.secretRef.');
+    }
     for(final field in _credentialFields(manifest)) {
       final key=field['key']?.toString();
       if(key==null||key.isEmpty) throw const FormatException('Credential field is missing its key.');

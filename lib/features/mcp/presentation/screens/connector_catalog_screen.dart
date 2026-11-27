@@ -93,6 +93,9 @@ class _ConnectorCatalogScreenState extends State<ConnectorCatalogScreen> {
   Future<void> _install(ConnectorCatalogEntry entry) async {
     try {
       final manifest = await _catalog.getManifest(entry);
+      if (manifest.connectorType != 'mcp') {
+        throw UnsupportedError('The marketplace installer currently installs MCP connectors. API and builtin definitions are parsed by the connector runtime but are not yet installable from this screen.');
+      }
       if (!mounted) return;
       final token = await _requestCredential(manifest);
       if (!mounted || token == null) return;

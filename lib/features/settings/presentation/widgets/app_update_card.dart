@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:imrabo/core/di/locator.dart';
-import 'app_update_service.dart';
+import 'package:imrabo/core/services/updates/app_update_service.dart';
 
 class AppUpdateCard extends StatefulWidget {
   const AppUpdateCard({super.key});

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/sub_agents/domain/services/sub_agent_marketplace_service.dart';
+import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_catalog_data_source.dart' show SubAgentCatalogEntry;
 import 'sub_agent_marketplace_detail_screen.dart';
 
 class SubAgentMarketplaceScreen extends StatefulWidget {

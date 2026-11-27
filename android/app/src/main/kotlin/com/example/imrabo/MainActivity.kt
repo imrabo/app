@@ -9,10 +9,28 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var attachedEngine: FlutterEngine? = null
     private val channelName = "imrabo/floating_assistant"
+
+    override fun getInitialRoute(): String? {
+        return if (intent?.getBooleanExtra("imrabo_open_assistant", false) == true) {
+            "/chat"
+        } else {
+            super.getInitialRoute()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("imrabo_open_assistant", false)) {
+            attachedEngine?.navigationChannel?.pushRoute("/chat")
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        attachedEngine = flutterEngine
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {

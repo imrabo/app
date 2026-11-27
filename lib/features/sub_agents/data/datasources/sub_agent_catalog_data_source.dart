@@ -21,7 +21,8 @@ class SubAgentCatalogManifest {
   final SubAgentCatalogEntry entry;
   final Map<String,dynamic> json;
   final SubAgentDefinition agent;
-  const SubAgentCatalogManifest({required this.entry,required this.json,required this.agent});
+  final String? documentationContent;
+  const SubAgentCatalogManifest({required this.entry,required this.json,required this.agent,this.documentationContent});
 }
 class SubAgentCatalogDataSource {
   static const registryUrl='https://raw.githubusercontent.com/imrabo/sub-agents/main/registry.json';
@@ -50,7 +51,21 @@ class SubAgentCatalogDataSource {
       throw const FormatException('Manifest identity, type or version does not match its registry entry.');
     }
     final agent=SubAgentDefinition.fromJson(json);
-    return SubAgentCatalogManifest(entry:entry,json:json,agent:agent);
+    String? documentationContent;
+    final documentation=json['documentation'];
+    if(documentation is String&&documentation.trim().isNotEmpty) {
+      final parts=path.split('/')..removeLast();
+      final docPath=[...parts,documentation.trim()].join('/');
+      if(documentation.startsWith('/')||documentation.contains('..')||
+          documentation.contains(String.fromCharCode(92))||documentation.contains('://')||
+          documentation.contains('?')||documentation.contains('#')) {
+        throw const FormatException('Sub-agent documentation path is invalid.');
+      }
+      final docResponse=await dio.get<String>('$rawBase$docPath');
+      if(docResponse.data is String) documentationContent=docResponse.data as String;
+    }
+    return SubAgentCatalogManifest(entry:entry,json:json,agent:agent,
+      documentationContent:documentationContent);
   }
   Map<String,dynamic> _asMap(dynamic value) {
     if(value is Map)return Map<String,dynamic>.from(value);

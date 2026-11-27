@@ -472,6 +472,9 @@ class AgentRuntime {
         .map((tool) => tool.name)
         .toList(growable: false);
     final allowedServers = agent.mcpServerIds;
+    final globalExecutionSettings = AgentExecutionSettings.decode(
+      locator<SharedPref>().getString(AgentExecutionSettings.storageKey),
+    );
     final context = arguments['context'] is Map
         ? Map<String, dynamic>.from(arguments['context'] as Map)
         : <String, dynamic>{};
@@ -488,8 +491,8 @@ class AgentRuntime {
           'system_instructions': agent.instructions,
           'allowed_tool_names': allowedTools,
           'allowed_mcp_server_ids': allowedServers,
-          'execution_max_iterations': agent.maxIterations,
-          'execution_timeout_seconds': agent.timeoutSeconds,
+          'execution_max_iterations': agent.maxIterations.clamp(1, globalExecutionSettings.subAgentMaxIterations),
+          'execution_timeout_seconds': agent.timeoutSeconds.clamp(5, globalExecutionSettings.subAgentTimeoutSeconds),
           'execution_context': context,
           'working_memory_mode': agent.memoryMode,
           'execution_deadline': DateTime.now().toUtc().add(Duration(seconds: agent.timeoutSeconds)).toIso8601String(),

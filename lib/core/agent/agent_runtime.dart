@@ -402,21 +402,31 @@ class AgentRuntime {
         'Built-in tools: ${missingBuiltins.join(', ')}.');
     }
     final installedConnectors = await connectorInstallService.installed();
-    final availableConnectorIds = installedConnectors
-        .where((connector) => connector.enabled)
-        .map((connector) => connector.id)
-        .toSet();
+    final availableConnectors = {
+      for (final connector in installedConnectors.where((item) => item.enabled))
+        connector.id: connector,
+    };
     final declaredConnectorIds = <String>{
       ...agent.requiredConnectorIds,
       ...agent.optionalConnectorIds,
-    }.intersection(availableConnectorIds);
+    }.intersection(availableConnectors.keys.toSet());
+    final connectorToolPrefixes = <String>{};
+    for (final connectorId in declaredConnectorIds) {
+      final connector = availableConnectors[connectorId]!;
+      if (connector.type == 'mcp' && connector.runtimeId != null) {
+        connectorToolPrefixes.add(
+          'mcp_${connector.runtimeId!.replaceAll('-', '')}_',
+        );
+      } else {
+        connectorToolPrefixes.add('${connectorId}__');
+      }
+    }
     final allowedTools = parentTools
         .where((tool) => tool.name != 'list_sub_agents' && tool.name != 'run_sub_agent')
         .where((tool) =>
             agent.capabilities.contains(tool.name) ||
             agent.builtinDependencies.contains(tool.name) ||
-            declaredConnectorIds.any((connectorId) =>
-                tool.name.startsWith('${connectorId}__')) ||
+            connectorToolPrefixes.any((prefix) => tool.name.startsWith(prefix)) ||
             agent.mcpServerIds.any((serverId) =>
                 tool.name.startsWith('mcp_${serverId.replaceAll('-', '')}_')))
         .map((tool) => tool.name)

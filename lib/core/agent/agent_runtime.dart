@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:imrabo/core/agent/agent_request.dart';
+import 'package:imrabo/core/agent/agent_execution_settings.dart';
+import 'package:imrabo/core/storage/shared_pref.dart';
 import 'package:imrabo/core/agent/agent_response.dart';
 import 'package:imrabo/core/llm/llm_client.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
@@ -52,7 +54,6 @@ class AgentRuntime {
     required this.connectorInstallService,
   });
 
-  static const int _maxToolTurns = 5;
 
   Future<AgentResponse> run(AgentRequest request) async {
     // LLM configuration is required for chat.
@@ -86,6 +87,21 @@ class AgentRuntime {
 
     final clients = <McpClient>[];
     final executions = <AgentToolExecution>[];
+
+    final executionSettings = AgentExecutionSettings.decode(
+      locator<SharedPref>().getString(AgentExecutionSettings.storageKey),
+    );
+    final isSubAgentRequest = request.metadata['sub_agent'] == true;
+    final configuredTimeout = request.metadata['execution_timeout_seconds'] is int
+        ? request.metadata['execution_timeout_seconds'] as int
+        : (isSubAgentRequest ? executionSettings.subAgentTimeoutSeconds : executionSettings.mainTimeoutSeconds);
+    final executionDeadline = request.metadata['execution_deadline'] is String
+        ? request.metadata['execution_deadline'] as String
+        : DateTime.now().toUtc().add(Duration(seconds: configuredTimeout)).toIso8601String();
+    final executionRequest = AgentRequest(
+      id: request.id, message: request.message, conversationId: request.conversationId,
+      metadata: {...request.metadata, 'execution_deadline': executionDeadline},
+    );
 
     try {
       // MCP loading must never prevent ordinary chat.
@@ -124,10 +140,13 @@ class AgentRuntime {
 
       // Agent execution loop.
       final configuredTurns = request.metadata['execution_max_iterations'] is int
-          ? (request.metadata['execution_max_iterations'] as int).clamp(1, 12)
-          : _maxToolTurns;
+          ? (request.metadata['execution_max_iterations'] as int).clamp(1, 100)
+          : (isSubAgentRequest ? executionSettings.subAgentMaxIterations : executionSettings.mainMaxIterations);
+      var totalToolCalls = 0;
+      String? lastAssistantContent;
+      final seenToolCalls = <String>{};
       for (var turn = 0; turn < configuredTurns; turn++) {
-        _ensureExecutionDeadline(request);
+        _ensureExecutionDeadline(executionRequest);
         final response = await llmClient.complete(
           LlmRequest(
             messages: messages,
@@ -142,7 +161,8 @@ class AgentRuntime {
                 .toList(),
           ),
         );
-        _ensureExecutionDeadline(request);
+        _ensureExecutionDeadline(executionRequest);
+        lastAssistantContent = response.content;
 
         // No more tool calls: return the assistant response.
         if (!response.hasToolCalls) {
@@ -173,7 +193,24 @@ class AgentRuntime {
 
         // Execute requested tools independently.
         for (final call in response.toolCalls) {
-          _ensureExecutionDeadline(request);
+          _ensureExecutionDeadline(executionRequest);
+          totalToolCalls++;
+          if (totalToolCalls > executionSettings.maxToolCalls) {
+            return AgentResponse(
+              content: lastAssistantContent ?? 'Execution stopped: maximum tool-call budget reached.',
+              requestId: request.id,
+              executions: executions,
+            );
+          }
+          final signature = '${call.name}:${jsonEncode(call.arguments)}';
+          if (executionSettings.detectRepeatedToolCalls && !seenToolCalls.add(signature)) {
+            messages.add(LlmMessage.tool(
+              content: jsonEncode({'error': 'Repeated identical tool call blocked by execution policy.'}),
+              toolCallId: call.id,
+              toolName: call.name,
+            ));
+            continue;
+          }
           final startedAt = DateTime.now();
           final permissionError = await _ensureRequiredPermission(call.name);
           final result = permissionError == null
@@ -227,8 +264,10 @@ class AgentRuntime {
         }
       }
 
-      throw StateError(
-        'The agent exceeded the maximum of $configuredTurns tool turns.',
+      return AgentResponse(
+        content: lastAssistantContent ?? 'Execution stopped after reaching the configured limit of $configuredTurns iterations. Increase the limit in Settings > Configuration center > Agent execution.',
+        requestId: request.id,
+        executions: executions,
       );
     } finally {
       await _disconnectClients(clients);
@@ -450,6 +489,7 @@ class AgentRuntime {
           'allowed_tool_names': allowedTools,
           'allowed_mcp_server_ids': allowedServers,
           'execution_max_iterations': agent.maxIterations,
+          'execution_timeout_seconds': agent.timeoutSeconds,
           'execution_context': context,
           'working_memory_mode': agent.memoryMode,
           'execution_deadline': DateTime.now().toUtc().add(Duration(seconds: agent.timeoutSeconds)).toIso8601String(),

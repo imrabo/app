@@ -1,13 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:imrabo/core/di/locator.dart';
-import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
-import 'package:imrabo/core/storage/database.dart';
 import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
-import 'package:imrabo/features/mcp/data/datasources/connector_catalog_data_source.dart';
 import 'package:imrabo/features/mcp/data/models/connector_catalog_entry.dart';
-import 'package:imrabo/features/mcp/domain/usecases/mcp_usecases.dart';
-import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/connectors/presentation/connector_detail_screen.dart';
 
 class ConnectorCatalogScreen extends StatefulWidget {
@@ -22,9 +16,7 @@ class _ConnectorCatalogScreenState extends State<ConnectorCatalogScreen> {
   final _filters=const ['All','MCP','API','Builtin','Installed','Available','Updates'];
   @override void initState(){
     super.initState();
-    _service=ConnectorInstallService(catalog:ConnectorCatalogDataSource(dio:locator<Dio>()),
-      database:locator<AppDatabase>(),secureStorage:locator<SecureStorageService>(),
-      mcp:locator<McpUseCases>(),toolRegistry:locator<ToolRegistry>());
+    _service=locator<ConnectorInstallService>();
     _reload();
   }
   void _reload(){_catalog=_service.getCatalog();_installed=_service.installed();}
@@ -66,7 +58,7 @@ class _ConnectorCatalogScreenState extends State<ConnectorCatalogScreen> {
       });
     }),
   );
-  String _type(ConnectorCatalogEntry entry)=>entry.category.toLowerCase().contains('builtin')?'builtin':entry.id.endsWith('-search')?'api':'mcp';
+  String _type(ConnectorCatalogEntry entry)=>entry.type;
   Widget _error(String message)=>Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
     const Icon(Icons.cloud_off_outlined,size:40),const SizedBox(height:12),const Text('Unable to load connectors'),
     Text(message,textAlign:TextAlign.center),const SizedBox(height:16),FilledButton(onPressed:()=>setState(_reload),child:const Text('Retry'))])));

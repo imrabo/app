@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/sub_agents/domain/services/sub_agent_marketplace_service.dart';
 import 'sub_agent_marketplace_detail_screen.dart';
@@ -30,6 +31,7 @@ class _SubAgentMarketplaceScreenState extends State<SubAgentMarketplaceScreen> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Sub-Agent marketplace'),actions:[
+      const HelpAppBarAction(),
       IconButton(tooltip:'Refresh',onPressed:()=>setState(_reload),icon:const Icon(Icons.refresh))
     ]),
     body:FutureBuilder<List<SubAgentCatalogEntry>>(future:_catalog,builder:(context,snapshot){

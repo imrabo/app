@@ -12,11 +12,15 @@ class ConnectorCatalogEntry {
         name.trim().isEmpty || manifest is! String || manifest.trim().isEmpty) {
       throw const FormatException('Connector catalog entry is missing id, name, or manifest.');
     }
+    final type=json['type'] as String? ?? (id.endsWith('-search')?'api':'mcp');
+    if(!{'mcp','api','builtin'}.contains(type)) {
+      throw FormatException('Unsupported connector type in registry: $type');
+    }
     return ConnectorCatalogEntry(id:id,name:name,
       description:json['description'] as String? ?? '',
       category:json['category'] as String? ?? 'Other',
       version:json['version'] as String? ?? '1.0.0',manifestPath:manifest,
-      type:json['type'] as String? ?? (id.endsWith('-search')?'api':'mcp'));
+      type:type);
   }
 }
 

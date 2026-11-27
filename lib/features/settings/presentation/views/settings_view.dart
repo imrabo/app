@@ -239,7 +239,7 @@ class _SettingsViewState extends State<SettingsView> {
                 child: ListTile(
                   leading: const Icon(Icons.feedback_outlined),
                   title: const Text('Help & feedback'),
-                  subtitle: const Text('FAQs, bug reports, and feature requests.'),
+                  subtitle: const Text('Contact support by email.'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).pushNamed(AppRoutes.helpFeedback),
                 ),

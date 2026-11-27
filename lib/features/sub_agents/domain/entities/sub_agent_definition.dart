@@ -4,6 +4,8 @@ class SubAgentDefinition {
   static const int currentSchemaVersion = 1;
   final String id, name, description, instructions, llmMode, memoryMode, version;
   final List<String> requiredConnectorIds, optionalConnectorIds, builtinDependencies;
+  final bool marketplaceManaged;
+  final String? catalogId;
   final String? llmProfileId;
   final List<String> capabilities, mcpServerIds, allowedActions;
   final int maxIterations, timeoutSeconds, maxDelegationDepth, schemaVersion;
@@ -14,7 +16,7 @@ class SubAgentDefinition {
     required this.id, required this.name, required this.description,
     required this.instructions, this.llmMode = 'inherit', this.llmProfileId, this.version = '1.0.0',
     this.requiredConnectorIds = const [], this.optionalConnectorIds = const [],
-    this.builtinDependencies = const [],
+    this.builtinDependencies = const [], this.marketplaceManaged = false, this.catalogId,
     this.capabilities = const [], this.mcpServerIds = const [],
     this.memoryMode = 'hybrid', this.maxIterations = 5,
     this.timeoutSeconds = 120, this.maxDelegationDepth = 0,
@@ -41,7 +43,7 @@ class SubAgentDefinition {
       llmProfileId:llmProfileId,capabilities:capabilities??this.capabilities,
       mcpServerIds:mcpServerIds,memoryMode:memoryMode,version:version,
       requiredConnectorIds:requiredConnectorIds,optionalConnectorIds:optionalConnectorIds,
-      builtinDependencies:builtinDependencies,
+      builtinDependencies:builtinDependencies,marketplaceManaged:marketplaceManaged,catalogId:catalogId,
       maxIterations:maxIterations,timeoutSeconds:timeoutSeconds,
       maxDelegationDepth:maxDelegationDepth,allowedActions:allowedActions,
       enabled:enabled??this.enabled,schemaVersion:schemaVersion,
@@ -97,6 +99,8 @@ class SubAgentDefinition {
       maxIterations:iterations,timeoutSeconds:timeout,
       maxDelegationDepth:depth,allowedActions:strings(permissions['allowed_actions']),
       enabled:json['enabled'] as bool? ?? true,schemaVersion:version,
+      marketplaceManaged:json['marketplace_managed'] as bool? ?? false,
+      catalogId:json['catalog_id'] as String?,
       createdAt:DateTime.tryParse(json['created_at']?.toString()??'')?.toUtc()??DateTime.now().toUtc(),
       updatedAt:DateTime.tryParse(json['updated_at']?.toString()??'')?.toUtc()??DateTime.now().toUtc());
   }
@@ -112,7 +116,7 @@ class SubAgentDefinition {
       ...requiredConnectorIds.map((id)=>{'id':id,'required':true}),
       ...optionalConnectorIds.map((id)=>{'id':id,'required':false}),
     ],'builtin':builtinDependencies},
-    'enabled':enabled,
+    'enabled':enabled,'marketplace_managed':marketplaceManaged,'catalog_id':catalogId,
     'created_at':createdAt.toIso8601String(),'updated_at':updatedAt.toIso8601String(),
   };
 

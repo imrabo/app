@@ -425,6 +425,7 @@ class AgentRuntime {
         .where((tool) => tool.name != 'list_sub_agents' && tool.name != 'run_sub_agent')
         .where((tool) =>
             agent.capabilities.contains(tool.name) ||
+            agent.allowedActions.contains(tool.name) ||
             agent.builtinDependencies.contains(tool.name) ||
             connectorToolPrefixes.any((prefix) => tool.name.startsWith(prefix)) ||
             agent.mcpServerIds.any((serverId) =>

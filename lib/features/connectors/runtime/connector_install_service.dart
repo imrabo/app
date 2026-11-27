@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:imrabo/core/storage/database.dart';
 import 'package:imrabo/features/connectors/models/connector_definition.dart';
@@ -129,6 +128,7 @@ class ConnectorInstallService {
         runtime.register(definition);
       }
     } catch (_) {
+      runtime.unregister(manifest.id);
       if(createdMcpServerId!=null) {
         try { await mcp.deleteServer(createdMcpServerId); } catch (_) { /* best-effort rollback */ }
       }

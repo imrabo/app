@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/sub_agents/domain/services/sub_agent_marketplace_service.dart';
-import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_catalog_data_source.dart';
-import 'package:imrabo/features/sub_agents/domain/usecases/sub_agent_use_cases.dart';
-import 'package:dio/dio.dart';
 import 'sub_agent_marketplace_detail_screen.dart';
 
 class SubAgentMarketplaceScreen extends StatefulWidget {
@@ -22,7 +19,7 @@ class _SubAgentMarketplaceScreenState extends State<SubAgentMarketplaceScreen> {
   void _reload()=>_catalog=_service.getCatalog();
   Future<void> _open(SubAgentCatalogEntry entry) async {
     try{
-      final manifest=await SubAgentCatalogDataSource(dio:locator<Dio>()).getManifest(entry);
+      final manifest=await _service.getManifest(entry);
       if(!mounted)return;
       await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>SubAgentMarketplaceDetailScreen(
         manifest:manifest,service:_service)));

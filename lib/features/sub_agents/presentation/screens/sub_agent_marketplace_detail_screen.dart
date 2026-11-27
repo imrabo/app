@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_catalog_data_source.dart';
 import 'package:imrabo/features/sub_agents/domain/services/sub_agent_marketplace_service.dart';
 
@@ -33,6 +35,21 @@ class _SubAgentMarketplaceDetailScreenState extends State<SubAgentMarketplaceDet
         const SizedBox(height:8),Text(agent.description,style:Theme.of(context).textTheme.bodyLarge),
         const SizedBox(height:20),Text('What this agent does',style:Theme.of(context).textTheme.titleMedium),
         SelectableText(agent.instructions),
+        if(widget.manifest.documentationContent!=null&&widget.manifest.documentationContent!.trim().isNotEmpty)...[
+          const SizedBox(height:20),
+          Text('Documentation',style:Theme.of(context).textTheme.titleMedium),
+          Card(child:Padding(padding:const EdgeInsets.all(12),child:MarkdownBody(
+            data:widget.manifest.documentationContent!,
+            selectable:true,
+            onTapLink:(text,href,title){
+              final uri=href==null?null:Uri.tryParse(href);
+              if(uri!=null&&uri.scheme=='https'&&uri.host.isNotEmpty) {
+                // External documentation links are opened from an explicit tap.
+                importExternalLink(context,uri);
+              }
+            },
+          )))
+        ],
         const SizedBox(height:20),Text('Capabilities',style:Theme.of(context).textTheme.titleMedium),
         Wrap(spacing:8,children:agent.capabilities.map((e)=>Chip(label:Text(e))).toList()),
         const SizedBox(height:20),Text('Requested actions and permissions',style:Theme.of(context).textTheme.titleMedium),
@@ -97,6 +114,11 @@ class _SubAgentMarketplaceDetailScreenState extends State<SubAgentMarketplaceDet
     finally{if(mounted)setState(()=>_working=false);}
   }
 }
+Future<bool> importUrlLauncher(Uri uri) async {
+  // url_launcher is already used by the app's Help and update flows.
+  return await launchUrl(uri,mode:LaunchMode.externalApplication);
+}
+
 class _State {
   final dynamic installed;
   final SubAgentDependencyReport dependencies;

@@ -147,10 +147,28 @@ class ApiConnectorTool implements Tool {
       throw FormatException('Invalid API URL: $value');
     }
     final host = uri.host.toLowerCase();
-    if (host == 'localhost' || host == '127.0.0.1' || host == '::1' ||
-        host.startsWith('10.') || host.startsWith('192.168.') ||
-        RegExp(r'^172\.(1[6-9]|2[0-9]|3[01])\.').hasMatch(host)) {
+    if (host == 'localhost' || host.endsWith('.localhost') ||
+        host.endsWith('.local') || host.endsWith('.internal')) {
       throw const FormatException('Local and private network API endpoints are blocked.');
+    }
+    final address = InternetAddress.tryParse(host);
+    if (address != null) {
+      final bytes = address.rawAddress;
+      final isPrivateV4 = address.type == InternetAddressType.IPv4 &&
+          (bytes[0] == 10 ||
+           (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+           (bytes[0] == 192 && bytes[1] == 168) ||
+           bytes[0] == 127 || bytes[0] == 0 ||
+           (bytes[0] == 169 && bytes[1] == 254) ||
+           bytes[0] >= 224);
+      final isPrivateV6 = address.type == InternetAddressType.IPv6 &&
+          ((bytes.every((b) => b == 0)) ||
+           (bytes.take(15).every((b) => b == 0) && bytes[15] == 1) ||
+           (bytes[0] & 0xfe) == 0xfc ||
+           (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0x80));
+      if (isPrivateV4 || isPrivateV6) {
+        throw const FormatException('Local and private network API endpoints are blocked.');
+      }
     }
   }
 }

@@ -1,4 +1,3 @@
-import 'package:imrabo/core/storage/database.dart';
 import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
 import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_catalog_data_source.dart';
 import 'package:imrabo/features/sub_agents/domain/entities/sub_agent_definition.dart';
@@ -16,9 +15,8 @@ class SubAgentMarketplaceService {
   final SubAgentUseCases useCases;
   final ConnectorInstallService connectors;
   final ToolRegistry tools;
-  final AppDatabase database;
   const SubAgentMarketplaceService({required this.catalog,required this.useCases,
-    required this.connectors,required this.tools,required this.database});
+    required this.connectors,required this.tools});
   Future<List<SubAgentCatalogEntry>> getCatalog()=>catalog.getAgents();
   Future<SubAgentCatalogManifest> getManifest(SubAgentCatalogEntry entry)=>catalog.getManifest(entry);
   Future<SubAgentCatalogManifest> getManifest(SubAgentCatalogEntry entry)=>catalog.getManifest(entry);

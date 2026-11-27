@@ -1,5 +1,6 @@
 import 'package:imrabo/core/agent/sub_agent_registry.dart';
 import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
+import 'package:imrabo/core/services/updates/app_update_service.dart';
 import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_catalog_data_source.dart';
 import 'package:imrabo/features/sub_agents/domain/services/sub_agent_marketplace_service.dart';
 import 'package:imrabo/features/mcp/data/datasources/connector_catalog_data_source.dart';
@@ -157,6 +158,9 @@ Future<void> setupLocator() async {
   // ===========================================================================
 
   locator.registerLazySingleton<Dio>(Dio.new);
+  locator.registerLazySingleton<AppUpdateService>(
+    () => AppUpdateService(dio: locator<Dio>()),
+  );
 
   locator.registerLazySingleton<ApiService>(
     () => ApiService(dio: locator<Dio>()),

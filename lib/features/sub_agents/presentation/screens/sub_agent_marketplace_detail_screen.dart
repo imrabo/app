@@ -45,7 +45,7 @@ class _SubAgentMarketplaceDetailScreenState extends State<SubAgentMarketplaceDet
               final uri=href==null?null:Uri.tryParse(href);
               if(uri!=null&&uri.scheme=='https'&&uri.host.isNotEmpty) {
                 // External documentation links are opened from an explicit tap.
-                importExternalLink(context,uri);
+                importUrlLauncher(uri);
               }
             },
           )))

@@ -55,7 +55,11 @@ class ConnectorRuntime {
   }
 
   void unregister(String connectorId) {
-    for (final name in _registeredByConnector.remove(connectorId) ?? const <String>[]) {
+    final names = <String>{
+      ...?_registeredByConnector.remove(connectorId),
+      ...registry.all.where((tool) => tool.name.startsWith('${connectorId}__')).map((tool) => tool.name),
+    };
+    for (final name in names) {
       // Builtin tools belong to the app registry and must never be removed
       // when a connector manifest is uninstalled.
       if (name.startsWith('${connectorId}__')) registry.unregister(name);

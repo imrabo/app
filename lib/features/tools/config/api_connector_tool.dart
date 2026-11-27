@@ -62,6 +62,9 @@ class ApiConnectorTool implements Tool {
           headers:requestHeaders,
           followRedirects:false,
           maxRedirects:0,
+          connectTimeout:const Duration(seconds:15),
+          sendTimeout:const Duration(seconds:15),
+          receiveTimeout:const Duration(seconds:30),
           receiveDataWhenStatusError:false,
           validateStatus:(status) => status != null && status >= 200 && status < 300));
       return ToolResult.success(_decode(response.data));

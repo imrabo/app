@@ -32,11 +32,13 @@ class ConnectorManifest {
   final Map<String,dynamic> connection;
   final Map<String,dynamic> configuration;
   final List<Map<String,dynamic>> tools;
+  final String? documentation;
+  final List<Map<String,dynamic>> permissions;
 
   const ConnectorManifest({required this.id, required this.name,
     required this.description, required this.version, required this.endpoint,
     required this.transport, required this.authType, this.connectorType='mcp',
-    this.auth=const {'type':'none'}, this.connection=const {}, this.configuration=const {}, this.tools=const []});
+    this.auth=const {'type':'none'}, this.connection=const {}, this.configuration=const {}, this.tools=const [], this.documentation, this.permissions=const []});
 
   factory ConnectorManifest.fromJson(Map<String,dynamic> json) {
     final definition=ConnectorDefinition.fromJson(json);
@@ -48,6 +50,6 @@ class ConnectorManifest {
       authType:definition.auth['type'] as String? ?? 'none',
       connectorType:definition.type.name,auth:definition.auth,
       connection:definition.connection,configuration:definition.configuration,
-      tools:definition.tools);
+      tools:definition.tools,documentation:definition.documentation,permissions:definition.permissions);
   }
 }

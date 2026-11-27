@@ -35,6 +35,23 @@ class ConnectorInstallService {
   }
 
   Future<List<ConnectorCatalogEntry>> getCatalog()=>catalog.getConnectors();
+
+  /// Re-register declarative API tools after process restart.
+  Future<void> restoreInstalled() async {
+    final db=await database.database;
+    final rows=await db.query('connections',where:'type = ? AND status = ?',whereArgs:['connector','active']);
+    for(final row in rows) {
+      try {
+        final config=jsonDecode(row['config'] as String) as Map<String,dynamic>;
+        final manifest=Map<String,dynamic>.from(config['manifest'] as Map);
+        final definition=ConnectorDefinition.fromJson(manifest);
+        if(definition.type.name!='mcp') runtime.register(definition);
+      } catch (_) {
+        // An invalid old or tampered manifest remains visible in local storage
+        // but must not prevent app startup or other connectors from restoring.
+      }
+    }
+  }
   Future<ConnectorManifest> getManifest(ConnectorCatalogEntry entry)=>catalog.getManifest(entry);
 
   Future<List<InstalledConnector>> installed() async {
@@ -110,6 +127,10 @@ class ConnectorInstallService {
         runtime.register(definition);
       }
     } catch (_) {
+      if(manifest.connectorType!='mcp') {
+        final db=await database.database;
+        await db.delete('connections',where:'id = ? AND type = ?',whereArgs:[manifest.id,'connector']);
+      }
       for(final key in savedKeys) { await secureStorage.delete(key:'connector_secret_$key'); }
       rethrow;
     }

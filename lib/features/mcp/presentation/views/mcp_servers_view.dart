@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:imrabo/core/widgets/app_toaster.dart';
@@ -34,6 +35,7 @@ class McpServersViewState extends State<McpServersView> {
       appBar: AppBar(
         title: const Text('MCP Connections'),
         actions: [
+          const HelpAppBarAction(),
           IconButton(
             tooltip: 'Connector marketplace',
             onPressed: () => Navigator.of(context).pushNamed(AppRoutes.connectorCatalog),

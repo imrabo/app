@@ -9,6 +9,7 @@ import 'package:imrabo/features/mcp/presentation/bloc/mcp_event.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_state.dart';
 import 'package:imrabo/features/mcp/presentation/widgets/mcp_server_card_widget.dart';
 import 'package:imrabo/routes.dart';
+import 'package:imrabo/features/mcp/presentation/screens/mcp_server_form_screen.dart';
 
 class McpServersView extends StatefulWidget {
   const McpServersView({super.key});
@@ -156,172 +157,15 @@ class McpServersViewState extends State<McpServersView> {
   // ---------------------------------------------------------------------------
 
   Future<void> _addServer() async {
-    final nameController = TextEditingController();
-    final urlController = TextEditingController();
-    final tokenController = TextEditingController();
-
-    final formKey = GlobalKey<FormState>();
-
-    bool obscureToken = true;
-
-    try {
-      final result = await showModalBottomSheet<bool>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (sheetContext) {
-          return StatefulBuilder(
-            builder: (context, setSheetState) {
-              return Padding(
-                padding: EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  top: 8,
-                  bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                ),
-                child: Form(
-                  key: formKey,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Add MCP connection',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          'Connect to a remote Streamable HTTP MCP server.',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        TextFormField(
-                          controller: nameController,
-                          decoration: const InputDecoration(
-                            labelText: 'Connection name',
-                            hintText: 'e.g. GitHub',
-                            prefixIcon: Icon(Icons.hub_outlined),
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Enter a connection name.';
-                            }
-
-                            return null;
-                          },
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextFormField(
-                          controller: urlController,
-                          keyboardType: TextInputType.url,
-                          decoration: const InputDecoration(
-                            labelText: 'Server endpoint',
-                            hintText: 'https://example.com/mcp',
-                            prefixIcon: Icon(Icons.link),
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            final endpoint = Uri.tryParse(value?.trim() ?? '');
-
-                            if (endpoint == null ||
-                                !endpoint.hasAuthority ||
-                                endpoint.host.isEmpty ||
-                                !{'http', 'https'}.contains(endpoint.scheme) ||
-                                endpoint.userInfo.isNotEmpty ||
-                                endpoint.hasQuery ||
-                                endpoint.hasFragment) {
-                              return 'Enter a valid HTTP(S) endpoint.';
-                            }
-
-                            return null;
-                          },
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextFormField(
-                          controller: tokenController,
-                          obscureText: obscureToken,
-                          decoration: InputDecoration(
-                            labelText: 'Authentication token',
-                            hintText: 'Optional',
-                            prefixIcon: const Icon(Icons.key_outlined),
-                            border: const OutlineInputBorder(),
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                setSheetState(() {
-                                  obscureToken = !obscureToken;
-                                });
-                              },
-                              icon: Icon(
-                                obscureToken
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () {
-                                  Navigator.pop(sheetContext, false);
-                                },
-                                child: const Text('Cancel'),
-                              ),
-                            ),
-
-                            const SizedBox(width: 12),
-
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: () {
-                                  if (!formKey.currentState!.validate()) {
-                                    return;
-                                  }
-
-                                  Navigator.pop(sheetContext, true);
-                                },
-                                child: const Text('Add connection'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      );
-
-      if (!mounted || result != true) return;
-
-      await _createServer(
-        name: nameController.text.trim(),
-        url: urlController.text.trim(),
-        token: tokenController.text.trim(),
-      );
-    } finally {
-      nameController.dispose();
-      urlController.dispose();
-      tokenController.dispose();
-    }
+    final result = await Navigator.of(context).push<Map<String, String>>(
+      MaterialPageRoute(builder: (_) => const McpServerFormScreen()),
+    );
+    if (!mounted || result == null) return;
+    await _createServer(
+      name: result['name'] ?? '',
+      url: result['url'] ?? '',
+      token: result['token'] ?? '',
+    );
   }
 
   // ---------------------------------------------------------------------------

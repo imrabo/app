@@ -1,4 +1,9 @@
 import 'package:imrabo/core/agent/sub_agent_registry.dart';
+import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
+import 'package:imrabo/core/services/updates/app_update_service.dart';
+import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_catalog_data_source.dart';
+import 'package:imrabo/features/sub_agents/domain/services/sub_agent_marketplace_service.dart';
+import 'package:imrabo/features/mcp/data/datasources/connector_catalog_data_source.dart';
 import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_local_data_source.dart';
 import 'package:imrabo/features/sub_agents/data/repositories/sub_agent_repository_impl.dart';
 import 'package:imrabo/features/sub_agents/domain/repositories/sub_agent_repository.dart';
@@ -153,6 +158,9 @@ Future<void> setupLocator() async {
   // ===========================================================================
 
   locator.registerLazySingleton<Dio>(Dio.new);
+  locator.registerLazySingleton<AppUpdateService>(
+    () => AppUpdateService(dio: locator<Dio>()),
+  );
 
   locator.registerLazySingleton<ApiService>(
     () => ApiService(dio: locator<Dio>()),
@@ -200,6 +208,7 @@ Future<void> setupLocator() async {
       toolRegistry: locator<ToolRegistry>(),
       toolExecutor: locator<ToolExecutor>(),
       subAgentRegistry: locator<SubAgentRegistry>(),
+      connectorInstallService: locator<ConnectorInstallService>(),
     ),
   );
 
@@ -311,6 +320,24 @@ Future<void> setupLocator() async {
     () => ToolsBloc(
       toolRegistry: locator<ToolRegistry>(),
       mcpLocalDataSource: locator<McpLocalDataSource>(),
+    ),
+  );
+
+  locator.registerLazySingleton<ConnectorInstallService>(
+    () => ConnectorInstallService(
+      catalog: ConnectorCatalogDataSource(dio: locator<Dio>()),
+      database: locator<AppDatabase>(),
+      secureStorage: locator<SecureStorageService>(),
+      mcp: locator<McpUseCases>(),
+      toolRegistry: locator<ToolRegistry>(),
+    ),
+  );
+  locator.registerLazySingleton<SubAgentMarketplaceService>(
+    () => SubAgentMarketplaceService(
+      catalog: SubAgentCatalogDataSource(dio: locator<Dio>()),
+      useCases: locator<SubAgentUseCases>(),
+      connectors: locator<ConnectorInstallService>(),
+      tools: locator<ToolRegistry>(),
     ),
   );
 }

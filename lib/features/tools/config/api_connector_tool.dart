@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:imrabo/features/tools/config/tool.dart';
@@ -34,13 +36,25 @@ class ApiConnectorTool implements Tool {
   @override
   Future<ToolResult> execute(Map<String,dynamic> arguments) async {
     try {
+      _validateArguments(arguments);
       final requestHeaders = <String,dynamic>{};
       for (final e in headers.entries) {
         requestHeaders[e.key] = _resolve(e.value, arguments);
       }
       await _applyAuth(requestHeaders);
-      final uri = Uri.parse(baseUrl).resolve(path);
+      final base = Uri.parse(baseUrl);
+      if (!path.startsWith('/') || path.startsWith('//') || path.contains(String.fromCharCode(92)) ||
+          path.contains('?') || path.contains('#') ||
+          path.split('/').any((segment) => segment == '..' || segment == '.')) {
+        throw const FormatException('API tool path must be a safe path on the declared host.');
+      }
+      final uri = base.resolve(path);
       _validateUrl(uri.toString());
+      if (uri.scheme != base.scheme || uri.host != base.host || uri.port != base.port ||
+          uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
+        throw const FormatException('API tool path cannot change the declared API origin.');
+      }
+      await _validateResolvedHost(uri.host);
       final query = <String,dynamic>{};
       for (final e in queryParams.entries) {
         query[e.key] = _resolve(e.value, arguments);
@@ -49,6 +63,12 @@ class ApiConnectorTool implements Tool {
       final response = await dio.request<dynamic>(uri.toString(), data:body,
         queryParameters:query, options:Options(method:method.toUpperCase(),
           headers:requestHeaders,
+          followRedirects:false,
+          maxRedirects:0,
+          connectTimeout:const Duration(seconds:15),
+          sendTimeout:const Duration(seconds:15),
+          receiveTimeout:const Duration(seconds:30),
+          receiveDataWhenStatusError:false,
           validateStatus:(status) => status != null && status >= 200 && status < 300));
       return ToolResult.success(_decode(response.data));
     } on DioException catch (e) {
@@ -58,6 +78,52 @@ class ApiConnectorTool implements Tool {
         : 'API request failed with HTTP $status.');
     } catch (e) {
       return ToolResult.failure('API tool failed: $e');
+    }
+  }
+
+  void _validateArguments(Map<String,dynamic> arguments) {
+    final required = schema['required'];
+    if (required is List) {
+      for (final key in required) {
+        if (key is String && (!arguments.containsKey(key) || arguments[key] == null)) {
+          throw FormatException('Missing required tool argument: $key');
+        }
+      }
+    }
+    final properties = schema['properties'];
+    if (properties is! Map) return;
+    if (schema['additionalProperties'] == false) {
+      final unknown = arguments.keys.where((key) => !properties.containsKey(key)).toList();
+      if (unknown.isNotEmpty) {
+        throw FormatException('Unexpected tool argument(s): ${unknown.join(', ')}');
+      }
+    }
+    for (final entry in arguments.entries) {
+      final definition = properties[entry.key];
+      if (definition is! Map || entry.value == null) continue;
+      final type = definition['type']?.toString();
+      final value = entry.value;
+      final valid = switch (type) {
+        'string' => value is String,
+        'integer' => value is int,
+        'number' => value is num,
+        'boolean' => value is bool,
+        'object' => value is Map,
+        'array' => value is List,
+        null => true,
+        _ => false,
+      };
+      if (!valid) throw FormatException('Argument "${entry.key}" must be $type.');
+      if (value is String) {
+        final min = definition['minLength'];
+        final max = definition['maxLength'];
+        if (min is int && value.length < min) throw FormatException('Argument "${entry.key}" is too short.');
+        if (max is int && value.length > max) throw FormatException('Argument "${entry.key}" is too long.');
+      }
+      final allowed = definition['enum'];
+      if (allowed is List && !allowed.contains(value)) {
+        throw FormatException('Argument "${entry.key}" has an unsupported value.');
+      }
     }
   }
 
@@ -126,6 +192,39 @@ class ApiConnectorTool implements Tool {
     return value;
   }
 
+  Future<void> _validateResolvedHost(String host) async {
+    final literal = InternetAddress.tryParse(host);
+    final addresses = literal == null ? await InternetAddress.lookup(host) : [literal];
+    if (addresses.isEmpty || addresses.any(_isPrivateAddress)) {
+      throw const FormatException('API hostname resolves to a local or private network address.');
+    }
+  }
+
+  bool _isPrivateAddress(InternetAddress address) {
+    final bytes = address.rawAddress;
+    if (address.type == InternetAddressType.IPv4) {
+      return bytes[0] == 10 ||
+          (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+          (bytes[0] == 192 && bytes[1] == 168) ||
+          bytes[0] == 127 || bytes[0] == 0 ||
+          (bytes[0] == 169 && bytes[1] == 254) ||
+          (bytes[0] == 100 && bytes[1] >= 64 && bytes[1] <= 127) ||
+          (bytes[0] == 198 && (bytes[1] == 18 || bytes[1] == 19)) ||
+          bytes[0] >= 224;
+    }
+    final mappedV4 = bytes.take(10).every((b) => b == 0) &&
+        bytes[10] == 0xff && bytes[11] == 0xff;
+    if (mappedV4) {
+      final v4 = InternetAddress.fromRawAddress(Uint8List.fromList(bytes.skip(12).toList()));
+      return _isPrivateAddress(v4);
+    }
+    return bytes.every((b) => b == 0) ||
+        (bytes.take(15).every((b) => b == 0) && bytes[15] == 1) ||
+        (bytes[0] & 0xfe) == 0xfc ||
+        (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0x80) ||
+        bytes[0] == 0xff;
+  }
+
   void _validateUrl(String value) {
     final uri = Uri.tryParse(value);
     if (uri == null || !uri.hasAuthority || uri.host.isEmpty ||
@@ -133,9 +232,12 @@ class ApiConnectorTool implements Tool {
       throw FormatException('Invalid API URL: $value');
     }
     final host = uri.host.toLowerCase();
-    if (host == 'localhost' || host == '127.0.0.1' || host == '::1' ||
-        host.startsWith('10.') || host.startsWith('192.168.') ||
-        RegExp(r'^172\.(1[6-9]|2[0-9]|3[01])\.').hasMatch(host)) {
+    if (host == 'localhost' || host.endsWith('.localhost') ||
+        host.endsWith('.local') || host.endsWith('.internal')) {
+      throw const FormatException('Local and private network API endpoints are blocked.');
+    }
+    final address = InternetAddress.tryParse(host);
+    if (address != null && _isPrivateAddress(address)) {
       throw const FormatException('Local and private network API endpoints are blocked.');
     }
   }

@@ -46,7 +46,10 @@ class _SubAgentEditorSheetState extends State<SubAgentEditorSheet> {
   void _save(){
     if(name.text.trim().isEmpty||description.text.trim().isEmpty||instructions.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Complete all required fields.')));return;}
     final old=widget.existing;final now=DateTime.now().toUtc();
-    final agent=SubAgentDefinition(id:old?.id??const Uuid().v4(),name:name.text.trim(),description:description.text.trim(),instructions:instructions.text.trim(),llmMode:llmMode,llmProfileId:old?.llmProfileId,capabilities:capabilities.toList(),mcpServerIds:mcpServerIds.toList(),memoryMode:memoryMode,maxIterations:maxIterations,timeoutSeconds:timeout,allowedActions:old?.allowedActions??const [],enabled:old?.enabled??true,createdAt:old?.createdAt??now,updatedAt:now);
+    final agent=SubAgentDefinition(id:old?.id??const Uuid().v4(),name:name.text.trim(),description:description.text.trim(),instructions:instructions.text.trim(),llmMode:llmMode,llmProfileId:old?.llmProfileId,version:old?.version??'1.0.0',
+      requiredConnectorIds:old?.requiredConnectorIds??const [],optionalConnectorIds:old?.optionalConnectorIds??const [],
+      builtinDependencies:old?.builtinDependencies??const [],marketplaceManaged:old?.marketplaceManaged??false,catalogId:old?.catalogId,
+      capabilities:capabilities.toList(),mcpServerIds:mcpServerIds.toList(),memoryMode:memoryMode,maxIterations:maxIterations,timeoutSeconds:timeout,allowedActions:old?.allowedActions??const [],enabled:old?.enabled??true,createdAt:old?.createdAt??now,updatedAt:now);
     context.read<SubAgentsBloc>().add(SaveSubAgent(agent));Navigator.pop(context);
   }
 }

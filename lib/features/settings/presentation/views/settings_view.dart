@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
 import 'package:imrabo/features/settings/data/enums/theme_mode_enum.dart';
 import 'package:imrabo/routes.dart';
+import 'package:imrabo/features/settings/presentation/widgets/app_update_card.dart';
+import 'package:imrabo/features/settings/presentation/widgets/floating_assistant_card.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
 import '../bloc/settings_state.dart';
@@ -25,7 +28,7 @@ class _SettingsViewState extends State<SettingsView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('Settings'), actions: const [HelpAppBarAction()]),
       body: BlocBuilder<SettingsBloc, SettingsState>(
         builder: (context, state) {
           if (state.status == SettingsStatus.loading ||
@@ -147,6 +150,9 @@ class _SettingsViewState extends State<SettingsView> {
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              const _SectionTitle(title: 'Assistant'),
+              const FloatingAssistantCard(),
               const SizedBox(height: 24),
 
               const _SectionTitle(title: 'AI'),
@@ -176,6 +182,18 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
               ),
               const SizedBox(height: 16),
+              const _SectionTitle(title: 'App updates'),
+              const AppUpdateCard(),
+              const SizedBox(height: 16),
+              const _SectionTitle(title: 'Marketplace'),
+              Card(child: ListTile(
+                leading: const Icon(Icons.storefront_outlined),
+                title: const Text('Browse marketplace'),
+                subtitle: const Text('Discover connectors and specialist sub-agents.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).pushNamed(AppRoutes.marketplace),
+              )),
+              const SizedBox(height: 16),
               const _SectionTitle(title: 'Tools & integrations'),
               Card(
                 child: Column(
@@ -194,9 +212,9 @@ class _SettingsViewState extends State<SettingsView> {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.hub_outlined),
-                      title: const Text('MCP servers'),
+                      title: const Text('MCP connections'),
                       subtitle: const Text(
-                        'Configure remote Streamable HTTP servers.',
+                        'Manage remote Streamable HTTP servers.',
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () {
@@ -221,7 +239,7 @@ class _SettingsViewState extends State<SettingsView> {
                 child: ListTile(
                   leading: const Icon(Icons.feedback_outlined),
                   title: const Text('Help & feedback'),
-                  subtitle: const Text('FAQs, bug reports, and feature requests.'),
+                  subtitle: const Text('Contact support by email.'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).pushNamed(AppRoutes.helpFeedback),
                 ),

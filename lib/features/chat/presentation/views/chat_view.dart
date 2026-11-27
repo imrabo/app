@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
@@ -339,6 +340,7 @@ class _ChatViewState extends State<ChatView> {
             },
           ),
           actions: [
+            const HelpAppBarAction(),
             IconButton(
               tooltip: 'Refresh conversation',
               onPressed: () {

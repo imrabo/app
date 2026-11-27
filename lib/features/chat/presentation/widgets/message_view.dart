@@ -817,12 +817,13 @@ class _AssistantMessageState extends State<_AssistantMessage> {
 
   @override
   Widget build(BuildContext context) {
+    final content = widget.content;
     final mapPattern = RegExp(r'```osm_map\s*([\s\S]*?)```');
     final cardPattern = RegExp(r'```imrabo_card\s*([\s\S]*?)```');
     final maps = _extractBlocks(mapPattern, content);
     final cards = _extractBlocks(cardPattern, content);
     final markdown = content.replaceAll(mapPattern, '').replaceAll(cardPattern, '').trim();
-    final speechText = markdown.replaceAll(RegExp(r'[*#>`_~]'), ' ').replaceAll(RegExp(r'\\s+'), ' ').trim();
+    final speechText = markdown.replaceAll(RegExp(r'[*#>`_~]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 
     return Align(
       alignment: Alignment.centerLeft,

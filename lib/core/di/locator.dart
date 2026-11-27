@@ -1,4 +1,6 @@
 import 'package:imrabo/core/agent/sub_agent_registry.dart';
+import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
+import 'package:imrabo/features/mcp/data/datasources/connector_catalog_data_source.dart';
 import 'package:imrabo/features/sub_agents/data/datasources/sub_agent_local_data_source.dart';
 import 'package:imrabo/features/sub_agents/data/repositories/sub_agent_repository_impl.dart';
 import 'package:imrabo/features/sub_agents/domain/repositories/sub_agent_repository.dart';
@@ -311,6 +313,16 @@ Future<void> setupLocator() async {
     () => ToolsBloc(
       toolRegistry: locator<ToolRegistry>(),
       mcpLocalDataSource: locator<McpLocalDataSource>(),
+    ),
+  );
+
+  locator.registerLazySingleton<ConnectorInstallService>(
+    () => ConnectorInstallService(
+      catalog: ConnectorCatalogDataSource(dio: locator<Dio>()),
+      database: locator<AppDatabase>(),
+      secureStorage: locator<SecureStorageService>(),
+      mcp: locator<McpUseCases>(),
+      toolRegistry: locator<ToolRegistry>(),
     ),
   );
 }

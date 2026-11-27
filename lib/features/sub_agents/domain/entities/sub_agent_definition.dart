@@ -2,7 +2,8 @@ import 'dart:convert';
 
 class SubAgentDefinition {
   static const int currentSchemaVersion = 1;
-  final String id, name, description, instructions, llmMode, memoryMode;
+  final String id, name, description, instructions, llmMode, memoryMode, version;
+  final List<String> requiredConnectorIds, optionalConnectorIds, builtinDependencies;
   final String? llmProfileId;
   final List<String> capabilities, mcpServerIds, allowedActions;
   final int maxIterations, timeoutSeconds, maxDelegationDepth, schemaVersion;
@@ -11,7 +12,9 @@ class SubAgentDefinition {
 
   const SubAgentDefinition({
     required this.id, required this.name, required this.description,
-    required this.instructions, this.llmMode = 'inherit', this.llmProfileId,
+    required this.instructions, this.llmMode = 'inherit', this.llmProfileId, this.version = '1.0.0',
+    this.requiredConnectorIds = const [], this.optionalConnectorIds = const [],
+    this.builtinDependencies = const [],
     this.capabilities = const [], this.mcpServerIds = const [],
     this.memoryMode = 'hybrid', this.maxIterations = 5,
     this.timeoutSeconds = 120, this.maxDelegationDepth = 0,
@@ -36,7 +39,9 @@ class SubAgentDefinition {
       description:description??this.description,
       instructions:instructions??this.instructions,llmMode:llmMode,
       llmProfileId:llmProfileId,capabilities:capabilities??this.capabilities,
-      mcpServerIds:mcpServerIds,memoryMode:memoryMode,
+      mcpServerIds:mcpServerIds,memoryMode:memoryMode,version:version,
+      requiredConnectorIds:requiredConnectorIds,optionalConnectorIds:optionalConnectorIds,
+      builtinDependencies:builtinDependencies,
       maxIterations:maxIterations,timeoutSeconds:timeoutSeconds,
       maxDelegationDepth:maxDelegationDepth,allowedActions:allowedActions,
       enabled:enabled??this.enabled,schemaVersion:schemaVersion,
@@ -59,6 +64,18 @@ class SubAgentDefinition {
     final memory=Map<String,dynamic>.from(json['memory'] as Map? ?? const {});
     final execution=Map<String,dynamic>.from(json['execution'] as Map? ?? const {});
     final permissions=Map<String,dynamic>.from(json['permissions'] as Map? ?? const {});
+    final dependencies=Map<String,dynamic>.from(json['dependencies'] as Map? ?? const {});
+    final connectorDependencies=dependencies['connectors'] as List? ?? const [];
+    final requiredConnectors=<String>[];
+    final optionalConnectors=<String>[];
+    for(final raw in connectorDependencies) {
+      if(raw is! Map || raw['id'] is! String || (raw['id'] as String).trim().isEmpty) {
+        throw const FormatException('dependencies.connectors entries require an id.');
+      }
+      final id=(raw['id'] as String).trim();
+      if(raw['required']==true) { requiredConnectors.add(id); } else { optionalConnectors.add(id); }
+    }
+    final builtinDependencies=strings(dependencies['builtin']);
     final iterations=execution['max_iterations'] as int? ?? 5;
     final timeout=execution['timeout_seconds'] as int? ?? 120;
     final depth=execution['max_delegation_depth'] as int? ?? 0;
@@ -73,7 +90,11 @@ class SubAgentDefinition {
       description:requiredString('description'),instructions:requiredString('instructions'),
       llmMode:llmMode,llmProfileId:llm['profile_id'] as String?,
       capabilities:strings(json['capabilities']),mcpServerIds:strings(json['mcp_servers']),
-      memoryMode:memoryMode,maxIterations:iterations,timeoutSeconds:timeout,
+      memoryMode:memoryMode,version:json['version'] as String? ?? '1.0.0',
+      requiredConnectorIds:requiredConnectors.toSet().toList(),
+      optionalConnectorIds:optionalConnectors.toSet().toList(),
+      builtinDependencies:builtinDependencies,
+      maxIterations:iterations,timeoutSeconds:timeout,
       maxDelegationDepth:depth,allowedActions:strings(permissions['allowed_actions']),
       enabled:json['enabled'] as bool? ?? true,schemaVersion:version,
       createdAt:DateTime.tryParse(json['created_at']?.toString()??'')?.toUtc()??DateTime.now().toUtc(),
@@ -81,12 +102,17 @@ class SubAgentDefinition {
   }
 
   Map<String,dynamic> toJson()=>{
-    'schema_version':schemaVersion,'id':id,'name':name,'description':description,
+    'schema_version':schemaVersion,'id':id,'name':name,'description':description,'version':version,
     'instructions':instructions,'llm':{'mode':llmMode,'profile_id':llmProfileId},
     'capabilities':capabilities,'mcp_servers':mcpServerIds,
     'memory':{'mode':memoryMode},
     'execution':{'max_iterations':maxIterations,'timeout_seconds':timeoutSeconds,'max_delegation_depth':maxDelegationDepth},
-    'permissions':{'allowed_actions':allowedActions},'enabled':enabled,
+    'permissions':{'allowed_actions':allowedActions},
+    'dependencies':{'connectors':[
+      ...requiredConnectorIds.map((id)=>{'id':id,'required':true}),
+      ...optionalConnectorIds.map((id)=>{'id':id,'required':false}),
+    ],'builtin':builtinDependencies},
+    'enabled':enabled,
     'created_at':createdAt.toIso8601String(),'updated_at':updatedAt.toIso8601String(),
   };
 

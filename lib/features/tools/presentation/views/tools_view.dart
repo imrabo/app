@@ -35,8 +35,9 @@ class _ToolsViewState extends State<ToolsView> {
       final showMcp=_filter=='All'||_filter=='MCP';
       final showTools=_filter!='MCP';
       return RefreshIndicator(onRefresh:()async{
+        final completion=context.read<ToolsBloc>().stream.firstWhere((s)=>s.status==ToolsStatus.loaded||s.status==ToolsStatus.failure);
         context.read<ToolsBloc>().add(const ToolsRefreshed());
-        await context.read<ToolsBloc>().stream.firstWhere((s)=>s.status==ToolsStatus.loaded||s.status==ToolsStatus.failure);
+        await completion;
       },child:CustomScrollView(slivers:[
         SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,16,16,8),child:Row(children:[
           Expanded(child:Text('$allCount registered tools',style:Theme.of(context).textTheme.bodyMedium)),

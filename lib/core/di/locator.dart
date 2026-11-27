@@ -338,7 +338,6 @@ Future<void> setupLocator() async {
       useCases: locator<SubAgentUseCases>(),
       connectors: locator<ConnectorInstallService>(),
       tools: locator<ToolRegistry>(),
-      database: locator<AppDatabase>(),
     ),
   );
 }

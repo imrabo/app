@@ -31,7 +31,6 @@ class _ToolsViewState extends State<ToolsView> {
       final builtins=state.builtinTools.where((tool)=>tool is! ApiConnectorTool).toList();
       final mcp=state.mcpServers;
       final allCount=api.length+builtins.length+mcp.fold<int>(0,(n,s)=>n+s.tools.length);
-      final filteredTools=switch(_filter){'API'=>api,'Builtin'=>builtins,_=>[...builtins,...api]};
       final showMcp=_filter=='All'||_filter=='MCP';
       final showTools=_filter!='MCP';
       return RefreshIndicator(onRefresh:()async{

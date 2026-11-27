@@ -21,6 +21,7 @@ class SubAgentMarketplaceService {
     required this.connectors,required this.tools,required this.database});
   Future<List<SubAgentCatalogEntry>> getCatalog()=>catalog.getAgents();
   Future<SubAgentCatalogManifest> getManifest(SubAgentCatalogEntry entry)=>catalog.getManifest(entry);
+  Future<SubAgentCatalogManifest> getManifest(SubAgentCatalogEntry entry)=>catalog.getManifest(entry);
   Future<SubAgentDefinition?> getInstalled(String id)=>useCases.getById(id);
 
   Future<SubAgentDependencyReport> checkDependencies(SubAgentDefinition agent) async {

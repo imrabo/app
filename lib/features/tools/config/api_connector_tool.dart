@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:imrabo/features/tools/config/tool.dart';
@@ -167,7 +168,7 @@ class ApiConnectorTool implements Tool {
     final mappedV4 = bytes.take(10).every((b) => b == 0) &&
         bytes[10] == 0xff && bytes[11] == 0xff;
     if (mappedV4) {
-      final v4 = InternetAddress.fromRawAddress(bytes.skip(12).toList());
+      final v4 = InternetAddress.fromRawAddress(Uint8List.fromList(bytes.skip(12).toList()));
       return _isPrivateAddress(v4);
     }
     return bytes.every((b) => b == 0) ||

@@ -234,6 +234,15 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
               ),
               const SizedBox(height: 16),
+              const _SectionTitle(title: 'Configuration'),
+              Card(child: ListTile(
+                leading: const Icon(Icons.tune_rounded),
+                title: const Text('Configuration center'),
+                subtitle: const Text('Manage execution policies and all externally configured capabilities.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).pushNamed(AppRoutes.configurationCenter),
+              )),
+              const SizedBox(height: 16),
               const _SectionTitle(title: 'Support'),
               Card(
                 child: ListTile(

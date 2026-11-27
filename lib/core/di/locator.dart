@@ -202,6 +202,7 @@ Future<void> setupLocator() async {
       toolRegistry: locator<ToolRegistry>(),
       toolExecutor: locator<ToolExecutor>(),
       subAgentRegistry: locator<SubAgentRegistry>(),
+      connectorInstallService: locator<ConnectorInstallService>(),
     ),
   );
 

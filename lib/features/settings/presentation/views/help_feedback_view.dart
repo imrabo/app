@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 
 class HelpFeedbackView extends StatelessWidget {
   const HelpFeedbackView({super.key});
@@ -17,7 +16,7 @@ class HelpFeedbackView extends StatelessWidget {
     }
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Help'),actions:const [HelpAppBarAction()]),
+    appBar:AppBar(title:const Text('Help')),
     body:Center(child:Padding(padding:const EdgeInsets.all(24),child:FilledButton.icon(
       onPressed:()=>_emailSupport(context),icon:const Icon(Icons.email_outlined),label:const Text('Email support')))),
   );

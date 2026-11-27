@@ -9,6 +9,9 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:imrabo/core/widgets/app_toaster.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/core/services/voice/speech_to_text_service.dart';
+import 'package:imrabo/core/services/permissions/permission_service.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
 import 'package:imrabo/features/chat/domain/entities/chat_message.dart';
 import 'package:imrabo/features/conversation/presentation/bloc/conversation_bloc.dart';
@@ -32,6 +35,7 @@ class _ChatViewState extends State<ChatView> {
   final TextEditingController _messageController = TextEditingController();
   final FocusNode _messageFocusNode = FocusNode();
   final List<Map<String, dynamic>> _attachments = [];
+  bool _isVoiceListening = false;
 
   @override
   void initState() {
@@ -48,6 +52,9 @@ class _ChatViewState extends State<ChatView> {
   void dispose() {
     _messageController.dispose();
     _messageFocusNode.dispose();
+    if (_isVoiceListening) {
+      locator<SpeechToTextService>().cancelListening();
+    }
     super.dispose();
   }
 
@@ -83,6 +90,58 @@ class _ChatViewState extends State<ChatView> {
     _messageController.clear();
     setState(_attachments.clear);
     _messageFocusNode.requestFocus();
+  }
+
+  Future<void> _toggleVoiceInput() async {
+    final speech = locator<SpeechToTextService>();
+    if (_isVoiceListening) {
+      await speech.stopListening();
+      if (mounted) setState(() => _isVoiceListening = false);
+      return;
+    }
+
+    try {
+      final permissions = locator<PermissionService>();
+      var permission = await permissions.check(AppPermission.microphone);
+      if (permission != AppPermissionStatus.granted &&
+          permission != AppPermissionStatus.limited) {
+        permission = await permissions.request(AppPermission.microphone);
+      }
+      if (permission != AppPermissionStatus.granted &&
+          permission != AppPermissionStatus.limited) {
+        if (mounted) {
+          AppToast.error(context, 'Microphone permission is required for voice input.');
+        }
+        return;
+      }
+
+      await speech.initialize();
+      if (!mounted) return;
+      setState(() => _isVoiceListening = true);
+      await speech.startListening(
+        listenFor: const Duration(seconds: 60),
+        pauseFor: const Duration(seconds: 3),
+        onResult: (text, isFinal) {
+          if (!mounted) return;
+          setState(() {
+            _messageController.value = TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            );
+            if (isFinal) _isVoiceListening = false;
+          });
+          if (isFinal) {
+            speech.stopListening();
+            AppToast.success(context, 'Voice input transcribed. Review and send your message.');
+          }
+        },
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() => _isVoiceListening = false);
+        AppToast.error(context, 'Voice input could not start: $error');
+      }
+    }
   }
 
   Future<void> _pickAttachments() async {
@@ -415,6 +474,8 @@ class _ChatViewState extends State<ChatView> {
                     onSend: _sendMessage,
                     onPromptSelected: _usePrompt,
                     onPickAttachments: _pickAttachments,
+                    onToggleVoice: _toggleVoiceInput,
+                    isVoiceListening: _isVoiceListening,
                     hasAttachments: _attachments.isNotEmpty,
                     enabled: hasConversation && !isSending,
                     isSending: isSending,
@@ -435,6 +496,8 @@ class _MessageComposer extends StatelessWidget {
   final VoidCallback onSend;
   final ValueChanged<String> onPromptSelected;
   final VoidCallback onPickAttachments;
+  final VoidCallback onToggleVoice;
+  final bool isVoiceListening;
   final bool hasAttachments;
   final bool enabled;
   final bool isSending;
@@ -445,6 +508,8 @@ class _MessageComposer extends StatelessWidget {
     required this.onSend,
     required this.onPromptSelected,
     required this.onPickAttachments,
+    required this.onToggleVoice,
+    required this.isVoiceListening,
     required this.hasAttachments,
     required this.enabled,
     required this.isSending,
@@ -599,6 +664,13 @@ class _MessageComposer extends StatelessWidget {
                                 ),
                               ],
                             ),
+                          ),
+
+                          IconButton(
+                            tooltip: isVoiceListening ? 'Stop voice input' : 'Start voice input',
+                            onPressed: enabled ? onToggleVoice : null,
+                            color: isVoiceListening ? colorScheme.error : null,
+                            icon: Icon(isVoiceListening ? Icons.stop_circle_outlined : Icons.mic_none_rounded),
                           ),
 
                           IconButton(

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:imrabo/features/tools/config/tool.dart';
@@ -39,8 +40,18 @@ class ApiConnectorTool implements Tool {
         requestHeaders[e.key] = _resolve(e.value, arguments);
       }
       await _applyAuth(requestHeaders);
-      final uri = Uri.parse(baseUrl).resolve(path);
+      final base = Uri.parse(baseUrl);
+      if (!path.startsWith('/') || path.startsWith('//') || path.contains('\\\\') ||
+          path.contains('?') || path.contains('#') ||
+          path.split('/').any((segment) => segment == '..' || segment == '.')) {
+        throw const FormatException('API tool path must be a safe path on the declared host.');
+      }
+      final uri = base.resolve(path);
       _validateUrl(uri.toString());
+      if (uri.scheme != base.scheme || uri.host != base.host || uri.port != base.port ||
+          uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
+        throw const FormatException('API tool path cannot change the declared API origin.');
+      }
       final query = <String,dynamic>{};
       for (final e in queryParams.entries) {
         query[e.key] = _resolve(e.value, arguments);
@@ -49,6 +60,9 @@ class ApiConnectorTool implements Tool {
       final response = await dio.request<dynamic>(uri.toString(), data:body,
         queryParameters:query, options:Options(method:method.toUpperCase(),
           headers:requestHeaders,
+          followRedirects:false,
+          maxRedirects:0,
+          receiveDataWhenStatusError:false,
           validateStatus:(status) => status != null && status >= 200 && status < 300));
       return ToolResult.success(_decode(response.data));
     } on DioException catch (e) {

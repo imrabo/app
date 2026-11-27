@@ -1,10 +1,10 @@
 import 'package:imrabo/features/connectors/models/connector_definition.dart';
 
 class ConnectorCatalogEntry {
-  final String id, name, description, category, version, manifestPath;
+  final String id, name, description, category, version, manifestPath, type;
   const ConnectorCatalogEntry({required this.id, required this.name,
     required this.description, required this.category, required this.version,
-    required this.manifestPath});
+    required this.manifestPath, this.type='mcp'});
 
   factory ConnectorCatalogEntry.fromJson(Map<String,dynamic> json) {
     final id=json['id'], name=json['name'], manifest=json['manifest'];
@@ -15,7 +15,8 @@ class ConnectorCatalogEntry {
     return ConnectorCatalogEntry(id:id,name:name,
       description:json['description'] as String? ?? '',
       category:json['category'] as String? ?? 'Other',
-      version:json['version'] as String? ?? '1.0.0',manifestPath:manifest);
+      version:json['version'] as String? ?? '1.0.0',manifestPath:manifest,
+      type:json['type'] as String? ?? (id.endsWith('-search')?'api':'mcp'));
   }
 }
 

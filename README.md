@@ -1,16 +1,43 @@
-# imrabo
+# Imrabo
 
-A new Flutter project.
+Imrabo is an AI assistant application for mobile devices.
 
-## Getting Started
+## Screenshots
 
-This project is a starting point for a Flutter application.
+The following screenshots show the current mobile application experience.
 
-A few resources to get you started if this is your first Flutter project:
+| Splash screen | Home screen |
+| --- | --- |
+| ![Splash screen](assets/screenshots/SplashScreen.jpeg) | ![Home screen](assets/screenshots/HomeScreen.jpeg) |
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+| Conversations drawer | AI provider configuration |
+| --- | --- |
+| ![Conversations drawer](assets/screenshots/HomeScreenDrawerOfConversations.jpeg) | ![AI provider configuration](assets/screenshots/AIProviderConfigScreen.jpeg) |
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Agent configuration | Settings |
+| --- | --- |
+| ![Agent configuration](assets/screenshots/AgentConfigScreen.png) | ![Settings](assets/screenshots/SettingsPage.jpeg) |
+
+### Permissions
+
+![Permission screen](assets/screenshots/PermissionScreen.png)
+
+## Project
+
+This repository contains the Flutter mobile application.
+
+## Development
+
+Install the Flutter SDK, then fetch dependencies:
+
+```bash
+flutter pub get
+```
+
+Run the application:
+
+```bash
+flutter run
+```
+
+For Flutter setup and platform-specific development guidance, see the [Flutter documentation](https://docs.flutter.dev/).

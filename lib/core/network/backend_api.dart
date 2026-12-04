@@ -8,8 +8,8 @@ class BackendApi {
 
   Future<T> _get<T>(String path, [Map<String, dynamic>? query]) async =>
       (await _dio.get<T>(path, queryParameters: query)).data as T;
-  Future<T> _post<T>(String path, [Object? data]) async =>
-      (await _dio.post<T>(path, data: data)).data as T;
+  Future<T> _post<T>(String path, [Object? data, Map<String, dynamic>? query]) async =>
+      (await _dio.post<T>(path, data: data, queryParameters: query)).data as T;
   Future<T> _patch<T>(String path, Object data) async =>
       (await _dio.patch<T>(path, data: data)).data as T;
   Future<void> _delete(String path) async {
@@ -34,7 +34,9 @@ class BackendApi {
   }) =>
       _post('/teams/$id/invitations', {'email': email, 'role': role});
   Future<Map<String, dynamic>> acceptInvitation(String token) =>
-      _post('/teams/invitations/accept', null).then((value) => value);
+      _post('/teams/invitations/accept', null, {'token': token});
+  Future<void> removeTeamMember(String id, int userId) =>
+      _delete('/teams/$id/members/$userId');
 
   // Agents and sub-agent catalog records
   Future<List<dynamic>> agents() async => await _get<List<dynamic>>('/agents');

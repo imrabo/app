@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/auth/data/auth_service.dart';
 import 'package:imrabo/features/devices/data/device_registration_service.dart';

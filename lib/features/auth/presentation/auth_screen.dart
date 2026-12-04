@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/auth/data/auth_service.dart';
+import 'package:imrabo/features/devices/data/device_registration_service.dart';
 import 'package:imrabo/routes.dart';
 
 enum _AuthMode { login, register, verify, forgot, reset }
@@ -50,6 +51,7 @@ class _AuthScreenState extends State<AuthScreen> {
       switch (_mode) {
         case _AuthMode.login:
           await _auth.login(email: _email.text, password: _password.text);
+          try { await locator<DeviceRegistrationService>().registerCurrentDevice(); } catch (_) { /* Device sync must not block sign-in. */ }
           if (mounted) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.permissions, (_) => false);
           break;
         case _AuthMode.register:

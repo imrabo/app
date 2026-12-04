@@ -6,7 +6,13 @@ class BackendApi {
   BackendApi(this._dio);
   final Dio _dio;
 
-  void _ensureConfigured() {\n    if (_dio.options.baseUrl.contains('api.invalid')) {\n      throw StateError('ImRabo API URL is not configured. Set IMRABO_API_BASE_URL at build time.');\n    }\n  }\n\n  dynamic _unwrap(dynamic body) {
+  void _ensureConfigured() {
+    if (_dio.options.baseUrl.contains('api.invalid')) {
+      throw StateError('ImRabo API URL is not configured. Set IMRABO_API_BASE_URL at build time.');
+    }
+  }
+
+  dynamic _unwrap(dynamic body) {
     if (body is Map && body.containsKey('success')) {
       if (body['success'] == false) {
         throw DioException(

@@ -1,3 +1,30 @@
+## Backend API and customer authentication
+
+The Flutter app uses the same customer API contract as ImRabo Desktop. Configure
+the API base URL at build time (the value must include the `/api/v1` prefix):
+
+```bash
+flutter run --dart-define=IMRABO_API_BASE_URL=https://your-api-host/api/v1
+flutter build apk --release --dart-define=IMRABO_API_BASE_URL=https://your-api-host/api/v1
+```
+
+Do not commit credentials or access tokens. Access tokens are stored using
+platform secure storage. The rotating refresh token remains an HttpOnly cookie
+managed by the persistent cookie jar. Bearer tokens are attached only to
+requests targeting the configured ImRabo API origin.
+
+Customer auth includes registration, email verification, login, session restore,
+refresh, logout, forgot-password and reset-password. The authenticated API
+facade covers the backend's currently exposed customer endpoints for teams,
+agents, connectors, conversations, messages, devices and subscriptions.
+Administrator-only APIs are intentionally excluded.
+
+The app retains its local-first data stores. Remote synchronization should only
+be enabled for features whose backend contract and identifiers match the local
+models; in particular, the current backend requires numeric workspace, agent
+and conversation IDs while team IDs are MongoDB ObjectId strings. Do not
+coerce team IDs into numeric workspace IDs.
+
 # Imrabo
 
 Imrabo is an AI assistant application for mobile devices.

@@ -1,8 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_bloc.dart';
 import 'package:imrabo/features/mcp/presentation/views/mcp_servers_view.dart';
-import 'package:flutter/material.dart';
 
 class McpServersScreen extends StatelessWidget {
   const McpServersScreen({super.key});

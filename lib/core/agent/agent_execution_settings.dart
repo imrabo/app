@@ -24,11 +24,27 @@ class AgentExecutionSettings {
   factory AgentExecutionSettings.fromJson(Map<String, dynamic> json) =>
       AgentExecutionSettings(
         mainMaxIterations: _bounded(json['main_max_iterations'], 30, 1, 100),
-        subAgentMaxIterations: _bounded(json['sub_agent_max_iterations'], 15, 1, 100),
-        mainTimeoutSeconds: _bounded(json['main_timeout_seconds'], 300, 5, 1800),
-        subAgentTimeoutSeconds: _bounded(json['sub_agent_timeout_seconds'], 120, 5, 1800),
+        subAgentMaxIterations: _bounded(
+          json['sub_agent_max_iterations'],
+          15,
+          1,
+          100,
+        ),
+        mainTimeoutSeconds: _bounded(
+          json['main_timeout_seconds'],
+          300,
+          5,
+          1800,
+        ),
+        subAgentTimeoutSeconds: _bounded(
+          json['sub_agent_timeout_seconds'],
+          120,
+          5,
+          1800,
+        ),
         maxToolCalls: _bounded(json['max_tool_calls'], 100, 1, 500),
-        detectRepeatedToolCalls: json['detect_repeated_tool_calls'] as bool? ?? true,
+        detectRepeatedToolCalls:
+            json['detect_repeated_tool_calls'] as bool? ?? true,
       );
 
   static int _bounded(dynamic value, int fallback, int min, int max) =>
@@ -57,15 +73,20 @@ class AgentExecutionSettings {
   }
 
   AgentExecutionSettings copyWith({
-    int? mainMaxIterations, int? subAgentMaxIterations,
-    int? mainTimeoutSeconds, int? subAgentTimeoutSeconds,
-    int? maxToolCalls, bool? detectRepeatedToolCalls,
+    int? mainMaxIterations,
+    int? subAgentMaxIterations,
+    int? mainTimeoutSeconds,
+    int? subAgentTimeoutSeconds,
+    int? maxToolCalls,
+    bool? detectRepeatedToolCalls,
   }) => AgentExecutionSettings(
     mainMaxIterations: mainMaxIterations ?? this.mainMaxIterations,
     subAgentMaxIterations: subAgentMaxIterations ?? this.subAgentMaxIterations,
     mainTimeoutSeconds: mainTimeoutSeconds ?? this.mainTimeoutSeconds,
-    subAgentTimeoutSeconds: subAgentTimeoutSeconds ?? this.subAgentTimeoutSeconds,
+    subAgentTimeoutSeconds:
+        subAgentTimeoutSeconds ?? this.subAgentTimeoutSeconds,
     maxToolCalls: maxToolCalls ?? this.maxToolCalls,
-    detectRepeatedToolCalls: detectRepeatedToolCalls ?? this.detectRepeatedToolCalls,
+    detectRepeatedToolCalls:
+        detectRepeatedToolCalls ?? this.detectRepeatedToolCalls,
   );
 }

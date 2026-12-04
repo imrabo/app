@@ -603,8 +603,6 @@ class AppTheme {
       iconTheme: IconThemeData(color: scheme.onSurface, size: 22),
 
       actionsIconTheme: IconThemeData(color: scheme.onSurface, size: 22),
-
-      
     );
   }
 

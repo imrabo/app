@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
 import 'package:imrabo/core/widgets/app_toaster.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:imrabo/features/mcp/data/models/mcp_server.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_bloc.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_event.dart';
 import 'package:imrabo/features/mcp/presentation/bloc/mcp_state.dart';
+import 'package:imrabo/features/mcp/presentation/screens/mcp_server_form_screen.dart';
 import 'package:imrabo/features/mcp/presentation/widgets/mcp_server_card_widget.dart';
 import 'package:imrabo/routes.dart';
-import 'package:imrabo/features/mcp/presentation/screens/mcp_server_form_screen.dart';
 
 class McpServersView extends StatefulWidget {
   const McpServersView({super.key});
@@ -39,7 +38,8 @@ class McpServersViewState extends State<McpServersView> {
           const HelpAppBarAction(),
           IconButton(
             tooltip: 'Connector marketplace',
-            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.connectorCatalog),
+            onPressed: () =>
+                Navigator.of(context).pushNamed(AppRoutes.connectorCatalog),
             icon: const Icon(Icons.storefront_outlined),
           ),
         ],

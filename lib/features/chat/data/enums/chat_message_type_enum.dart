@@ -1,6 +1,1 @@
-enum ChatMessageType {
-  user,
-  assistant,
-  system,
-  tool,
-}
+enum ChatMessageType { user, assistant, system, tool }

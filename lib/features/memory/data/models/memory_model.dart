@@ -17,12 +17,8 @@ class MemoryModel extends Memory {
     return MemoryModel(
       id: json['id'] as String,
       content: json['content'] as String,
-      type: MemoryType.values.byName(
-        json['type'] as String,
-      ),
-      scope: MemoryScope.values.byName(
-        json['scope'] as String,
-      ),
+      type: MemoryType.values.byName(json['type'] as String),
+      scope: MemoryScope.values.byName(json['scope'] as String),
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: json['updatedAt'] != null
           ? DateTime.parse(json['updatedAt'] as String)

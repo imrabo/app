@@ -7,9 +7,7 @@ import 'settings_state.dart';
 class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final SettingsRepository repository;
 
-  SettingsBloc({
-    required this.repository,
-  }) : super(const SettingsState()) {
+  SettingsBloc({required this.repository}) : super(const SettingsState()) {
     on<LoadSettings>(_onLoadSettings);
     on<UpdateSettings>(_onUpdateSettings);
     on<UpdateLlmSettings>(_onUpdateLlmSettings);
@@ -20,23 +18,19 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     LoadSettings event,
     Emitter<SettingsState> emit,
   ) async {
-    emit(state.copyWith(
-      status: SettingsStatus.loading,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: SettingsStatus.loading, clearError: true));
 
     try {
       final settings = await repository.getSettings();
 
-      emit(state.copyWith(
-        status: SettingsStatus.loaded,
-        settings: settings,
-      ));
+      emit(state.copyWith(status: SettingsStatus.loaded, settings: settings));
     } catch (e) {
-      emit(state.copyWith(
-        status: SettingsStatus.failure,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: SettingsStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
@@ -44,23 +38,21 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     UpdateSettings event,
     Emitter<SettingsState> emit,
   ) async {
-    emit(state.copyWith(
-      status: SettingsStatus.updating,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: SettingsStatus.updating, clearError: true));
 
     try {
       await repository.updateSettings(event.settings);
 
-      emit(state.copyWith(
-        status: SettingsStatus.loaded,
-        settings: event.settings,
-      ));
+      emit(
+        state.copyWith(status: SettingsStatus.loaded, settings: event.settings),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: SettingsStatus.failure,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: SettingsStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
@@ -68,32 +60,25 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     UpdateLlmSettings event,
     Emitter<SettingsState> emit,
   ) async {
-    emit(state.copyWith(
-      status: SettingsStatus.updatingLlm,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: SettingsStatus.updatingLlm, clearError: true));
 
     try {
       await repository.updateLlmSettings(event.settings);
 
-      emit(state.copyWith(
-        status: SettingsStatus.loaded,
-        settings: event.settings,
-      ));
+      emit(
+        state.copyWith(status: SettingsStatus.loaded, settings: event.settings),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: SettingsStatus.failure,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: SettingsStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
-  void _onClearError(
-    ClearSettingsError event,
-    Emitter<SettingsState> emit,
-  ) {
-    emit(state.copyWith(
-      clearError: true,
-    ));
+  void _onClearError(ClearSettingsError event, Emitter<SettingsState> emit) {
+    emit(state.copyWith(clearError: true));
   }
 }

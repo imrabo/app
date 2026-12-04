@@ -5,8 +5,11 @@ import 'package:imrabo/features/tools/config/tool_result.dart';
 class PlayAudioTool implements Tool {
   final AudioCapability capability;
   const PlayAudioTool({required this.capability});
+  @override
   String get name => 'audio_play';
+  @override
   String get description => 'Play an audio file from a local device path.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
     'properties': {
@@ -14,6 +17,7 @@ class PlayAudioTool implements Tool {
     },
     'required': ['source'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     final source = arguments['source'];
     if (source is! String || source.trim().isEmpty) {
@@ -27,9 +31,16 @@ class PlayAudioTool implements Tool {
 class PauseAudioTool implements Tool {
   final AudioCapability capability;
   const PauseAudioTool({required this.capability});
+  @override
   String get name => 'audio_pause';
+  @override
   String get description => 'Pause the currently playing audio.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     await capability.pauseAudio();
     return const ToolResult.success({'paused': true});
@@ -39,9 +50,16 @@ class PauseAudioTool implements Tool {
 class ResumeAudioTool implements Tool {
   final AudioCapability capability;
   const ResumeAudioTool({required this.capability});
+  @override
   String get name => 'audio_resume';
+  @override
   String get description => 'Resume paused audio.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     await capability.resumeAudio();
     return const ToolResult.success({'resumed': true});
@@ -51,9 +69,16 @@ class ResumeAudioTool implements Tool {
 class StopAudioTool implements Tool {
   final AudioCapability capability;
   const StopAudioTool({required this.capability});
+  @override
   String get name => 'audio_stop';
+  @override
   String get description => 'Stop audio playback.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     await capability.stopAudio();
     return const ToolResult.success({'stopped': true});
@@ -63,8 +88,11 @@ class StopAudioTool implements Tool {
 class SetAudioVolumeTool implements Tool {
   final AudioCapability capability;
   const SetAudioVolumeTool({required this.capability});
+  @override
   String get name => 'audio_set_volume';
+  @override
   String get description => 'Set audio playback volume from 0.0 to 1.0.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
     'properties': {
@@ -72,6 +100,7 @@ class SetAudioVolumeTool implements Tool {
     },
     'required': ['volume'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     final value = arguments['volume'];
     if (value is! num) {
@@ -89,8 +118,12 @@ class SetAudioVolumeTool implements Tool {
 class SpeakTextTool implements Tool {
   final AudioCapability capability;
   const SpeakTextTool({required this.capability});
+  @override
   String get name => 'audio_speak';
-  String get description => 'Speak text using the device text-to-speech engine.';
+  @override
+  String get description =>
+      'Speak text using the device text-to-speech engine.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
     'properties': {
@@ -102,6 +135,7 @@ class SpeakTextTool implements Tool {
     },
     'required': ['text'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     final text = arguments['text'];
     if (text is! String || text.trim().isEmpty) {

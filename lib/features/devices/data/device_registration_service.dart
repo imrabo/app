@@ -1,14 +1,16 @@
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:imrabo/core/network/backend_api.dart';
+import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../core/network/backend_api.dart';
-import '../../core/services/secure_storage/secure_storage_service.dart';
-
 class DeviceRegistrationService {
-  DeviceRegistrationService({required BackendApi api, required SecureStorageService storage})
-      : _api = api, _storage = storage;
+  DeviceRegistrationService({
+    required BackendApi api,
+    required SecureStorageService storage,
+  }) : _api = api,
+       _storage = storage;
 
   final BackendApi _api;
   final SecureStorageService _storage;
@@ -32,7 +34,9 @@ class DeviceRegistrationService {
       TargetPlatform.fuchsia => 'fuchsia',
     };
     final model = info.data['model']?.toString();
-    final deviceName = (model == null || model.isEmpty) ? 'ImRabo $platform device' : model;
+    final deviceName = (model == null || model.isEmpty)
+        ? 'ImRabo $platform device'
+        : model;
 
     await _api.registerDevice({
       'device_id': deviceId,

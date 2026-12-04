@@ -2,9 +2,8 @@ name: Flutter App CI
 
 on:
   push:
-    branches: [main, develop, refactor]
-  pull_request:
-    branches: [main, develop, refactor]
+    branches: [main, develop]
+
   workflow_dispatch:
 
 permissions:
@@ -46,4 +45,3 @@ jobs:
 
       - name: Build Android debug APK
         run: flutter build apk --debug --no-pub
-

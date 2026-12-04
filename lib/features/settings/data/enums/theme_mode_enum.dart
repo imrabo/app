@@ -1,5 +1,1 @@
-enum ThemeModeType {
-  system,
-  light,
-  dark,
-}
+enum ThemeModeType { system, light, dark }

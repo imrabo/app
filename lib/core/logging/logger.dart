@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'log_event.dart';
 
 class Logger {
@@ -6,11 +8,13 @@ class Logger {
   void log(LogEvent event) {
     final metadata = event.metadata.isEmpty ? '' : ' ${event.metadata}';
 
-    print(
-      '[${event.level.name.toUpperCase()}] '
-      '${event.timestamp.toIso8601String()} '
-      '${event.message}$metadata',
-    );
+    if (kDebugMode) {
+      print(
+        '[${event.level.name.toUpperCase()}] '
+        '${event.timestamp.toIso8601String()} '
+        '${event.message}$metadata',
+      );
+    }
   }
 
   void debug(String message, {Map<String, dynamic> metadata = const {}}) {

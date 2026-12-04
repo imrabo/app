@@ -252,12 +252,18 @@ class AppDatabase {
         updated_at TEXT NOT NULL
       )
     ''');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_sub_agents_enabled ON sub_agents(enabled)');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_sub_agents_enabled ON sub_agents(enabled)',
+    );
   }
 
   Future<void> _createActivityTable(Database db) async {
-    await db.execute('CREATE TABLE IF NOT EXISTS activity_events (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, request_id TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, details TEXT NOT NULL)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_activity_events_created ON activity_events(created_at)');
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS activity_events (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, request_id TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, details TEXT NOT NULL)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_activity_events_created ON activity_events(created_at)',
+    );
   }
 
   Future<void> _createIndexes(Database db) async {

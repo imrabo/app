@@ -4,16 +4,20 @@ import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:imrabo/core/agent/agent_request.dart';
 import 'package:imrabo/core/agent/agent_execution_settings.dart';
-import 'package:imrabo/core/storage/shared_pref.dart';
+import 'package:imrabo/core/agent/agent_request.dart';
 import 'package:imrabo/core/agent/agent_response.dart';
+import 'package:imrabo/core/agent/sub_agent_registry.dart';
+import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/core/llm/llm_client.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
 import 'package:imrabo/core/llm/llm_configuration.dart';
 import 'package:imrabo/core/llm/llm_message.dart';
-import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
+import 'package:imrabo/core/services/activity/activity_local_data_source.dart';
 import 'package:imrabo/core/services/permissions/permission_service.dart';
+import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
+import 'package:imrabo/core/storage/shared_pref.dart';
+import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
 import 'package:imrabo/features/mcp/data/datasources/mcp_client.dart';
 import 'package:imrabo/features/mcp/data/datasources/mcp_local_data_source.dart';
 import 'package:imrabo/features/mcp/data/models/mcp_server.dart';
@@ -24,10 +28,6 @@ import 'package:imrabo/features/tools/config/tool.dart';
 import 'package:imrabo/features/tools/config/tool_executor.dart';
 import 'package:imrabo/features/tools/config/tool_registry.dart';
 import 'package:imrabo/features/tools/config/tool_result.dart';
-import 'package:imrabo/core/agent/sub_agent_registry.dart';
-import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
-import 'package:imrabo/core/di/locator.dart';
-import 'package:imrabo/core/services/activity/activity_local_data_source.dart';
 
 class AgentRuntime {
   final LlmClientResolver llmClientResolver;
@@ -53,7 +53,6 @@ class AgentRuntime {
     required this.subAgentRegistry,
     required this.connectorInstallService,
   });
-
 
   Future<AgentResponse> run(AgentRequest request) async {
     // LLM configuration is required for chat.
@@ -92,14 +91,22 @@ class AgentRuntime {
       locator<SharedPref>().getString(AgentExecutionSettings.storageKey),
     );
     final isSubAgentRequest = request.metadata['sub_agent'] == true;
-    final configuredTimeout = request.metadata['execution_timeout_seconds'] is int
+    final configuredTimeout =
+        request.metadata['execution_timeout_seconds'] is int
         ? request.metadata['execution_timeout_seconds'] as int
-        : (isSubAgentRequest ? executionSettings.subAgentTimeoutSeconds : executionSettings.mainTimeoutSeconds);
+        : (isSubAgentRequest
+              ? executionSettings.subAgentTimeoutSeconds
+              : executionSettings.mainTimeoutSeconds);
     final executionDeadline = request.metadata['execution_deadline'] is String
         ? request.metadata['execution_deadline'] as String
-        : DateTime.now().toUtc().add(Duration(seconds: configuredTimeout)).toIso8601String();
+        : DateTime.now()
+              .toUtc()
+              .add(Duration(seconds: configuredTimeout))
+              .toIso8601String();
     final executionRequest = AgentRequest(
-      id: request.id, message: request.message, conversationId: request.conversationId,
+      id: request.id,
+      message: request.message,
+      conversationId: request.conversationId,
       metadata: {...request.metadata, 'execution_deadline': executionDeadline},
     );
 
@@ -107,7 +114,9 @@ class AgentRuntime {
       // MCP loading must never prevent ordinary chat.
       final isSubAgent = request.metadata['sub_agent'] == true;
       final allowedMcpServers = isSubAgent
-          ? (request.metadata['allowed_mcp_server_ids'] as List? ?? const []).whereType<String>().toSet()
+          ? (request.metadata['allowed_mcp_server_ids'] as List? ?? const [])
+                .whereType<String>()
+                .toSet()
           : null;
       await _loadMcpTools(
         tools: tools,
@@ -116,12 +125,18 @@ class AgentRuntime {
       );
 
       if (isSubAgent) {
-        final allowed = (request.metadata['allowed_tool_names'] as List? ?? const [])
-            .whereType<String>().toSet();
+        final allowed =
+            (request.metadata['allowed_tool_names'] as List? ?? const [])
+                .whereType<String>()
+                .toSet();
         tools.removeWhere((tool) => !allowed.contains(tool.name));
       } else {
         tools.add(_ListSubAgentsTool(subAgentRegistry));
-        tools.add(_RunSubAgentTool((arguments) => _runSubAgent(request, tools, arguments)));
+        tools.add(
+          _RunSubAgentTool(
+            (arguments) => _runSubAgent(request, tools, arguments),
+          ),
+        );
       }
 
       final toolsByName = {for (final tool in tools) tool.name: tool};
@@ -139,9 +154,12 @@ class AgentRuntime {
       ];
 
       // Agent execution loop.
-      final configuredTurns = request.metadata['execution_max_iterations'] is int
+      final configuredTurns =
+          request.metadata['execution_max_iterations'] is int
           ? (request.metadata['execution_max_iterations'] as int).clamp(1, 100)
-          : (isSubAgentRequest ? executionSettings.subAgentMaxIterations : executionSettings.mainMaxIterations);
+          : (isSubAgentRequest
+                ? executionSettings.subAgentMaxIterations
+                : executionSettings.mainMaxIterations);
       var totalToolCalls = 0;
       String? lastAssistantContent;
       final seenToolCalls = <String>{};
@@ -197,39 +215,47 @@ class AgentRuntime {
           totalToolCalls++;
           if (totalToolCalls > executionSettings.maxToolCalls) {
             return AgentResponse(
-              content: lastAssistantContent ?? 'Execution stopped: maximum tool-call budget reached.',
+              content: lastAssistantContent,
               requestId: request.id,
               executions: executions,
             );
           }
           final signature = '${call.name}:${jsonEncode(call.arguments)}';
-          if (executionSettings.detectRepeatedToolCalls && !seenToolCalls.add(signature)) {
-            messages.add(LlmMessage.tool(
-              content: jsonEncode({'error': 'Repeated identical tool call blocked by execution policy.'}),
-              toolCallId: call.id,
-              toolName: call.name,
-            ));
+          if (executionSettings.detectRepeatedToolCalls &&
+              !seenToolCalls.add(signature)) {
+            messages.add(
+              LlmMessage.tool(
+                content: jsonEncode({
+                  'error':
+                      'Repeated identical tool call blocked by execution policy.',
+                }),
+                toolCallId: call.id,
+                toolName: call.name,
+              ),
+            );
             continue;
           }
           final startedAt = DateTime.now();
           final permissionError = await _ensureRequiredPermission(call.name);
           final result = permissionError == null
               ? await _executeTool(
-            callName: call.name,
-            arguments: call.arguments,
-            toolsByName: toolsByName,
-          )
+                  callName: call.name,
+                  arguments: call.arguments,
+                  toolsByName: toolsByName,
+                )
               : ToolResult.failure(permissionError);
-          final toolCompletedAt=DateTime.now();
-          executions.add(AgentToolExecution(
-            capabilityId: call.name,
-            arguments: call.arguments,
-            result: result.data,
-            success: result.success,
-            error: result.error,
-            startedAt: startedAt,
-            completedAt: toolCompletedAt,
-          ));
+          final toolCompletedAt = DateTime.now();
+          executions.add(
+            AgentToolExecution(
+              capabilityId: call.name,
+              arguments: call.arguments,
+              result: result.data,
+              success: result.success,
+              error: result.error,
+              startedAt: startedAt,
+              completedAt: toolCompletedAt,
+            ),
+          );
           final conversationId = request.conversationId;
           if (conversationId != null && conversationId.isNotEmpty) {
             await locator<ActivityLocalDataSource>().record(
@@ -245,7 +271,9 @@ class AgentRuntime {
                 'error': result.error,
                 'startedAt': startedAt.toIso8601String(),
                 'completedAt': toolCompletedAt.toIso8601String(),
-                'durationMs': toolCompletedAt.difference(startedAt).inMilliseconds,
+                'durationMs': toolCompletedAt
+                    .difference(startedAt)
+                    .inMilliseconds,
                 'agentId': request.metadata['agent_id'],
                 'agentName': request.metadata['agent_name'] ?? 'ImRabo',
               },
@@ -265,7 +293,9 @@ class AgentRuntime {
       }
 
       return AgentResponse(
-        content: lastAssistantContent ?? 'Execution stopped after reaching the configured limit of $configuredTurns iterations. Increase the limit in Settings > Configuration center > Agent execution.',
+        content:
+            lastAssistantContent ??
+            'Execution stopped after reaching the configured limit of $configuredTurns iterations. Increase the limit in Settings > Configuration center > Agent execution.',
         requestId: request.id,
         executions: executions,
       );
@@ -357,8 +387,21 @@ class AgentRuntime {
       {'type': 'text', 'text': request.message},
     ];
     const textExtensions = {
-      'txt', 'md', 'markdown', 'json', 'csv', 'xml', 'html',
-      'yaml', 'yml', 'log', 'dart', 'py', 'js', 'ts', 'sql',
+      'txt',
+      'md',
+      'markdown',
+      'json',
+      'csv',
+      'xml',
+      'html',
+      'yaml',
+      'yml',
+      'log',
+      'dart',
+      'py',
+      'js',
+      'ts',
+      'sql',
     };
 
     for (final item in rawAttachments) {
@@ -370,14 +413,21 @@ class AgentRuntime {
       final extension = attachment['extension']?.toString().toLowerCase() ?? '';
 
       if (path == null || path.isEmpty) {
-        parts.add({'type': 'text', 'text': 'Attached file: $name (local path unavailable).'});
+        parts.add({
+          'type': 'text',
+          'text': 'Attached file: $name (local path unavailable).',
+        });
         continue;
       }
 
       try {
         final file = File(path);
         if (!await file.exists()) {
-          parts.add({'type': 'text', 'text': 'Attached file: $name (file is no longer available on this device).'});
+          parts.add({
+            'type': 'text',
+            'text':
+                'Attached file: $name (file is no longer available on this device).',
+          });
           continue;
         }
         final length = await file.length();
@@ -392,12 +442,14 @@ class AgentRuntime {
           final text = await file.readAsString();
           parts.add({
             'type': 'text',
-            'text': 'File: $name\n\n${text.substring(0, text.length > 120000 ? 120000 : text.length)}',
+            'text':
+                'File: $name\n\n${text.substring(0, text.length > 120000 ? 120000 : text.length)}',
           });
         } else {
           parts.add({
             'type': 'text',
-            'text': 'A file named "$name" is attached locally. The current OpenAI-compatible chat request does not include its binary contents. Do not claim to have inspected it; ask the user for a supported format or provider if its contents are needed.',
+            'text':
+                'A file named "$name" is attached locally. The current OpenAI-compatible chat request does not include its binary contents. Do not claim to have inspected it; ask the user for a supported format or provider if its contents are needed.',
           });
         }
       } catch (error, stackTrace) {
@@ -407,7 +459,10 @@ class AgentRuntime {
           error: error,
           stackTrace: stackTrace,
         );
-        parts.add({'type': 'text', 'text': 'Attachment "$name" could not be read: $error'});
+        parts.add({
+          'type': 'text',
+          'text': 'Attachment "$name" could not be read: $error',
+        });
       }
     }
 
@@ -426,19 +481,28 @@ class AgentRuntime {
     }
     final agent = await subAgentRegistry.getById(agentId);
     if (agent == null || !agent.enabled) {
-      return ToolResult.failure('Sub-agent is unavailable or disabled: $agentId');
+      return ToolResult.failure(
+        'Sub-agent is unavailable or disabled: $agentId',
+      );
     }
-    final missingConnectors=<String>[];
-    for(final connectorId in agent.requiredConnectorIds) {
-      final installed=await connectorInstallService.findInstalled(connectorId);
-      if(installed==null||!installed.enabled) missingConnectors.add(connectorId);
+    final missingConnectors = <String>[];
+    for (final connectorId in agent.requiredConnectorIds) {
+      final installed = await connectorInstallService.findInstalled(
+        connectorId,
+      );
+      if (installed == null || !installed.enabled) {
+        missingConnectors.add(connectorId);
+      }
     }
-    final missingBuiltins=agent.builtinDependencies
-        .where((name)=>!toolRegistry.contains(name)).toList(growable:false);
-    if(missingConnectors.isNotEmpty||missingBuiltins.isNotEmpty) {
-      return ToolResult.failure('Sub-agent dependencies are unavailable. '
+    final missingBuiltins = agent.builtinDependencies
+        .where((name) => !toolRegistry.contains(name))
+        .toList(growable: false);
+    if (missingConnectors.isNotEmpty || missingBuiltins.isNotEmpty) {
+      return ToolResult.failure(
+        'Sub-agent dependencies are unavailable. '
         'Connectors: ${missingConnectors.join(', ')}. '
-        'Built-in tools: ${missingBuiltins.join(', ')}.');
+        'Built-in tools: ${missingBuiltins.join(', ')}.',
+      );
     }
     final installedConnectors = await connectorInstallService.installed();
     final availableConnectors = {
@@ -461,14 +525,24 @@ class AgentRuntime {
       }
     }
     final allowedTools = parentTools
-        .where((tool) => tool.name != 'list_sub_agents' && tool.name != 'run_sub_agent')
-        .where((tool) =>
-            agent.capabilities.contains(tool.name) ||
-            agent.allowedActions.contains(tool.name) ||
-            agent.builtinDependencies.contains(tool.name) ||
-            connectorToolPrefixes.any((prefix) => tool.name.startsWith(prefix)) ||
-            agent.mcpServerIds.any((serverId) =>
-                tool.name.startsWith('mcp_${serverId.replaceAll('-', '')}_')))
+        .where(
+          (tool) =>
+              tool.name != 'list_sub_agents' && tool.name != 'run_sub_agent',
+        )
+        .where(
+          (tool) =>
+              agent.capabilities.contains(tool.name) ||
+              agent.allowedActions.contains(tool.name) ||
+              agent.builtinDependencies.contains(tool.name) ||
+              connectorToolPrefixes.any(
+                (prefix) => tool.name.startsWith(prefix),
+              ) ||
+              agent.mcpServerIds.any(
+                (serverId) => tool.name.startsWith(
+                  'mcp_${serverId.replaceAll('-', '')}_',
+                ),
+              ),
+        )
         .map((tool) => tool.name)
         .toList(growable: false);
     final allowedServers = agent.mcpServerIds;
@@ -479,35 +553,50 @@ class AgentRuntime {
         ? Map<String, dynamic>.from(arguments['context'] as Map)
         : <String, dynamic>{};
     try {
-      final result = await run(AgentRequest(
-        id: 'sub-${DateTime.now().microsecondsSinceEpoch}',
-        message: task,
-        conversationId: parent.conversationId,
-        metadata: {
-          'sub_agent': true,
-          'parent_request_id': parent.id,
-          'agent_id': agent.id,
-          'agent_name': agent.name,
-          'system_instructions': agent.instructions,
-          'allowed_tool_names': allowedTools,
-          'allowed_mcp_server_ids': allowedServers,
-          'execution_max_iterations': agent.maxIterations.clamp(1, globalExecutionSettings.subAgentMaxIterations),
-          'execution_timeout_seconds': agent.timeoutSeconds.clamp(5, globalExecutionSettings.subAgentTimeoutSeconds),
-          'execution_context': context,
-          'working_memory_mode': agent.memoryMode,
-          'execution_deadline': DateTime.now().toUtc().add(Duration(seconds: agent.timeoutSeconds)).toIso8601String(),
-        },
-      ));
+      final result = await run(
+        AgentRequest(
+          id: 'sub-${DateTime.now().microsecondsSinceEpoch}',
+          message: task,
+          conversationId: parent.conversationId,
+          metadata: {
+            'sub_agent': true,
+            'parent_request_id': parent.id,
+            'agent_id': agent.id,
+            'agent_name': agent.name,
+            'system_instructions': agent.instructions,
+            'allowed_tool_names': allowedTools,
+            'allowed_mcp_server_ids': allowedServers,
+            'execution_max_iterations': agent.maxIterations.clamp(
+              1,
+              globalExecutionSettings.subAgentMaxIterations,
+            ),
+            'execution_timeout_seconds': agent.timeoutSeconds.clamp(
+              5,
+              globalExecutionSettings.subAgentTimeoutSeconds,
+            ),
+            'execution_context': context,
+            'working_memory_mode': agent.memoryMode,
+            'execution_deadline': DateTime.now()
+                .toUtc()
+                .add(Duration(seconds: agent.timeoutSeconds))
+                .toIso8601String(),
+          },
+        ),
+      );
       return ToolResult.success({
         'agent_id': agent.id,
         'agent_name': agent.name,
         'content': result.content,
-        'tool_executions': result.executions.map((e) => {
-          'tool': e.capabilityId,
-          'success': e.success,
-          'result': e.result,
-          'error': e.error,
-        }).toList(),
+        'tool_executions': result.executions
+            .map(
+              (e) => {
+                'tool': e.capabilityId,
+                'success': e.success,
+                'result': e.result,
+                'error': e.error,
+              },
+            )
+            .toList(),
       });
     } catch (error) {
       return ToolResult.failure('Sub-agent execution failed: $error');
@@ -537,8 +626,12 @@ class AgentRuntime {
     }
 
     final enabledServers = allServers
-        .where((server) => server.enabled &&
-            (allowedServerIds == null || allowedServerIds.contains(server.id)))
+        .where(
+          (server) =>
+              server.enabled &&
+              (allowedServerIds == null ||
+                  allowedServerIds.contains(server.id)),
+        )
         .toList();
 
     for (final server in enabledServers) {
@@ -741,29 +834,62 @@ class _McpToolAdapter implements Tool {
 class _ListSubAgentsTool implements Tool {
   final SubAgentRegistry registry;
   const _ListSubAgentsTool(this.registry);
-  @override String get name => 'list_sub_agents';
-  @override String get description => 'List enabled specialist agents and their capabilities. Use this before delegating a task.';
-  @override Map<String,dynamic> get inputSchema => {'type':'object','properties':{},'additionalProperties':false};
-  @override Future<ToolResult> execute(Map<String,dynamic> arguments) async {
-    final agents=await registry.listEnabled();
-    return ToolResult.success(agents.map((a)=>{
-      'id':a.id,'name':a.name,'description':a.description,
-      'capabilities':a.capabilities,'memory_mode':a.memoryMode,
-    }).toList());
+  @override
+  String get name => 'list_sub_agents';
+  @override
+  String get description =>
+      'List enabled specialist agents and their capabilities. Use this before delegating a task.';
+  @override
+  Map<String, dynamic> get inputSchema => {
+    'type': 'object',
+    'properties': {},
+    'additionalProperties': false,
+  };
+  @override
+  Future<ToolResult> execute(Map<String, dynamic> arguments) async {
+    final agents = await registry.listEnabled();
+    return ToolResult.success(
+      agents
+          .map(
+            (a) => {
+              'id': a.id,
+              'name': a.name,
+              'description': a.description,
+              'capabilities': a.capabilities,
+              'memory_mode': a.memoryMode,
+            },
+          )
+          .toList(),
+    );
   }
 }
 
 class _RunSubAgentTool implements Tool {
-  final Future<ToolResult> Function(Map<String,dynamic>) callback;
+  final Future<ToolResult> Function(Map<String, dynamic>) callback;
   const _RunSubAgentTool(this.callback);
-  @override String get name => 'run_sub_agent';
-  @override String get description => 'Delegate a bounded specialist task to one enabled sub-agent. The specialist cannot delegate further.';
-  @override Map<String,dynamic> get inputSchema => {
-    'type':'object','properties':{
-      'agent_id':{'type':'string','description':'ID from list_sub_agents'},
-      'task':{'type':'string','description':'One specific task for the specialist'},
-      'context':{'type':'object','description':'Relevant task context only'},
-    },'required':['agent_id','task'],'additionalProperties':false,
+  @override
+  String get name => 'run_sub_agent';
+  @override
+  String get description =>
+      'Delegate a bounded specialist task to one enabled sub-agent. The specialist cannot delegate further.';
+  @override
+  Map<String, dynamic> get inputSchema => {
+    'type': 'object',
+    'properties': {
+      'agent_id': {'type': 'string', 'description': 'ID from list_sub_agents'},
+      'task': {
+        'type': 'string',
+        'description': 'One specific task for the specialist',
+      },
+      'context': {
+        'type': 'object',
+        'description': 'Relevant task context only',
+      },
+    },
+    'required': ['agent_id', 'task'],
+    'additionalProperties': false,
   };
-  @override Future<ToolResult> execute(Map<String,dynamic> arguments)=>callback(arguments);
+  @override
+  Future<ToolResult> execute(Map<String, dynamic> arguments) =>
+      callback(arguments);
 }

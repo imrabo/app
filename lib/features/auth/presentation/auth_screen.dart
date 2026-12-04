@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:imrabo/core/di/locator.dart';
@@ -29,46 +31,101 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   void dispose() {
-    _name.dispose(); _email.dispose(); _phone.dispose();
-    _password.dispose(); _otp.dispose();
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _password.dispose();
+    _otp.dispose();
     super.dispose();
   }
 
   String _error(Object error) {
     if (error is DioException) {
       final data = error.response?.data;
-      if (data is Map && data['detail'] is String) return data['detail'] as String;
-      if (data is Map && data['message'] is String) return data['message'] as String;
-      if (error.response == null) return 'Unable to reach the ImRabo API. Check your connection and API URL configuration.';
+      if (data is Map && data['detail'] is String) {
+        return data['detail'] as String;
+      }
+      if (data is Map && data['message'] is String) {
+        return data['message'] as String;
+      }
+      if (error.response == null) {
+        return 'Unable to reach the ImRabo API. Check your connection and API URL configuration.';
+      }
     }
     return error.toString().replaceFirst('Exception: ', '');
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate() || _busy) return;
-    setState(() { _busy = true; _notice = null; });
+    setState(() {
+      _busy = true;
+      _notice = null;
+    });
     try {
       switch (_mode) {
         case _AuthMode.login:
           await _auth.login(email: _email.text, password: _password.text);
-          try { await locator<DeviceRegistrationService>().registerCurrentDevice(); } catch (_) { /* Device sync must not block sign-in. */ }
-          if (mounted) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.permissions, (_) => false);
+          try {
+            await locator<DeviceRegistrationService>().registerCurrentDevice();
+          } catch (_) {
+            /* Device sync must not block sign-in. */
+          }
+          if (mounted) {
+            unawaited(
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.permissions, (_) => false),
+            );
+          }
           break;
         case _AuthMode.register:
-          await _auth.register(name: _name.text, email: _email.text, password: _password.text, phoneNumber: _phone.text);
-          if (mounted) setState(() { _mode = _AuthMode.verify; _notice = 'A verification code was sent to your email.'; });
+          await _auth.register(
+            name: _name.text,
+            email: _email.text,
+            password: _password.text,
+            phoneNumber: _phone.text,
+          );
+          if (mounted) {
+            setState(() {
+              _mode = _AuthMode.verify;
+              _notice = 'A verification code was sent to your email.';
+            });
+          }
           break;
         case _AuthMode.verify:
           await _auth.verifyEmail(email: _email.text, otp: _otp.text);
-          if (mounted) setState(() { _mode = _AuthMode.login; _notice = 'Email verified. Sign in to continue.'; _otp.clear(); });
+          if (mounted) {
+            setState(() {
+              _mode = _AuthMode.login;
+              _notice = 'Email verified. Sign in to continue.';
+              _otp.clear();
+            });
+          }
           break;
         case _AuthMode.forgot:
           await _auth.forgotPassword(_email.text);
-          if (mounted) setState(() { _mode = _AuthMode.reset; _notice = 'If the account exists, a password reset code has been sent.'; });
+          if (mounted) {
+            setState(() {
+              _mode = _AuthMode.reset;
+              _notice =
+                  'If the account exists, a password reset code has been sent.';
+            });
+          }
           break;
         case _AuthMode.reset:
-          await _auth.resetPassword(email: _email.text, otp: _otp.text, newPassword: _password.text);
-          if (mounted) setState(() { _mode = _AuthMode.login; _notice = 'Password updated. Sign in with your new password.'; _otp.clear(); _password.clear(); });
+          await _auth.resetPassword(
+            email: _email.text,
+            otp: _otp.text,
+            newPassword: _password.text,
+          );
+          if (mounted) {
+            setState(() {
+              _mode = _AuthMode.login;
+              _notice = 'Password updated. Sign in with your new password.';
+              _otp.clear();
+              _password.clear();
+            });
+          }
           break;
       }
     } catch (error) {
@@ -94,21 +151,37 @@ class _AuthScreenState extends State<AuthScreen> {
     _AuthMode.reset => 'Update password',
   };
 
-  Widget _field(TextEditingController controller, String label, {bool secret = false, TextInputType? keyboard, String? Function(String?)? validator}) {
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool secret = false,
+    TextInputType? keyboard,
+    String? Function(String?)? validator,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextFormField(
         controller: controller,
         obscureText: secret && _obscure,
         keyboardType: keyboard,
-        validator: validator ?? (value) => value == null || value.trim().isEmpty ? '$label is required.' : null,
+        validator:
+            validator ??
+            (value) => value == null || value.trim().isEmpty
+                ? '$label is required.'
+                : null,
         decoration: InputDecoration(
           labelText: label,
           border: const OutlineInputBorder(),
-          suffixIcon: secret ? IconButton(
-            onPressed: () => setState(() => _obscure = !_obscure),
-            icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-          ) : null,
+          suffixIcon: secret
+              ? IconButton(
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  icon: Icon(
+                    _obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                )
+              : null,
         ),
       ),
     );
@@ -132,47 +205,152 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(height: 32),
                     Icon(Icons.auto_awesome, size: 44, color: scheme.primary),
                     const SizedBox(height: 18),
-                    Text(_title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      _title,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 8),
-                    Text('Use your ImRabo account to sync your workspace and access cloud features.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+                    Text(
+                      'Use your ImRabo account to sync your workspace and access cloud features.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                     const SizedBox(height: 28),
                     if (_mode == _AuthMode.register) ...[
                       _field(_name, 'Full name'),
-                      _field(_phone, 'Phone number', keyboard: TextInputType.phone, validator: (_) => null),
+                      _field(
+                        _phone,
+                        'Phone number',
+                        keyboard: TextInputType.phone,
+                        validator: (_) => null,
+                      ),
                     ],
                     if (_mode != _AuthMode.verify && _mode != _AuthMode.reset)
-                      _field(_email, 'Email address', keyboard: TextInputType.emailAddress, validator: (value) => value == null || !value.contains('@') ? 'Enter a valid email address.' : null),
-                    if (_mode == _AuthMode.login || _mode == _AuthMode.register || _mode == _AuthMode.reset)
-                      _field(_password, _mode == _AuthMode.reset ? 'New password' : 'Password', secret: true, validator: (value) => value == null || value.length < 8 ? 'Use at least 8 characters.' : null),
+                      _field(
+                        _email,
+                        'Email address',
+                        keyboard: TextInputType.emailAddress,
+                        validator: (value) =>
+                            value == null || !value.contains('@')
+                            ? 'Enter a valid email address.'
+                            : null,
+                      ),
+                    if (_mode == _AuthMode.login ||
+                        _mode == _AuthMode.register ||
+                        _mode == _AuthMode.reset)
+                      _field(
+                        _password,
+                        _mode == _AuthMode.reset ? 'New password' : 'Password',
+                        secret: true,
+                        validator: (value) => value == null || value.length < 8
+                            ? 'Use at least 8 characters.'
+                            : null,
+                      ),
                     if (_mode == _AuthMode.verify || _mode == _AuthMode.reset)
-                      _field(_otp, '6-digit verification code', keyboard: TextInputType.number, validator: (value) => value == null || !RegExp(r'^\d{6}$').hasMatch(value.trim()) ? 'Enter the 6-digit code.' : null),
+                      _field(
+                        _otp,
+                        '6-digit verification code',
+                        keyboard: TextInputType.number,
+                        validator: (value) =>
+                            value == null ||
+                                !RegExp(r'^\d{6}$').hasMatch(value.trim())
+                            ? 'Enter the 6-digit code.'
+                            : null,
+                      ),
                     if (_notice != null) ...[
                       Container(
                         padding: const EdgeInsets.all(12),
                         margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(10)),
-                        child: Text(_notice!, style: TextStyle(color: scheme.onSurface)),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          _notice!,
+                          style: TextStyle(color: scheme.onSurface),
+                        ),
                       ),
                     ],
                     FilledButton(
                       onPressed: _busy ? null : _submit,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_action),
+                        child: _busy
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(_action),
                       ),
                     ),
                     const SizedBox(height: 12),
                     if (_mode == _AuthMode.login) ...[
-                      TextButton(onPressed: () => setState(() { _mode = _AuthMode.register; _notice = null; }), child: const Text('Create an account')),
-                      TextButton(onPressed: () => setState(() { _mode = _AuthMode.forgot; _notice = null; }), child: const Text('Forgot password?')),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _mode = _AuthMode.register;
+                          _notice = null;
+                        }),
+                        child: const Text('Create an account'),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _mode = _AuthMode.forgot;
+                          _notice = null;
+                        }),
+                        child: const Text('Forgot password?'),
+                      ),
                     ] else if (_mode == _AuthMode.verify) ...[
-                      TextButton(onPressed: () async { try { await _auth.resendVerification(_email.text); if (mounted) setState(() => _notice = 'A new verification code was requested.'); } catch (e) { if (mounted) setState(() => _notice = _error(e)); } }, child: const Text('Resend verification code')),
-                      TextButton(onPressed: () => setState(() { _mode = _AuthMode.login; _notice = null; }), child: const Text('Back to sign in')),
+                      TextButton(
+                        onPressed: () async {
+                          try {
+                            await _auth.resendVerification(_email.text);
+                            if (mounted) {
+                              setState(
+                                () => _notice =
+                                    'A new verification code was requested.',
+                              );
+                            }
+                          } catch (e) {
+                            if (mounted) setState(() => _notice = _error(e));
+                          }
+                        },
+                        child: const Text('Resend verification code'),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _mode = _AuthMode.login;
+                          _notice = null;
+                        }),
+                        child: const Text('Back to sign in'),
+                      ),
                     ] else if (_mode == _AuthMode.reset) ...[
-                      TextButton(onPressed: () => setState(() { _mode = _AuthMode.forgot; _notice = null; }), child: const Text('Request another code')),
-                      TextButton(onPressed: () => setState(() { _mode = _AuthMode.login; _notice = null; }), child: const Text('Back to sign in')),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _mode = _AuthMode.forgot;
+                          _notice = null;
+                        }),
+                        child: const Text('Request another code'),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _mode = _AuthMode.login;
+                          _notice = null;
+                        }),
+                        child: const Text('Back to sign in'),
+                      ),
                     ] else ...[
-                      TextButton(onPressed: () => setState(() { _mode = _AuthMode.login; _notice = null; }), child: const Text('Back to sign in')),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _mode = _AuthMode.login;
+                          _notice = null;
+                        }),
+                        child: const Text('Back to sign in'),
+                      ),
                     ],
                   ],
                 ),

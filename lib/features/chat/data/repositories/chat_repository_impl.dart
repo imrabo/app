@@ -1,7 +1,7 @@
 import 'package:imrabo/core/agent/agent_loop.dart';
 import 'package:imrabo/core/agent/agent_request.dart';
-import 'package:imrabo/core/logging/logger.dart';
 import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/core/logging/logger.dart';
 import 'package:imrabo/core/services/activity/activity_local_data_source.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
 
@@ -16,10 +16,7 @@ class ChatRepositoryImpl implements ChatRepository {
   final ChatLocalDataSource localDataSource;
   final AgentLoop agentLoop;
 
-  ChatRepositoryImpl({
-    required this.localDataSource,
-    required this.agentLoop,
-  });
+  ChatRepositoryImpl({required this.localDataSource, required this.agentLoop});
 
   @override
   Future<List<ChatMessage>> getMessages(String conversationId) =>
@@ -27,9 +24,9 @@ class ChatRepositoryImpl implements ChatRepository {
 
   @override
   Future<List<ToolExecution>> getToolExecutions(String conversationId) async =>
-      (await localDataSource.getToolExecutions(conversationId))
-          .map((execution) => execution.toEntity())
-          .toList();
+      (await localDataSource.getToolExecutions(
+        conversationId,
+      )).map((execution) => execution.toEntity()).toList();
 
   @override
   Future<ChatMessage> sendMessage({required ChatMessage message}) async {
@@ -39,8 +36,19 @@ class ChatRepositoryImpl implements ChatRepository {
     if (content.isEmpty && !hasAttachments) {
       throw ArgumentError('Add a message or at least one attachment.');
     }
-    final requestId=_generateId();
-    await locator<ActivityLocalDataSource>().record(conversationId:message.conversationId,requestId:requestId,type:'chat',title:'User message sent',status:'success',details:{'messageId':message.id,'contentLength':content.length,'attachments':hasAttachments});
+    final requestId = _generateId();
+    await locator<ActivityLocalDataSource>().record(
+      conversationId: message.conversationId,
+      requestId: requestId,
+      type: 'chat',
+      title: 'User message sent',
+      status: 'success',
+      details: {
+        'messageId': message.id,
+        'contentLength': content.length,
+        'attachments': hasAttachments,
+      },
+    );
     try {
       final response = await agentLoop.run(
         AgentRequest(
@@ -51,7 +59,18 @@ class ChatRepositoryImpl implements ChatRepository {
         ),
       );
       final now = DateTime.now();
-      await locator<ActivityLocalDataSource>().record(conversationId:message.conversationId,requestId:requestId,type:'chat',title:'Assistant response generated',status:'success',details:{'responseLength':response.content.length,'agent':response.metadata,'toolCount':response.executions.length});
+      await locator<ActivityLocalDataSource>().record(
+        conversationId: message.conversationId,
+        requestId: requestId,
+        type: 'chat',
+        title: 'Assistant response generated',
+        status: 'success',
+        details: {
+          'responseLength': response.content.length,
+          'agent': response.metadata,
+          'toolCount': response.executions.length,
+        },
+      );
       final assistantMessage = ChatMessageModel(
         id: _generateId(),
         conversationId: message.conversationId,
@@ -66,21 +85,30 @@ class ChatRepositoryImpl implements ChatRepository {
       await saveMessage(assistantMessage);
       for (var index = 0; index < response.executions.length; index++) {
         final execution = response.executions[index];
-        await saveToolExecution(ToolExecution(
-          id: '${message.id}-${index + 1}',
-          conversationId: message.conversationId,
-          messageId: assistantMessage.id,
-          toolName: execution.capabilityId,
-          arguments: execution.arguments,
-          result: execution.result,
-          error: execution.error,
-          startedAt: execution.startedAt,
-          completedAt: execution.completedAt,
-        ));
+        await saveToolExecution(
+          ToolExecution(
+            id: '${message.id}-${index + 1}',
+            conversationId: message.conversationId,
+            messageId: assistantMessage.id,
+            toolName: execution.capabilityId,
+            arguments: execution.arguments,
+            result: execution.result,
+            error: execution.error,
+            startedAt: execution.startedAt,
+            completedAt: execution.completedAt,
+          ),
+        );
       }
       return assistantMessage;
     } catch (error, stackTrace) {
-      await locator<ActivityLocalDataSource>().record(conversationId:message.conversationId,requestId:requestId,type:'error',title:'Assistant response failed',status:'error',details:{'error':error.toString()});
+      await locator<ActivityLocalDataSource>().record(
+        conversationId: message.conversationId,
+        requestId: requestId,
+        type: 'error',
+        title: 'Assistant response failed',
+        status: 'error',
+        details: {'error': error.toString()},
+      );
       logger.error(
         'Failed to generate assistant response',
         metadata: {
@@ -98,10 +126,8 @@ class ChatRepositoryImpl implements ChatRepository {
       localDataSource.saveMessage(ChatMessageModel.fromEntity(message));
 
   @override
-  Future<void> saveToolExecution(ToolExecution execution) =>
-      localDataSource.saveToolExecution(
-        ToolExecutionModel.fromEntity(execution),
-      );
+  Future<void> saveToolExecution(ToolExecution execution) => localDataSource
+      .saveToolExecution(ToolExecutionModel.fromEntity(execution));
 
   String _generateId() =>
       '${DateTime.now().microsecondsSinceEpoch}-${Object().hashCode}';

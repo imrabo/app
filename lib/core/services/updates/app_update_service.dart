@@ -2,7 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class AppUpdateInfo {
-  final String currentVersion, latestVersion, minimumSupportedVersion, releaseNotes;
+  final String currentVersion,
+      latestVersion,
+      minimumSupportedVersion,
+      releaseNotes;
   final Uri? downloadUri, releaseNotesUri;
   final bool updateAvailable, updateRequired;
 

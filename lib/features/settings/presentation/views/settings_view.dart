@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
 import 'package:imrabo/features/settings/data/enums/theme_mode_enum.dart';
-import 'package:imrabo/routes.dart';
 import 'package:imrabo/features/settings/presentation/widgets/app_update_card.dart';
 import 'package:imrabo/features/settings/presentation/widgets/floating_assistant_card.dart';
+import 'package:imrabo/routes.dart';
+
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
 import '../bloc/settings_state.dart';
@@ -28,7 +29,10 @@ class _SettingsViewState extends State<SettingsView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings'), actions: const [HelpAppBarAction()]),
+      appBar: AppBar(
+        title: const Text('Settings'),
+        actions: const [HelpAppBarAction()],
+      ),
       body: BlocBuilder<SettingsBloc, SettingsState>(
         builder: (context, state) {
           if (state.status == SettingsStatus.loading ||
@@ -176,9 +180,13 @@ class _SettingsViewState extends State<SettingsView> {
                 child: ListTile(
                   leading: const Icon(Icons.storage_rounded),
                   title: const Text('Saved LLM configurations'),
-                  subtitle: const Text('Manage local provider and model profiles.'),
+                  subtitle: const Text(
+                    'Manage local provider and model profiles.',
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.llmConfigurations),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pushNamed(AppRoutes.llmConfigurations),
                 ),
               ),
               const SizedBox(height: 16),
@@ -186,13 +194,18 @@ class _SettingsViewState extends State<SettingsView> {
               const AppUpdateCard(),
               const SizedBox(height: 16),
               const _SectionTitle(title: 'Marketplace'),
-              Card(child: ListTile(
-                leading: const Icon(Icons.storefront_outlined),
-                title: const Text('Browse marketplace'),
-                subtitle: const Text('Discover connectors and specialist sub-agents.'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).pushNamed(AppRoutes.marketplace),
-              )),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: const Text('Browse marketplace'),
+                  subtitle: const Text(
+                    'Discover connectors and specialist sub-agents.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.marketplace),
+                ),
+              ),
               const SizedBox(height: 16),
               const _SectionTitle(title: 'Tools & integrations'),
               Card(
@@ -228,20 +241,29 @@ class _SettingsViewState extends State<SettingsView> {
                 child: ListTile(
                   leading: const Icon(Icons.smart_toy_outlined),
                   title: const Text('Sub-Agents'),
-                  subtitle: const Text('Create and manage specialist agents available to the Main Agent.'),
+                  subtitle: const Text(
+                    'Create and manage specialist agents available to the Main Agent.',
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.subAgents),
+                  onTap: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.subAgents),
                 ),
               ),
               const SizedBox(height: 16),
               const _SectionTitle(title: 'Configuration'),
-              Card(child: ListTile(
-                leading: const Icon(Icons.tune_rounded),
-                title: const Text('Configuration center'),
-                subtitle: const Text('Manage execution policies and all externally configured capabilities.'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).pushNamed(AppRoutes.configurationCenter),
-              )),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.tune_rounded),
+                  title: const Text('Configuration center'),
+                  subtitle: const Text(
+                    'Manage execution policies and all externally configured capabilities.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pushNamed(AppRoutes.configurationCenter),
+                ),
+              ),
               const SizedBox(height: 16),
               const _SectionTitle(title: 'Support'),
               Card(
@@ -250,7 +272,8 @@ class _SettingsViewState extends State<SettingsView> {
                   title: const Text('Help & feedback'),
                   subtitle: const Text('Contact support by email.'),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.helpFeedback),
+                  onTap: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.helpFeedback),
                 ),
               ),
             ],

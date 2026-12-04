@@ -5,13 +5,7 @@ class ToolResult {
 
   const ToolResult({required this.success, this.data, this.error});
 
-  const ToolResult.success(dynamic data)
-    : success = true,
-      data = data,
-      error = null;
+  const ToolResult.success(this.data) : success = true, error = null;
 
-  const ToolResult.failure(String error)
-    : success = false,
-      data = null,
-      error = error;
+  const ToolResult.failure(String this.error) : success = false, data = null;
 }

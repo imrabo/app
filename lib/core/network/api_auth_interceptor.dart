@@ -9,10 +9,10 @@ class ApiAuthInterceptor extends Interceptor {
     required Dio refreshDio,
     required SecureStorageService secureStorage,
     required String baseUrl,
-  })  : _apiDio = apiDio,
-        _refreshDio = refreshDio,
-        _secureStorage = secureStorage,
-        _apiBaseUri = Uri.parse(baseUrl);
+  }) : _apiDio = apiDio,
+       _refreshDio = refreshDio,
+       _secureStorage = secureStorage,
+       _apiBaseUri = Uri.parse(baseUrl);
 
   final Dio _apiDio;
   final Dio _refreshDio;
@@ -48,7 +48,8 @@ class ApiAuthInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final request = err.requestOptions;
-    final isAuthRequest = request.path.contains('/auth-user/login') ||
+    final isAuthRequest =
+        request.path.contains('/auth-user/login') ||
         request.path.contains('/auth-user/register') ||
         request.path.contains('/auth-user/refresh') ||
         request.path.contains('/auth-user/verify-email');

@@ -1,9 +1,4 @@
-enum LlmMessageRole {
-  system,
-  user,
-  assistant,
-  tool,
-}
+enum LlmMessageRole { system, user, assistant, tool }
 
 class LlmMessage {
   final LlmMessageRole role;
@@ -25,17 +20,11 @@ class LlmMessage {
   });
 
   factory LlmMessage.system(String content) {
-    return LlmMessage(
-      role: LlmMessageRole.system,
-      content: content,
-    );
+    return LlmMessage(role: LlmMessageRole.system, content: content);
   }
 
   factory LlmMessage.user(dynamic content) {
-    return LlmMessage(
-      role: LlmMessageRole.user,
-      content: content,
-    );
+    return LlmMessage(role: LlmMessageRole.user, content: content);
   }
 
   factory LlmMessage.assistant(

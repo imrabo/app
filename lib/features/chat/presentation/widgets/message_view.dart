@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/core/services/audio/tts_service.dart';
+import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
 import 'package:imrabo/features/chat/domain/entities/tool_execution.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -118,7 +118,10 @@ class _MessageItem extends StatelessWidget {
     if (isUser) {
       final rawAttachments = metadata?['attachments'];
       final attachments = rawAttachments is List
-          ? rawAttachments.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
+          ? rawAttachments
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
           : const <Map<String, dynamic>>[];
       return _UserMessage(content: content, attachments: attachments);
     }
@@ -596,7 +599,9 @@ class _UserMessage extends StatelessWidget {
             if (content.isNotEmpty)
               SelectableText(
                 content,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(height: 1.5),
               ),
             if (attachments.isNotEmpty) ...[
               if (content.isNotEmpty) const SizedBox(height: 10),
@@ -662,7 +667,9 @@ class _AttachmentLabel extends StatelessWidget {
         children: [
           Icon(icon, size: 18),
           const SizedBox(width: 8),
-          Flexible(child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis)),
+          Flexible(
+            child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
         ],
       ),
     );
@@ -677,15 +684,19 @@ class _OsmMapResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final lat = _asDouble(data['lat']);
     final lon = _asDouble(data['lon']);
-    if (lat == null || lat < -90 || lat > 90 || lon == null || lon < -180 || lon > 180) {
+    if (lat == null ||
+        lat < -90 ||
+        lat > 90 ||
+        lon == null ||
+        lon < -180 ||
+        lon > 180) {
       return const SizedBox.shrink();
     }
     final zoom = (_asDouble(data['zoom'])?.round() ?? 16).clamp(2, 19);
-    final mapUri = Uri.https(
-      'www.openstreetmap.org',
-      '/',
-      {'mlat': lat.toString(), 'mlon': lon.toString()},
-    ).replace(fragment: 'map=$zoom/$lat/$lon');
+    final mapUri = Uri.https('www.openstreetmap.org', '/', {
+      'mlat': lat.toString(),
+      'mlon': lon.toString(),
+    }).replace(fragment: 'map=$zoom/$lat/$lon');
     final title = data['title']?.toString().trim();
     final description = data['description']?.toString().trim();
 
@@ -706,23 +717,33 @@ class _OsmMapResultCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title == null || title.isEmpty ? 'Map location' : title, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  title == null || title.isEmpty ? 'Map location' : title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 if (description != null && description.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(description),
                 ],
                 const SizedBox(height: 4),
-                Text('${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)}', style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  '${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.tonalIcon(
-                    onPressed: () => launchUrl(mapUri, mode: LaunchMode.externalApplication),
+                    onPressed: () =>
+                        launchUrl(mapUri, mode: LaunchMode.externalApplication),
                     icon: const Icon(Icons.open_in_new, size: 16),
                     label: const Text('Open in OpenStreetMap'),
                   ),
                 ),
-                const Text('Map data © OpenStreetMap contributors', style: TextStyle(fontSize: 10)),
+                const Text(
+                  'Map data © OpenStreetMap contributors',
+                  style: TextStyle(fontSize: 10),
+                ),
               ],
             ),
           ),
@@ -747,7 +768,10 @@ class _InteractiveActionCard extends StatelessWidget {
     final description = data['description']?.toString().trim() ?? '';
     final label = data['action_label']?.toString().trim() ?? 'Open';
     final uri = Uri.tryParse(data['url']?.toString() ?? '');
-    if (title.isEmpty || uri == null || !{'http', 'https'}.contains(uri.scheme) || uri.host.isEmpty) {
+    if (title.isEmpty ||
+        uri == null ||
+        !{'http', 'https'}.contains(uri.scheme) ||
+        uri.host.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -757,7 +781,10 @@ class _InteractiveActionCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            Icon(Icons.open_in_new, color: Theme.of(context).colorScheme.primary),
+            Icon(
+              Icons.open_in_new,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -766,14 +793,18 @@ class _InteractiveActionCard extends StatelessWidget {
                   Text(title, style: Theme.of(context).textTheme.titleSmall),
                   if (description.isNotEmpty) ...[
                     const SizedBox(height: 3),
-                    Text(description, style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      description,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ],
               ),
             ),
             const SizedBox(width: 8),
             TextButton(
-              onPressed: () => launchUrl(uri, mode: LaunchMode.externalApplication),
+              onPressed: () =>
+                  launchUrl(uri, mode: LaunchMode.externalApplication),
               child: Text(label.isEmpty ? 'Open' : label),
             ),
           ],
@@ -786,7 +817,8 @@ class _InteractiveActionCard extends StatelessWidget {
 class _AssistantMessage extends StatefulWidget {
   final String content;
   const _AssistantMessage({required this.content});
-  @override State<_AssistantMessage> createState() => _AssistantMessageState();
+  @override
+  State<_AssistantMessage> createState() => _AssistantMessageState();
 }
 
 class _AssistantMessageState extends State<_AssistantMessage> {
@@ -822,8 +854,14 @@ class _AssistantMessageState extends State<_AssistantMessage> {
     final cardPattern = RegExp(r'```imrabo_card\s*([\s\S]*?)```');
     final maps = _extractBlocks(mapPattern, content);
     final cards = _extractBlocks(cardPattern, content);
-    final markdown = content.replaceAll(mapPattern, '').replaceAll(cardPattern, '').trim();
-    final speechText = markdown.replaceAll(RegExp(r'[*#>`_~]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final markdown = content
+        .replaceAll(mapPattern, '')
+        .replaceAll(cardPattern, '')
+        .trim();
+    final speechText = markdown
+        .replaceAll(RegExp(r'[*#>`_~]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -842,17 +880,26 @@ class _AssistantMessageState extends State<_AssistantMessage> {
                 onTapLink: (text, href, title) async {
                   if (href == null) return;
                   final uri = Uri.tryParse(href);
-                  if (uri == null || !{'http', 'https'}.contains(uri.scheme)) return;
+                  if (uri == null || !{'http', 'https'}.contains(uri.scheme)) {
+                    return;
+                  }
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 },
                 styleSheet: _markdownStyle(context),
               ),
             if (speechText.isNotEmpty)
-              Align(alignment:Alignment.centerLeft,child:TextButton.icon(
-                onPressed:()=>_toggleSpeech(speechText),
-                icon:Icon(_speaking?Icons.stop_circle_outlined:Icons.volume_up_outlined),
-                label:Text(_speaking?'Stop reading':'Read aloud'),
-              )),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => _toggleSpeech(speechText),
+                  icon: Icon(
+                    _speaking
+                        ? Icons.stop_circle_outlined
+                        : Icons.volume_up_outlined,
+                  ),
+                  label: Text(_speaking ? 'Stop reading' : 'Read aloud'),
+                ),
+              ),
           ],
         ),
       ),

@@ -1,7 +1,8 @@
 import 'dart:convert';
 
-import '../models/mcp_tool.dart';
 import 'package:dio/dio.dart';
+
+import '../models/mcp_tool.dart';
 
 abstract interface class McpClient {
   Future<void> connect();
@@ -10,10 +11,7 @@ abstract interface class McpClient {
 
   Future<List<McpTool>> listTools();
 
-  Future<McpToolResult> callTool(
-    String name,
-    Map<String, dynamic> arguments,
-  );
+  Future<McpToolResult> callTool(String name, Map<String, dynamic> arguments);
 }
 
 class McpToolResult {
@@ -173,12 +171,14 @@ class McpStreamableHttpClient implements McpClient {
       options: Options(
         headers: headers,
         responseType: ResponseType.plain,
-        validateStatus: (status) => status != null && status >= 200 && status < 300,
+        validateStatus: (status) =>
+            status != null && status >= 200 && status < 300,
       ),
     );
     final sessionHeader = response.headers.value('Mcp-Session-Id');
     if (sessionHeader != null) _sessionId = sessionHeader;
-    if (allowEmpty && (response.data == null || response.data.toString().isEmpty)) {
+    if (allowEmpty &&
+        (response.data == null || response.data.toString().isEmpty)) {
       return response;
     }
     return response;

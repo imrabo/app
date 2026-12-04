@@ -13,9 +13,6 @@ class ConnectivityCapability {
     final type = await service.networkType;
     final online = await service.isOnline;
 
-    return {
-      'online': online,
-      'networkType': type.name,
-    };
+    return {'online': online, 'networkType': type.name};
   }
 }

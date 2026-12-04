@@ -11,10 +11,13 @@ class ConnectorRuntime {
   final ToolRegistry registry;
   final SecureStorageService secureStorage;
   final Dio dio;
-  final Map<String,List<String>> _registeredByConnector = {};
+  final Map<String, List<String>> _registeredByConnector = {};
 
-  ConnectorRuntime({required this.registry, required this.secureStorage, Dio? dio})
-      : dio = dio ?? Dio();
+  ConnectorRuntime({
+    required this.registry,
+    required this.secureStorage,
+    Dio? dio,
+  }) : dio = dio ?? Dio();
 
   void register(ConnectorDefinition definition) {
     if (definition.type == ConnectorType.mcp) {
@@ -27,13 +30,21 @@ class ConnectorRuntime {
         final tool = ApiConnectorTool(
           connectorId: definition.id,
           toolName: '${definition.id}__${config['name'] as String}',
-          toolDescription: config['description'] as String? ?? definition.description,
-          schema: Map<String,dynamic>.from(config['inputSchema'] as Map? ?? const {'type':'object','properties':{}}),
+          toolDescription:
+              config['description'] as String? ?? definition.description,
+          schema: Map<String, dynamic>.from(
+            config['inputSchema'] as Map? ??
+                const {'type': 'object', 'properties': {}},
+          ),
           baseUrl: definition.connection['baseUrl'] as String,
           method: (config['method'] as String).toUpperCase(),
           path: config['path'] as String,
-          headers: Map<String,dynamic>.from(config['headers'] as Map? ?? const {}),
-          queryParams: Map<String,dynamic>.from(config['queryParams'] as Map? ?? const {}),
+          headers: Map<String, dynamic>.from(
+            config['headers'] as Map? ?? const {},
+          ),
+          queryParams: Map<String, dynamic>.from(
+            config['queryParams'] as Map? ?? const {},
+          ),
           bodyTemplate: config['body'],
           auth: definition.auth,
           secureStorage: secureStorage,
@@ -57,7 +68,9 @@ class ConnectorRuntime {
   void unregister(String connectorId) {
     final names = <String>{
       ...?_registeredByConnector.remove(connectorId),
-      ...registry.all.where((tool) => tool.name.startsWith('${connectorId}__')).map((tool) => tool.name),
+      ...registry.all
+          .where((tool) => tool.name.startsWith('${connectorId}__'))
+          .map((tool) => tool.name),
     };
     for (final name in names) {
       // Builtin tools belong to the app registry and must never be removed

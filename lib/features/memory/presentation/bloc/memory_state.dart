@@ -35,9 +35,7 @@ class MemoryState {
       status: status ?? this.status,
       memories: memories ?? this.memories,
       searchQuery: searchQuery ?? this.searchQuery,
-      errorMessage: clearError
-          ? null
-          : errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 }

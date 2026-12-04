@@ -2,22 +2,21 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path/path.dart' as path;
-import 'package:path_provider/path_provider.dart';
-
-import 'package:imrabo/core/widgets/app_toaster.dart';
 import 'package:imrabo/core/di/locator.dart';
-import 'package:imrabo/core/services/voice/speech_to_text_service.dart';
 import 'package:imrabo/core/services/permissions/permission_service.dart';
+import 'package:imrabo/core/services/voice/speech_to_text_service.dart';
+import 'package:imrabo/core/widgets/app_toaster.dart';
+import 'package:imrabo/core/widgets/help_app_bar_action.dart';
 import 'package:imrabo/features/chat/data/enums/chat_message_type_enum.dart';
 import 'package:imrabo/features/chat/domain/entities/chat_message.dart';
 import 'package:imrabo/features/conversation/presentation/bloc/conversation_bloc.dart';
 import 'package:imrabo/features/conversation/presentation/bloc/conversation_event.dart';
 import 'package:imrabo/features/conversation/presentation/bloc/conversation_state.dart';
 import 'package:imrabo/features/conversation/presentation/widgets/conversation_drawer.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 
 import '../bloc/chat_bloc.dart';
 import '../bloc/chat_event.dart';
@@ -67,7 +66,9 @@ class _ChatViewState extends State<ChatView> {
         .selectedConversation
         ?.id;
 
-    if ((content.isEmpty && _attachments.isEmpty) || conversationId == null) return;
+    if ((content.isEmpty && _attachments.isEmpty) || conversationId == null) {
+      return;
+    }
 
     final now = DateTime.now();
 
@@ -110,7 +111,10 @@ class _ChatViewState extends State<ChatView> {
       if (permission != AppPermissionStatus.granted &&
           permission != AppPermissionStatus.limited) {
         if (mounted) {
-          AppToast.error(context, 'Microphone permission is required for voice input.');
+          AppToast.error(
+            context,
+            'Microphone permission is required for voice input.',
+          );
         }
         return;
       }
@@ -132,7 +136,10 @@ class _ChatViewState extends State<ChatView> {
           });
           if (isFinal) {
             speech.stopListening();
-            AppToast.success(context, 'Voice input transcribed. Review and send your message.');
+            AppToast.success(
+              context,
+              'Voice input transcribed. Review and send your message.',
+            );
           }
         },
       );
@@ -154,7 +161,9 @@ class _ChatViewState extends State<ChatView> {
             ListTile(
               leading: const Icon(Icons.folder_open_outlined),
               title: const Text('Choose files'),
-              subtitle: const Text('Images, videos, documents, and other files'),
+              subtitle: const Text(
+                'Images, videos, documents, and other files',
+              ),
               onTap: () => Navigator.pop(context, 'files'),
             ),
             ListTile(
@@ -201,7 +210,9 @@ class _ChatViewState extends State<ChatView> {
     required int sizeBytes,
   }) async {
     if (sizeBytes > 50 * 1024 * 1024) {
-      if (mounted) AppToast.error(context, '$name exceeds the 50 MB attachment limit.');
+      if (mounted) {
+        AppToast.error(context, '$name exceeds the 50 MB attachment limit.');
+      }
       return;
     }
     final directory = await _attachmentDirectory();
@@ -241,7 +252,9 @@ class _ChatViewState extends State<ChatView> {
           sizeBytes: picked.size,
         );
       }
-      if (mounted) AppToast.success(context, 'Selected files were added to the message.');
+      if (mounted) {
+        AppToast.success(context, 'Selected files were added to the message.');
+      }
     } catch (error) {
       if (mounted) AppToast.error(context, 'Could not attach files: $error');
     }
@@ -261,7 +274,10 @@ class _ChatViewState extends State<ChatView> {
       );
     } catch (error) {
       if (mounted) {
-        AppToast.error(context, 'Could not capture a photo. Check camera permission and device support: $error');
+        AppToast.error(
+          context,
+          'Could not capture a photo. Check camera permission and device support: $error',
+        );
       }
     }
   }
@@ -280,7 +296,10 @@ class _ChatViewState extends State<ChatView> {
       );
     } catch (error) {
       if (mounted) {
-        AppToast.error(context, 'Could not record video. Check camera/microphone permission and device support: $error');
+        AppToast.error(
+          context,
+          'Could not record video. Check camera/microphone permission and device support: $error',
+        );
       }
     }
   }
@@ -464,7 +483,8 @@ class _ChatViewState extends State<ChatView> {
                   if (_attachments.isNotEmpty)
                     _PendingAttachments(
                       attachments: _attachments,
-                      onRemove: (index) => setState(() => _attachments.removeAt(index)),
+                      onRemove: (index) =>
+                          setState(() => _attachments.removeAt(index)),
                     ),
 
                   // Message composer.
@@ -667,10 +687,16 @@ class _MessageComposer extends StatelessWidget {
                           ),
 
                           IconButton(
-                            tooltip: isVoiceListening ? 'Stop voice input' : 'Start voice input',
+                            tooltip: isVoiceListening
+                                ? 'Stop voice input'
+                                : 'Start voice input',
                             onPressed: enabled ? onToggleVoice : null,
                             color: isVoiceListening ? colorScheme.error : null,
-                            icon: Icon(isVoiceListening ? Icons.stop_circle_outlined : Icons.mic_none_rounded),
+                            icon: Icon(
+                              isVoiceListening
+                                  ? Icons.stop_circle_outlined
+                                  : Icons.mic_none_rounded,
+                            ),
                           ),
 
                           IconButton(
@@ -683,8 +709,10 @@ class _MessageComposer extends StatelessWidget {
                           ValueListenableBuilder<TextEditingValue>(
                             valueListenable: controller,
                             builder: (context, value, child) {
-                              final canSend = enabled &&
-                                  (value.text.trim().isNotEmpty || hasAttachments);
+                              final canSend =
+                                  enabled &&
+                                  (value.text.trim().isNotEmpty ||
+                                      hasAttachments);
 
                               return AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 180),
@@ -786,9 +814,14 @@ class _PendingAttachments extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final item = attachments[index];
-          final isImage = (item['mimeType']?.toString() ?? '').startsWith('image/');
+          final isImage = (item['mimeType']?.toString() ?? '').startsWith(
+            'image/',
+          );
           return InputChip(
-            avatar: Icon(isImage ? Icons.image_outlined : Icons.insert_drive_file_outlined, size: 18),
+            avatar: Icon(
+              isImage ? Icons.image_outlined : Icons.insert_drive_file_outlined,
+              size: 18,
+            ),
             label: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 160),
               child: Text(

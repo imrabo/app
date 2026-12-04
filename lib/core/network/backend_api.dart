@@ -6,12 +6,25 @@ class BackendApi {
   BackendApi(this._dio);
   final Dio _dio;
 
+  dynamic _unwrap(dynamic body) {
+    if (body is Map && body.containsKey('success')) {
+      if (body['success'] == false) {
+        throw DioException(
+          requestOptions: RequestOptions(path: ''),
+          message: body['message']?.toString() ?? 'The API request failed.',
+        );
+      }
+      return body['data'];
+    }
+    return body;
+  }
+
   Future<T> _get<T>(String path, [Map<String, dynamic>? query]) async =>
-      (await _dio.get<T>(path, queryParameters: query)).data as T;
+      _unwrap((await _dio.get<dynamic>(path, queryParameters: query)).data) as T;
   Future<T> _post<T>(String path, [Object? data, Map<String, dynamic>? query]) async =>
-      (await _dio.post<T>(path, data: data, queryParameters: query)).data as T;
+      _unwrap((await _dio.post<dynamic>(path, data: data, queryParameters: query)).data) as T;
   Future<T> _patch<T>(String path, Object data) async =>
-      (await _dio.patch<T>(path, data: data)).data as T;
+      _unwrap((await _dio.patch<dynamic>(path, data: data)).data) as T;
   Future<void> _delete(String path) async {
     await _dio.delete<dynamic>(path);
   }

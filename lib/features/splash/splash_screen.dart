@@ -1,6 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/features/auth/data/auth_service.dart';
+import 'package:imrabo/features/devices/data/device_registration_service.dart';
+import 'package:imrabo/core/network/api_auth_interceptor.dart';
+import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 
 // import 'package:imrabo/core/routing/app_routes.dart';
 import 'package:imrabo/routes.dart';
@@ -50,7 +55,28 @@ class _SplashScreenState extends State<SplashScreen>
       return;
     }
 
-    Navigator.of(context).pushReplacementNamed(AppRoutes.permissions);
+    _restoreAndContinue();
+  }
+
+  Future<void> _restoreAndContinue() async {
+    var authenticated = false;
+    try {
+      authenticated = await locator<AuthService>().restoreSession() != null;
+      if (authenticated) {
+        try { await locator<DeviceRegistrationService>().registerCurrentDevice(); } catch (_) { /* Offline device sync is retried next launch. */ }
+      }
+    } catch (_) {
+      // An existing secure access token permits local-first startup during a
+      // temporary outage. The next protected API request will refresh it.
+      final token = await locator<SecureStorageService>().read(
+        key: ApiAuthInterceptor.accessTokenKey,
+      );
+      authenticated = token != null && token.isNotEmpty;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(
+      authenticated ? AppRoutes.permissions : AppRoutes.auth,
+    );
   }
 
   @override

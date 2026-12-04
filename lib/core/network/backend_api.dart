@@ -6,7 +6,7 @@ class BackendApi {
   BackendApi(this._dio);
   final Dio _dio;
 
-  dynamic _unwrap(dynamic body) {
+  void _ensureConfigured() {\n    if (_dio.options.baseUrl.contains('api.invalid')) {\n      throw StateError('ImRabo API URL is not configured. Set IMRABO_API_BASE_URL at build time.');\n    }\n  }\n\n  dynamic _unwrap(dynamic body) {
     if (body is Map && body.containsKey('success')) {
       if (body['success'] == false) {
         throw DioException(
@@ -19,13 +19,20 @@ class BackendApi {
     return body;
   }
 
-  Future<T> _get<T>(String path, [Map<String, dynamic>? query]) async =>
-      _unwrap((await _dio.get<dynamic>(path, queryParameters: query)).data) as T;
-  Future<T> _post<T>(String path, [Object? data, Map<String, dynamic>? query]) async =>
-      _unwrap((await _dio.post<dynamic>(path, data: data, queryParameters: query)).data) as T;
-  Future<T> _patch<T>(String path, Object data) async =>
-      _unwrap((await _dio.patch<dynamic>(path, data: data)).data) as T;
+  Future<T> _get<T>(String path, [Map<String, dynamic>? query]) async {
+    _ensureConfigured();
+    return _unwrap((await _dio.get<dynamic>(path, queryParameters: query)).data) as T;
+  }
+  Future<T> _post<T>(String path, [Object? data, Map<String, dynamic>? query]) async {
+    _ensureConfigured();
+    return _unwrap((await _dio.post<dynamic>(path, data: data, queryParameters: query)).data) as T;
+  }
+  Future<T> _patch<T>(String path, Object data) async {
+    _ensureConfigured();
+    return _unwrap((await _dio.patch<dynamic>(path, data: data)).data) as T;
+  }
   Future<void> _delete(String path) async {
+    _ensureConfigured();
     await _dio.delete<dynamic>(path);
   }
 
@@ -70,12 +77,6 @@ class BackendApi {
       _patch('/sub-agents/agents/$id', data);
   Future<void> deleteSubAgent(String id) =>
       _delete('/sub-agents/agents/$id');
-
-  // Connectors
-  Future<List<dynamic>> connectors([Map<String, dynamic>? filters]) async =>
-      await _get<List<dynamic>>('/connectors', filters);
-  Future<Map<String, dynamic>> connector(String id) =>
-      _get('/connectors/$id');
 
   // Conversations and messages
   Future<List<dynamic>> conversations() async =>

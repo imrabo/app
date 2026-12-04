@@ -1,33 +1,43 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/secure_storage/secure_storage_service.dart';
 
-/// Adds the customer access token to requests and refreshes it once after a 401.
-/// Refresh tokens are held by the platform cookie jar; they are never exposed
-/// to Dart or stored as application data.
+/// Adds customer bearer tokens only to ImRabo API requests and performs one
+/// refresh attempt after an expired access token.
 class ApiAuthInterceptor extends Interceptor {
   ApiAuthInterceptor({
     required Dio apiDio,
     required Dio refreshDio,
-    required FlutterSecureStorage secureStorage,
+    required SecureStorageService secureStorage,
+    required String baseUrl,
   })  : _apiDio = apiDio,
         _refreshDio = refreshDio,
-        _secureStorage = secureStorage;
+        _secureStorage = secureStorage,
+        _apiBaseUri = Uri.parse(baseUrl);
 
   final Dio _apiDio;
   final Dio _refreshDio;
-  final FlutterSecureStorage _secureStorage;
+  final SecureStorageService _secureStorage;
+  final Uri _apiBaseUri;
   Future<String?>? _refreshing;
 
   static const accessTokenKey = 'imrabo.access_token';
+
+  bool _isApiRequest(RequestOptions request) {
+    final uri = request.uri;
+    return uri.origin == _apiBaseUri.origin &&
+        uri.path.startsWith(_apiBaseUri.path);
+  }
 
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final token = await _secureStorage.read(key: accessTokenKey);
-    if (token != null && token.isNotEmpty) {
-      options.headers['Authorization'] = 'Bearer $token';
+    if (_isApiRequest(options)) {
+      final token = await _secureStorage.read(key: accessTokenKey);
+      if (token != null && token.isNotEmpty) {
+        options.headers['Authorization'] = 'Bearer $token';
+      }
     }
     handler.next(options);
   }
@@ -42,7 +52,8 @@ class ApiAuthInterceptor extends Interceptor {
         request.path.contains('/auth-user/register') ||
         request.path.contains('/auth-user/refresh') ||
         request.path.contains('/auth-user/verify-email');
-    if (err.response?.statusCode != 401 ||
+    if (!_isApiRequest(request) ||
+        err.response?.statusCode != 401 ||
         request.extra['authRetried'] == true ||
         isAuthRequest) {
       handler.next(err);

@@ -51,18 +51,23 @@ class _AuthScreenState extends State<AuthScreen> {
         case _AuthMode.login:
           await _auth.login(email: _email.text, password: _password.text);
           if (mounted) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.permissions, (_) => false);
+          break;
         case _AuthMode.register:
           await _auth.register(name: _name.text, email: _email.text, password: _password.text, phoneNumber: _phone.text);
           if (mounted) setState(() { _mode = _AuthMode.verify; _notice = 'A verification code was sent to your email.'; });
+          break;
         case _AuthMode.verify:
           await _auth.verifyEmail(email: _email.text, otp: _otp.text);
           if (mounted) setState(() { _mode = _AuthMode.login; _notice = 'Email verified. Sign in to continue.'; _otp.clear(); });
+          break;
         case _AuthMode.forgot:
           await _auth.forgotPassword(_email.text);
           if (mounted) setState(() { _mode = _AuthMode.reset; _notice = 'If the account exists, a password reset code has been sent.'; });
+          break;
         case _AuthMode.reset:
           await _auth.resetPassword(email: _email.text, otp: _otp.text, newPassword: _password.text);
           if (mounted) setState(() { _mode = _AuthMode.login; _notice = 'Password updated. Sign in with your new password.'; _otp.clear(); _password.clear(); });
+          break;
       }
     } catch (error) {
       if (mounted) setState(() => _notice = _error(error));

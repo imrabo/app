@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/features/auth/data/auth_service.dart';
 
 // import 'package:imrabo/core/routing/app_routes.dart';
 import 'package:imrabo/routes.dart';
@@ -50,7 +52,20 @@ class _SplashScreenState extends State<SplashScreen>
       return;
     }
 
-    Navigator.of(context).pushReplacementNamed(AppRoutes.permissions);
+    _restoreAndContinue();
+  }
+
+  Future<void> _restoreAndContinue() async {
+    var authenticated = false;
+    try {
+      authenticated = await locator<AuthService>().restoreSession() != null;
+    } catch (_) {
+      // Preserve access to local-first functionality when the API is offline.
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(
+      authenticated ? AppRoutes.permissions : AppRoutes.auth,
+    );
   }
 
   @override

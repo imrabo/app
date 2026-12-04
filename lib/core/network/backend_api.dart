@@ -60,6 +60,16 @@ class BackendApi {
   Future<Map<String, dynamic>> updateAgent(String id, Map<String, dynamic> data) =>
       _patch('/agents/$id', data);
   Future<void> deleteAgent(String id) => _delete('/agents/$id');
+  Future<List<dynamic>> subAgents() async =>
+      await _get<List<dynamic>>('/sub-agents/agents');
+  Future<Map<String, dynamic>> subAgent(String id) =>
+      _get('/sub-agents/agents/$id');
+  Future<Map<String, dynamic>> createSubAgent(Map<String, dynamic> data) =>
+      _post('/sub-agents/agents', data);
+  Future<Map<String, dynamic>> updateSubAgent(String id, Map<String, dynamic> data) =>
+      _patch('/sub-agents/agents/$id', data);
+  Future<void> deleteSubAgent(String id) =>
+      _delete('/sub-agents/agents/$id');
 
   // Connectors
   Future<List<dynamic>> connectors([Map<String, dynamic>? filters]) async =>
@@ -88,6 +98,7 @@ class BackendApi {
 
   // Registered devices and subscriptions
   Future<List<dynamic>> devices() async => await _get<List<dynamic>>('/devices');
+  Future<Map<String, dynamic>> device(String id) => _get('/devices/$id');
   Future<Map<String, dynamic>> registerDevice(Map<String, dynamic> data) =>
       _post('/devices', data);
   Future<Map<String, dynamic>> updateDevice(String id, Map<String, dynamic> data) =>

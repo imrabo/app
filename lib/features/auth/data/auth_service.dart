@@ -23,14 +23,14 @@ class AuthService {
   final Dio _dio;
   final SecureStorageService _secureStorage;
 
-  Map<String, dynamic> _payload(dynamic value) {
+  void _ensureConfigured() {\n    if (_dio.options.baseUrl.contains('api.invalid')) {\n      throw StateError('ImRabo API URL is not configured. Build with --dart-define=IMRABO_API_BASE_URL=https://your-api-host/api/v1.');\n    }\n  }\n\n  Map<String, dynamic> _payload(dynamic value) {
     if (value is Map && value['data'] is Map) return Map<String, dynamic>.from(value['data'] as Map);
     if (value is Map) return Map<String, dynamic>.from(value);
     throw const FormatException('Unexpected authentication response.');
   }
 
   Future<void> register({required String name, required String email, required String password, String? phoneNumber}) async {
-    await _dio.post('/auth-user/register', data: {
+    _ensureConfigured();\n    await _dio.post('/auth-user/register', data: {
       'name': name.trim(), 'email': email.trim().toLowerCase(), 'password': password,
       if (phoneNumber?.trim().isNotEmpty == true) 'phone_number': phoneNumber!.trim(),
     });
@@ -50,7 +50,7 @@ class AuthService {
     return currentUser();
   }
 
-  Future<AuthUser> currentUser() async => AuthUser.fromJson(_payload((await _dio.get('/auth-user/me')).data));
+  Future<AuthUser> currentUser() async {\n    _ensureConfigured();\n    return AuthUser.fromJson(_payload((await _dio.get('/auth-user/me')).data));\n  }
 
   Future<AuthUser?> restoreSession() async {
     final token = await _secureStorage.read(key: ApiAuthInterceptor.accessTokenKey);

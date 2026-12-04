@@ -161,12 +161,43 @@ Future<void> setupLocator() async {
 
   // ===========================================================================
   // HTTP
-  // ===========================================================================
 
   final apiBaseUrl = const String.fromEnvironment('IMRABO_API_BASE_URL').trim();
   final configuredBaseUrl = apiBaseUrl.isEmpty
       ? 'https://api.invalid/api/v1'
-      : apiBaseUrl.replaceFirst(RegExp(r'/+
+      : apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  final supportDirectory = await getApplicationSupportDirectory();
+  final cookieJar = PersistCookieJar(
+    storage: FileStorage('${supportDirectory.path}/imrabo_api_cookies'),
+  );
+  final apiDio = Dio(BaseOptions(
+    baseUrl: configuredBaseUrl,
+    connectTimeout: const Duration(seconds: 20),
+    receiveTimeout: const Duration(seconds: 30),
+    sendTimeout: const Duration(seconds: 30),
+    headers: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
+  ));
+  final refreshDio = Dio(BaseOptions(
+    baseUrl: configuredBaseUrl,
+    connectTimeout: const Duration(seconds: 20),
+    receiveTimeout: const Duration(seconds: 30),
+    headers: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
+  ));
+  apiDio.interceptors.add(CookieManager(cookieJar));
+  refreshDio.interceptors.add(CookieManager(cookieJar));
+  apiDio.interceptors.add(ApiAuthInterceptor(
+    apiDio: apiDio,
+    refreshDio: refreshDio,
+    secureStorage: locator<SecureStorageService>(),
+    baseUrl: configuredBaseUrl,
+  ));
+  locator.registerSingleton<Dio>(apiDio);
+  locator.registerSingleton<Dio>(refreshDio, instanceName: 'refreshDio');
+  locator.registerLazySingleton<AuthService>(() => AuthService(
+    dio: locator<Dio>(),
+    secureStorage: locator<SecureStorageService>(),
+  ));
+  locator.registerLazySingleton<BackendApi>(() => BackendApi(locator<Dio>()));
   locator.registerLazySingleton<AppUpdateService>(
     () => AppUpdateService(dio: locator<Dio>()),
   );
@@ -175,7 +206,6 @@ Future<void> setupLocator() async {
     () => ApiService(dio: locator<Dio>()),
   );
 
-  // ===========================================================================
   // LLM
   // ===========================================================================
   //

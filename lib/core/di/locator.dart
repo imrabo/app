@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:imrabo/core/network/api_auth_interceptor.dart';
 import 'package:imrabo/core/network/backend_api.dart';
 import 'package:imrabo/features/auth/data/auth_service.dart';
+import 'package:imrabo/features/devices/data/device_registration_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
 import 'package:imrabo/core/network/api_service.dart';
@@ -198,6 +199,10 @@ Future<void> setupLocator() async {
     secureStorage: locator<SecureStorageService>(),
   ));
   locator.registerLazySingleton<BackendApi>(() => BackendApi(locator<Dio>()));
+  locator.registerLazySingleton<DeviceRegistrationService>(() => DeviceRegistrationService(
+    api: locator<BackendApi>(),
+    storage: locator<SecureStorageService>(),
+  ));
   locator.registerLazySingleton<AppUpdateService>(
     () => AppUpdateService(dio: locator<Dio>()),
   );

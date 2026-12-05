@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-// import 'package:imrabo/core/routing/app_routes.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/core/network/api_auth_interceptor.dart';
+import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
+import 'package:imrabo/features/auth/data/auth_service.dart';
+import 'package:imrabo/features/devices/data/device_registration_service.dart';
 import 'package:imrabo/routes.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -46,11 +49,31 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _continue() {
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
+    _restoreAndContinue();
+  }
 
-    Navigator.of(context).pushReplacementNamed(AppRoutes.permissions);
+  Future<void> _restoreAndContinue() async {
+    var authenticated = false;
+    try {
+      authenticated = await locator<AuthService>().restoreSession() != null;
+      if (authenticated) {
+        try {
+          await locator<DeviceRegistrationService>().registerCurrentDevice();
+        } catch (_) {
+          // Device registration is best-effort while offline.
+        }
+      }
+    } catch (_) {
+      final token = await locator<SecureStorageService>().read(
+        key: ApiAuthInterceptor.accessTokenKey,
+      );
+      authenticated = token != null && token.isNotEmpty;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(
+      authenticated ? AppRoutes.permissions : AppRoutes.auth,
+    );
   }
 
   @override

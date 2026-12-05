@@ -82,6 +82,8 @@ class BackendApi {
   Future<void> removeTeamMember(String id, int userId) =>
       _delete('/teams/$id/members/$userId');
 
+  // Administrator-created customer user records (protected admin endpoints are omitted).
+
   // Agents and sub-agent catalog records
   Future<List<dynamic>> agents() async => await _get<List<dynamic>>('/agents');
   Future<Map<String, dynamic>> agent(String id) => _get('/agents/$id');

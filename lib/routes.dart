@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:imrabo/features/auth/presentation/auth_screen.dart';
 import 'package:imrabo/features/chat/presentation/screens/chat_screen.dart';
 import 'package:imrabo/features/memory/presentation/screens/memory_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/ai_provider_screen.dart';
@@ -24,6 +25,7 @@ abstract final class AppRoutes {
   // Features
   // ---------------------------------------------------------------------------
 
+  static const String auth = '/auth';
   static const String chat = '/chat';
   static const String permissions = '/permissions';
   static const String memory = '/memory';
@@ -42,6 +44,11 @@ abstract final class AppRoutes {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => const SplashScreen(),
+        );
+      case auth:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const AuthScreen(),
         );
       case chat:
         return MaterialPageRoute(

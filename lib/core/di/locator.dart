@@ -65,7 +65,7 @@ import '../../features/settings/data/repositories/settings_repository_impl.dart'
 import '../../features/settings/domain/repositories/settings_repository.dart';
 import '../../features/settings/presentation/bloc/settings_bloc.dart';
 
-final GetIt locator = GetIt.instance;
+GetIt get locator => GetIt.instance;
 
 Future<void> setupLocator() async {
   final sharedPreferences = await SharedPreferences.getInstance();

@@ -1,7 +1,14 @@
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
+import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:imrabo/core/llm/llm_client_resolver.dart';
+import 'package:imrabo/core/network/api_auth_interceptor.dart';
 import 'package:imrabo/core/network/api_service.dart';
+import 'package:imrabo/core/network/backend_api.dart';
+import 'package:imrabo/features/auth/data/auth_service.dart';
+import 'package:imrabo/features/devices/data/device_registration_service.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:imrabo/core/services/activity/activity_service.dart';
 import 'package:imrabo/core/services/audio/audio_service.dart';
 import 'package:imrabo/core/services/audio/tts_service.dart';
@@ -133,8 +140,204 @@ Future<void> setupLocator() async {
   // HTTP
   // ===========================================================================
 
-  locator.registerLazySingleton<Dio>(Dio.new);
+  final apiBaseUrl = const String.fromEnvironment('IMRABO_API_BASE_URL').trim();
+  final configuredBaseUrl = apiBaseUrl.isEmpty
+      ? 'https://api.invalid/api/v1'
+      : apiBaseUrl.replaceFirst(RegExp(r'/+
 
+  // ===========================================================================
+  // LLM
+  // ===========================================================================
+  //
+  // Replace these values with your actual provider configuration.
+  //
+  // Ideally these should eventually come from Settings rather than being
+  // hard-coded here.
+  //
+  locator.registerLazySingleton<LlmClientResolver>(
+    () => LlmClientResolver(dio: locator<Dio>()),
+  );
+  //   curl http://localhost:1234/api/v1/chat \
+  //   -H "Content-Type: application/json" \
+  //   -d '{
+  //     "model": "qwen3.5-4b",
+  //     "system_prompt": "You answer only in rhymes.",
+  //     "input": "What is your favorite color?"
+  // }'
+
+  // Tools
+  locator.registerLazySingleton<ToolRegistry>(ToolRegistry.new);
+
+  locator.registerLazySingleton<ToolExecutor>(
+    () => ToolExecutor(registry: locator<ToolRegistry>()),
+  );
+
+  // ===========================================================================
+  // AGENT
+  // ===========================================================================
+
+  locator.registerLazySingleton<AgentRuntime>(
+    () => AgentRuntime(
+      llmClientResolver: locator<LlmClientResolver>(),
+      settingsRepository: locator<SettingsRepository>(),
+      secureStorage: locator<SecureStorageService>(),
+      mcpLocalDataSource: locator<McpLocalDataSource>(),
+      dio: locator<Dio>(),
+      toolRegistry: locator<ToolRegistry>(),
+      toolExecutor: locator<ToolExecutor>(),
+    ),
+  );
+
+  locator.registerLazySingleton<AgentLoop>(
+    () => AgentLoop(runtime: locator<AgentRuntime>()),
+  );
+
+  // ===========================================================================
+  // CHAT DATA
+  // ===========================================================================
+
+  locator.registerLazySingleton<ChatLocalDataSource>(
+    () => ChatLocalDataSource(database: locator<AppDatabase>()),
+  );
+
+  locator.registerLazySingleton<ConversationLocalDataSource>(
+    () => ConversationLocalDataSource(database: locator<AppDatabase>()),
+  );
+
+  locator.registerLazySingleton<ConversationRepository>(
+    () => ConversationRepositoryImpl(
+      localDataSource: locator<ConversationLocalDataSource>(),
+    ),
+  );
+  locator.registerLazySingleton<ConversationUseCases>(
+    () => ConversationUseCasesImpl(
+      repository: locator<ConversationRepository>(),
+    ),
+  );
+
+  locator.registerLazySingleton<ChatRepository>(
+    () => ChatRepositoryImpl(
+      localDataSource: locator<ChatLocalDataSource>(),
+      agentLoop: locator<AgentLoop>(),
+    ),
+  );
+  locator.registerLazySingleton<ChatUseCases>(
+    () => ChatUseCasesImpl(locator<ChatRepository>()),
+  );
+
+  // ===========================================================================
+  // MEMORY DATA
+  // ===========================================================================
+
+  locator.registerLazySingleton<MemoryLocalDataSource>(
+    () => MemoryLocalDataSource(database: locator<AppDatabase>()),
+  );
+
+  locator.registerLazySingleton<MemoryRepository>(
+    () =>
+        MemoryRepositoryImpl(localDataSource: locator<MemoryLocalDataSource>()),
+  );
+
+  registerBuiltinTools(locator);
+
+  // ===========================================================================
+  // SETTINGS DATA
+  // ===========================================================================
+
+  locator.registerLazySingleton<SettingsLocalDataSource>(
+    () => SettingsLocalDataSource(database: locator<AppDatabase>()),
+  );
+
+  locator.registerLazySingleton<SettingsRepository>(
+    () => SettingsRepositoryImpl(
+      localDataSource: locator<SettingsLocalDataSource>(),
+    ),
+  );
+
+  // ===========================================================================
+  // Use Cases
+  // ===========================================================================
+
+  locator.registerLazySingleton<McpRepository>(
+    () => McpRepositoryImpl(
+      localDataSource: locator<McpLocalDataSource>(),
+      dio: locator<Dio>(),
+    ),
+  );
+  locator.registerLazySingleton<McpUseCases>(
+    () => McpUseCasesImpl(repository: locator<McpRepository>()),
+  );
+
+  // ===========================================================================
+  // BLOCS
+  // ===========================================================================
+
+  locator.registerFactory<ChatBloc>(
+    () => ChatBloc(chatUseCases: locator<ChatUseCases>()),
+  );
+  locator.registerFactory<ConversationBloc>(
+    () => ConversationBloc(useCases: locator<ConversationUseCases>()),
+  );
+
+  locator.registerFactory<MemoryBloc>(
+    () => MemoryBloc(repository: locator<MemoryRepository>()),
+  );
+
+  locator.registerLazySingleton<SettingsBloc>(
+    () => SettingsBloc(repository: locator<SettingsRepository>()),
+  );
+  locator.registerLazySingleton<McpBloc>(
+    () => McpBloc(useCases: locator<McpUseCases>()),
+  );
+  locator.registerLazySingleton<ToolsBloc>(
+    () => ToolsBloc(
+      toolRegistry: locator<ToolRegistry>(),
+      mcpLocalDataSource: locator<McpLocalDataSource>(),
+    ),
+  );
+}
+), '');
+  final supportDirectory = await getApplicationSupportDirectory();
+  final cookieJar = PersistCookieJar(
+    storage: FileStorage('${supportDirectory.path}/imrabo_api_cookies'),
+  );
+  final apiOptions = BaseOptions(
+    baseUrl: configuredBaseUrl,
+    connectTimeout: const Duration(seconds: 20),
+    receiveTimeout: const Duration(seconds: 30),
+    sendTimeout: const Duration(seconds: 30),
+    headers: const {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    },
+  );
+  final apiDio = Dio(apiOptions);
+  final refreshDio = Dio(apiOptions);
+  apiDio.interceptors.add(CookieManager(cookieJar));
+  refreshDio.interceptors.add(CookieManager(cookieJar));
+  apiDio.interceptors.add(
+    ApiAuthInterceptor(
+      apiDio: apiDio,
+      refreshDio: refreshDio,
+      secureStorage: locator<SecureStorageService>(),
+      baseUrl: configuredBaseUrl,
+    ),
+  );
+  locator.registerSingleton<Dio>(apiDio);
+  locator.registerSingleton<Dio>(refreshDio, instanceName: 'refreshDio');
+  locator.registerLazySingleton<AuthService>(
+    () => AuthService(
+      dio: locator<Dio>(),
+      secureStorage: locator<SecureStorageService>(),
+    ),
+  );
+  locator.registerLazySingleton<BackendApi>(() => BackendApi(locator<Dio>()));
+  locator.registerLazySingleton<DeviceRegistrationService>(
+    () => DeviceRegistrationService(
+      api: locator<BackendApi>(),
+      storage: locator<SecureStorageService>(),
+    ),
+  );
   locator.registerLazySingleton<ApiService>(
     () => ApiService(dio: locator<Dio>()),
   );

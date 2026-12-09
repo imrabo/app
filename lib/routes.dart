@@ -10,6 +10,7 @@ import 'package:imrabo/features/memory/presentation/screens/memory_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/ai_provider_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/configuration_center_screen.dart';
 import 'package:imrabo/features/settings/presentation/screens/settings_screen.dart';
+import 'package:imrabo/features/storage/presentation/local_data_screen.dart';
 import 'package:imrabo/features/settings/presentation/views/help_feedback_view.dart';
 import 'package:imrabo/features/settings/presentation/views/llm_configurations_view.dart';
 import 'package:imrabo/features/splash/permission_screen.dart';
@@ -38,6 +39,7 @@ abstract final class AppRoutes {
   static const String permissions = '/permissions';
   static const String memory = '/memory';
   static const String settings = '/settings';
+  static const String localData = '/local-data';
   static const String aiProvider = '/ai-provider';
   static const String mcpServers = '/mcp-servers';
   static const String connectorCatalog = '/connector-catalog';
@@ -87,6 +89,11 @@ abstract final class AppRoutes {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => const SettingsScreen(),
+        );
+      case AppRoutes.localData:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const LocalDataScreen(),
         );
       case AppRoutes.configurationCenter:
         return MaterialPageRoute(

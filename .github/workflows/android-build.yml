@@ -83,7 +83,7 @@ jobs:
           ls -lh build/app/outputs/flutter-apk/app-release.apk
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.event.workflow_run.head_sha }}

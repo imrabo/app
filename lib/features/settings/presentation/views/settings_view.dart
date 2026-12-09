@@ -122,6 +122,17 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
               ),
               const SizedBox(height: 24),
+              const _SectionTitle(title: 'Local data'),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.folder_managed_outlined),
+                  title: const Text('Local data & workspace'),
+                  subtitle: const Text('View files, storage locations and change the workspace folder.'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.localData),
+                ),
+              ),
+              const SizedBox(height: 16),
               const _SectionTitle(title: 'Application'),
               Card(
                 child: Column(

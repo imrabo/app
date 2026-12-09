@@ -125,7 +125,7 @@ class _SettingsViewState extends State<SettingsView> {
               const _SectionTitle(title: 'Local data'),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.folder_managed_outlined),
+                  leading: const Icon(Icons.folder_open_outlined),
                   title: const Text('Local data & workspace'),
                   subtitle: const Text('View files, storage locations and change the workspace folder.'),
                   trailing: const Icon(Icons.chevron_right_rounded),

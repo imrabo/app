@@ -65,7 +65,7 @@ class _MessageViewState extends State<MessageView> {
           return ListView.builder(
             controller: _scrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
             itemCount: state.messages.length,
             itemBuilder: (context, index) {
               final message = state.messages[index];
@@ -181,13 +181,13 @@ class _ToolActivityGroup extends StatelessWidget {
         : 'Completed';
 
     return Container(
-      margin: const EdgeInsets.only(right: 20, bottom: 14),
+      margin: const EdgeInsets.only(right: 12, bottom: 12),
       constraints: const BoxConstraints(maxWidth: 850),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.65),
+          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
         ),
       ),
       child: Theme(
@@ -586,11 +586,11 @@ class _UserMessage extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 720),
-        margin: const EdgeInsets.only(left: 56, bottom: 20),
+        margin: const EdgeInsets.only(left: 48, bottom: 20),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         decoration: BoxDecoration(
           color: colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -866,8 +866,8 @@ class _AssistantMessageState extends State<_AssistantMessage> {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 850),
-        margin: const EdgeInsets.only(right: 20, bottom: 28),
+        constraints: const BoxConstraints(maxWidth: 760),
+        margin: const EdgeInsets.only(right: 12, bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -940,13 +940,15 @@ class _AssistantMessageState extends State<_AssistantMessage> {
       ),
       codeblockDecoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.35)),
       ),
       codeblockPadding: const EdgeInsets.all(14),
       blockquote: textTheme.bodyLarge?.copyWith(height: 1.5),
       blockquoteDecoration: BoxDecoration(
         color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(8),
+        border: Border(left: BorderSide(color: colors.outlineVariant, width: 3)),
       ),
       blockquotePadding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       listBullet: textTheme.bodyLarge,

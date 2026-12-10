@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -206,7 +207,7 @@ class _ToolActivityGroup extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
-              hasRunning ? Icons.sync_rounded : Icons.terminal_rounded,
+              hasRunning ? AppIcons.syncRounded : AppIcons.terminalRounded,
               color: statusColor,
               size: 19,
             ),
@@ -233,8 +234,8 @@ class _ToolActivityGroup extends StatelessWidget {
                 else
                   Icon(
                     hasErrors
-                        ? Icons.warning_amber_rounded
-                        : Icons.check_circle_outline_rounded,
+                        ? AppIcons.warningAmberRounded
+                        : AppIcons.checkCircleOutlineRounded,
                     size: 13,
                     color: statusColor,
                   ),
@@ -267,19 +268,19 @@ class _ToolActivityGroup extends StatelessWidget {
                 child: Row(
                   children: [
                     _ExecutionSummary(
-                      icon: Icons.check_circle_outline,
+                      icon: AppIcons.checkCircleOutline,
                       count: successCount,
                       color: colorScheme.tertiary,
                     ),
                     const SizedBox(width: 14),
                     _ExecutionSummary(
-                      icon: Icons.sync,
+                      icon: AppIcons.sync,
                       count: runningCount,
                       color: colorScheme.primary,
                     ),
                     const SizedBox(width: 14),
                     _ExecutionSummary(
-                      icon: Icons.error_outline,
+                      icon: AppIcons.errorOutline,
                       count: failedCount,
                       color: colorScheme.error,
                     ),
@@ -396,8 +397,8 @@ class _ToolExecutionTile extends StatelessWidget {
                 else
                   Icon(
                     execution.hasError
-                        ? Icons.error_outline
-                        : Icons.check_circle_outline,
+                        ? AppIcons.errorOutline
+                        : AppIcons.checkCircleOutline,
                     size: 12,
                     color: statusColor,
                   ),
@@ -470,15 +471,15 @@ class _ToolExecutionTile extends StatelessWidget {
   IconData _toolIcon(String name) {
     final value = name.toLowerCase();
 
-    if (value.contains('github')) return Icons.code_rounded;
-    if (value.contains('search')) return Icons.search_rounded;
-    if (value.contains('file')) return Icons.description_outlined;
+    if (value.contains('github')) return AppIcons.codeRounded;
+    if (value.contains('search')) return AppIcons.searchRounded;
+    if (value.contains('file')) return AppIcons.descriptionOutlined;
     if (value.contains('browser') || value.contains('web')) {
-      return Icons.language_rounded;
+      return AppIcons.languageRounded;
     }
-    if (value.contains('database')) return Icons.storage_rounded;
+    if (value.contains('database')) return AppIcons.storageRounded;
 
-    return Icons.build_circle_outlined;
+    return AppIcons.buildCircleOutlined;
   }
 
   String _formatToolName(String name) {
@@ -623,15 +624,15 @@ class _UserMessage extends StatelessWidget {
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => _AttachmentLabel(
                           name: name,
-                          icon: Icons.broken_image_outlined,
+                          icon: AppIcons.brokenImageOutlined,
                         ),
                       ),
                     ),
                   );
                 }
                 final icon = mime.startsWith('video/')
-                    ? Icons.video_file_outlined
-                    : Icons.insert_drive_file_outlined;
+                    ? AppIcons.videoFileOutlined
+                    : AppIcons.insertDriveFileOutlined;
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: _AttachmentLabel(name: name, icon: icon),
@@ -712,7 +713,7 @@ class _OsmMapResultCard extends StatelessWidget {
             height: 84,
             width: double.infinity,
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: const Center(child: Icon(Icons.map_outlined, size: 40)),
+            child: const Center(child: Icon(AppIcons.mapOutlined, size: 40)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -738,7 +739,7 @@ class _OsmMapResultCard extends StatelessWidget {
                   child: FilledButton.tonalIcon(
                     onPressed: () =>
                         launchUrl(mapUri, mode: LaunchMode.externalApplication),
-                    icon: const Icon(Icons.open_in_new, size: 16),
+                    icon: const Icon(AppIcons.openInNew, size: 16),
                     label: const Text('Open in OpenStreetMap'),
                   ),
                 ),
@@ -784,7 +785,7 @@ class _InteractiveActionCard extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              Icons.open_in_new,
+              AppIcons.openInNew,
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(width: 12),
@@ -906,7 +907,7 @@ class _AssistantMessageState extends State<_AssistantMessage> {
                         ),
                       );
                     },
-                    icon: const Icon(Icons.copy_outlined, size: 18),
+                    icon: const Icon(AppIcons.copyOutlined, size: 18),
                   ),
                   IconButton(
                     tooltip: 'Share response',
@@ -914,14 +915,14 @@ class _AssistantMessageState extends State<_AssistantMessage> {
                     onPressed: () => SharePlus.instance.share(
                       ShareParams(text: markdown),
                     ),
-                    icon: const Icon(Icons.share_outlined, size: 18),
+                    icon: const Icon(AppIcons.shareOutlined, size: 18),
                   ),
                   TextButton.icon(
                     onPressed: () => _toggleSpeech(speechText),
                     icon: Icon(
                       _speaking
-                          ? Icons.stop_circle_outlined
-                          : Icons.volume_up_outlined,
+                          ? AppIcons.stopCircleOutlined
+                          : AppIcons.volumeUpOutlined,
                       size: 18,
                     ),
                     label: Text(_speaking ? 'Stop reading' : 'Read aloud'),
@@ -1014,7 +1015,7 @@ class _ChatEmptyState extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Icon(
-                Icons.auto_awesome_rounded,
+                AppIcons.autoAwesomeRounded,
                 size: 32,
                 color: colors.onPrimaryContainer,
               ),
@@ -1054,7 +1055,7 @@ class _ConversationEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.chat_outlined, size: 42, color: colors.onSurfaceVariant),
+            Icon(AppIcons.chatOutlined, size: 42, color: colors.onSurfaceVariant),
             const SizedBox(height: 16),
             Text(
               'Start the conversation',

@@ -348,9 +348,11 @@ class _ConversationList extends StatelessWidget {
                       label: const Text('Start a chat'),
                     ),
                     TextButton.icon(
-                      onPressed: () => Navigator.of(context).pushNamed(
-                        AppRoutes.subAgentMarketplace,
-                      ),
+                      onPressed: () {
+                        final navigator = Navigator.of(context);
+                        navigator.pop();
+                        navigator.pushNamed(AppRoutes.subAgentMarketplace);
+                      },
                       icon: const Icon(Icons.explore_outlined),
                       label: const Text('Discover assistants'),
                     ),

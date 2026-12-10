@@ -20,6 +20,7 @@ class AppIcons {
   static const IconData attach = LucideIcons.paperclip;
   static const IconData microphone = LucideIcons.mic;
   static const IconData more = LucideIcons.ellipsis;
+  static const IconData hub = LucideIcons.network;
   static const IconData folderOpenOutlined = LucideIcons.folderOpen;
   static const IconData cameraAltOutlined = LucideIcons.camera;
   static const IconData videocamOutlined = LucideIcons.video;

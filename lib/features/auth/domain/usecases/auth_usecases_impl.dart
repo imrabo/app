@@ -21,6 +21,8 @@ class AuthUseCasesImpl implements AuthUseCases {
   @override
   Future<AuthUser?> restoreSession() => repository.restoreSession();
   @override
+  Future<bool> hasLocalSession() => repository.hasLocalSession();
+  @override
   Future<void> forgotPassword(String email) => repository.forgotPassword(email);
   @override
   Future<void> resetPassword({required String email, required String otp, required String newPassword}) =>

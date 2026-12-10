@@ -545,12 +545,12 @@ class _MessageComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colors = theme.colorScheme;
 
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 850),
@@ -558,16 +558,14 @@ class _MessageComposer extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Quick prompts appear when the composer is empty.
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: controller,
                   builder: (context, value, child) {
                     if (value.text.trim().isNotEmpty || !enabled) {
                       return const SizedBox.shrink();
                     }
-
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.only(bottom: 10),
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -579,26 +577,20 @@ class _MessageComposer extends StatelessWidget {
                                 avatar: Icon(
                                   Icons.auto_awesome_rounded,
                                   size: 15,
-                                  color: colorScheme.primary,
+                                  color: colors.onSurfaceVariant,
                                 ),
-                                backgroundColor: colorScheme
-                                    .surfaceContainerHighest
-                                    .withValues(alpha: 0.55),
+                                backgroundColor: colors.surfaceContainerLow,
                                 side: BorderSide(
-                                  color: colorScheme.outlineVariant.withValues(
-                                    alpha: 0.5,
-                                  ),
+                                  color: colors.outlineVariant.withValues(alpha: 0.45),
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(18),
                                 ),
                                 onPressed: () {
                                   onPromptSelected(switch (prompt) {
-                                    'Explain something' =>
-                                      'Explain this topic to me: ',
+                                    'Explain something' => 'Explain this topic to me: ',
                                     'Help me write' => 'Help me write: ',
-                                    'Summarize this' =>
-                                      'Summarize the following: ',
+                                    'Summarize this' => 'Summarize the following: ',
                                     'Generate ideas' => 'Give me ideas for: ',
                                     _ => prompt,
                                   });
@@ -611,177 +603,117 @@ class _MessageComposer extends StatelessWidget {
                     );
                   },
                 ),
-
-                // Main composer container.
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.55,
-                    ),
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(
-                      color: focusNode.hasFocus
-                          ? colorScheme.primary.withValues(alpha: 0.65)
-                          : colorScheme.outlineVariant.withValues(alpha: 0.5),
-                      width: focusNode.hasFocus ? 1.4 : 1,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        enabled: enabled,
-                        minLines: 1,
-                        maxLines: 6,
-                        textInputAction: TextInputAction.newline,
-                        keyboardType: TextInputType.multiline,
-                        decoration: InputDecoration(
-                          hintText: enabled
-                              ? 'Message ImRabo...'
-                              : isSending
-                              ? 'ImRabo is thinking...'
-                              : 'Select a conversation...',
-                          hintStyle: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          disabledBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 8,
-                            horizontal: 2,
-                          ),
+                AnimatedBuilder(
+                  animation: focusNode,
+                  builder: (context, child) {
+                    final focused = focusNode.hasFocus;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: focused
+                              ? colors.primary.withValues(alpha: 0.55)
+                              : colors.outlineVariant.withValues(alpha: 0.45),
                         ),
-                        style: theme.textTheme.bodyLarge,
                       ),
-
-                      const SizedBox(height: 6),
-
-                      Row(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.keyboard_return_rounded,
-                                  size: 15,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    'Enter for a new line',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          TextField(
+                            controller: controller,
+                            focusNode: focusNode,
+                            enabled: enabled,
+                            minLines: 1,
+                            maxLines: 6,
+                            textInputAction: TextInputAction.newline,
+                            keyboardType: TextInputType.multiline,
+                            decoration: InputDecoration(
+                              hintText: enabled
+                                  ? 'Ask ImRabo anything...'
+                                  : isSending
+                                      ? 'ImRabo is thinking...'
+                                      : 'Select a conversation to start',
+                              hintStyle: TextStyle(color: colors.onSurfaceVariant),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              disabledBorder: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 5,
+                                horizontal: 1,
+                              ),
                             ),
+                            style: theme.textTheme.bodyLarge?.copyWith(height: 1.45),
                           ),
-
-                          IconButton(
-                            tooltip: isVoiceListening
-                                ? 'Stop voice input'
-                                : 'Start voice input',
-                            onPressed: enabled ? onToggleVoice : null,
-                            color: isVoiceListening ? colorScheme.error : null,
-                            icon: Icon(
-                              isVoiceListening
-                                  ? Icons.stop_circle_outlined
-                                  : Icons.mic_none_rounded,
-                            ),
-                          ),
-
-                          IconButton(
-                            tooltip: 'Attach files',
-                            onPressed: enabled ? onPickAttachments : null,
-                            icon: const Icon(Icons.attach_file_rounded),
-                          ),
-
-                          // Animated send button.
-                          ValueListenableBuilder<TextEditingValue>(
-                            valueListenable: controller,
-                            builder: (context, value, child) {
-                              final canSend =
-                                  enabled &&
-                                  (value.text.trim().isNotEmpty ||
-                                      hasAttachments);
-
-                              return AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 180),
-                                transitionBuilder: (child, animation) {
-                                  return ScaleTransition(
-                                    scale: animation,
-                                    child: FadeTransition(
-                                      opacity: animation,
-                                      child: child,
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              _ComposerIconButton(
+                                tooltip: 'Add attachment',
+                                onPressed: enabled ? onPickAttachments : null,
+                                icon: Icons.add_rounded,
+                              ),
+                              const SizedBox(width: 4),
+                              _ComposerIconButton(
+                                tooltip: 'Attach files',
+                                onPressed: enabled ? onPickAttachments : null,
+                                icon: Icons.attach_file_rounded,
+                              ),
+                              const Spacer(),
+                              _ComposerIconButton(
+                                tooltip: isVoiceListening ? 'Stop voice input' : 'Start voice input',
+                                onPressed: enabled ? onToggleVoice : null,
+                                icon: isVoiceListening
+                                    ? Icons.stop_rounded
+                                    : Icons.mic_none_rounded,
+                                foregroundColor: isVoiceListening ? colors.error : null,
+                              ),
+                              const SizedBox(width: 8),
+                              ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: controller,
+                                builder: (context, value, child) {
+                                  final canSend = enabled &&
+                                      (value.text.trim().isNotEmpty || hasAttachments);
+                                  return IconButton.filled(
+                                    tooltip: isSending ? 'Sending message' : 'Send message',
+                                    onPressed: canSend ? onSend : null,
+                                    style: IconButton.styleFrom(
+                                      minimumSize: const Size(44, 44),
+                                      maximumSize: const Size(44, 44),
+                                      padding: EdgeInsets.zero,
+                                      backgroundColor: colors.primary,
+                                      foregroundColor: colors.onPrimary,
+                                      disabledBackgroundColor: colors.surfaceContainerHighest,
+                                      disabledForegroundColor: colors.onSurfaceVariant,
                                     ),
+                                    icon: isSending
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(strokeWidth: 2),
+                                          )
+                                        : const Icon(Icons.arrow_upward_rounded, size: 21),
                                   );
                                 },
-                                child: IconButton.filled(
-                                  key: ValueKey(
-                                    isSending
-                                        ? 'loading'
-                                        : canSend
-                                        ? 'send'
-                                        : 'disabled',
-                                  ),
-                                  tooltip: isSending
-                                      ? 'Sending message'
-                                      : 'Send message',
-                                  onPressed: canSend ? onSend : null,
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: colorScheme.primary,
-                                    disabledBackgroundColor:
-                                        colorScheme.surfaceContainerHighest,
-                                    foregroundColor: colorScheme.onPrimary,
-                                    disabledForegroundColor:
-                                        colorScheme.onSurfaceVariant,
-                                    minimumSize: const Size(44, 44),
-                                    maximumSize: const Size(44, 44),
-                                    padding: EdgeInsets.zero,
-                                  ),
-                                  icon: isSending
-                                      ? const SizedBox(
-                                          width: 19,
-                                          height: 19,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : Icon(
-                                          canSend
-                                              ? Icons.arrow_upward_rounded
-                                              : Icons.arrow_upward_rounded,
-                                          size: 21,
-                                        ),
-                                ),
-                              );
-                            },
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-
-                const SizedBox(height: 8),
-
+                const SizedBox(height: 7),
                 Center(
                   child: Text(
                     'ImRabo can make mistakes. Verify important information.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.75,
-                      ),
+                      color: colors.onSurfaceVariant.withValues(alpha: 0.75),
                     ),
                   ),
                 ),
@@ -790,6 +722,33 @@ class _MessageComposer extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ComposerIconButton extends StatelessWidget {
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final IconData icon;
+  final Color? foregroundColor;
+
+  const _ComposerIconButton({
+    required this.tooltip,
+    required this.onPressed,
+    required this.icon,
+    this.foregroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      color: foregroundColor ?? colors.onSurfaceVariant,
+      icon: Icon(icon, size: 21),
+      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      padding: EdgeInsets.zero,
     );
   }
 }

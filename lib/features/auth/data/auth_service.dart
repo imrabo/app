@@ -105,6 +105,11 @@ class AuthService {
     return AuthUser.fromJson(_payload((await _dio.get('/auth-user/me')).data));
   }
 
+  Future<bool> hasStoredAccessToken() async {
+    final token = await _secureStorage.read(key: ApiAuthInterceptor.accessTokenKey);
+    return token != null && token.isNotEmpty;
+  }
+
   Future<AuthUser?> restoreSession() async {
     if (_dio.options.baseUrl.contains('api.invalid')) return null;
     final token = await _secureStorage.read(

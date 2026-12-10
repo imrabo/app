@@ -12,7 +12,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       try {
         final user = await _useCases.login(email: event.email, password: event.password);
         emit(state.copyWith(status: AuthStatus.success, user: user, isAuthenticated: true, clearMessage: true));
-      } catch (error) { emit(state.copyWith(status: AuthStatus.failure, message: _message(error), isAuthenticated: false)); }
+      } catch (error) { emit(state.copyWith(status: AuthStatus.failure, message: _message(error), isAuthenticated: false, clearUser: true)); }
     });
     on<AuthEmailVerificationRequested>((event, emit) => _run(emit, () => _useCases.verifyEmail(email: event.email, otp: event.otp), successMessage: 'Email verified. Sign in to continue.'));
     on<AuthVerificationResendRequested>((event, emit) => _run(emit, () => _useCases.resendVerification(event.email), successMessage: 'A new verification code was requested.'));
@@ -23,7 +23,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(state.copyWith(status: AuthStatus.loading, clearMessage: true));
       try {
         final user = await _useCases.restoreSession();
-        emit(state.copyWith(status: AuthStatus.success, user: user, isAuthenticated: user != null, clearMessage: true));
+        emit(state.copyWith(status: AuthStatus.success, user: user, isAuthenticated: user != null, clearMessage: true, clearUser: user == null));
       } catch (error) { emit(state.copyWith(status: AuthStatus.failure, message: _message(error), isAuthenticated: false)); }
     });
     on<AuthLogoutRequested>((event, emit) async {

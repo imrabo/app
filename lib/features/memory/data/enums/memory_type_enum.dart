@@ -1,7 +1,1 @@
-enum MemoryType {
-  fact,
-  preference,
-  instruction,
-  context,
-  conversation,
-}
+enum MemoryType { fact, preference, instruction, context, conversation }

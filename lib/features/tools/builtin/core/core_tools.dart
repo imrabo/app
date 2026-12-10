@@ -5,9 +5,17 @@ import 'package:imrabo/features/tools/config/tool_result.dart';
 class GetCurrentTimeTool implements Tool {
   final CoreCapability capability;
   const GetCurrentTimeTool({required this.capability});
+  @override
   String get name => 'system_current_time';
-  String get description => 'Get current local and UTC time plus the device timezone.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  String get description =>
+      'Get current local and UTC time plus the device timezone.';
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     return ToolResult.success(await capability.getCurrentTime());
   }
@@ -16,9 +24,17 @@ class GetCurrentTimeTool implements Tool {
 class GetAppInfoTool implements Tool {
   final CoreCapability capability;
   const GetAppInfoTool({required this.capability});
+  @override
   String get name => 'system_app_info';
-  String get description => 'Get ImRabo application, platform, OS, and lifecycle information.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  String get description =>
+      'Get ImRabo application, platform, OS, and lifecycle information.';
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     return ToolResult.success(await capability.getAppInfo());
   }

@@ -139,7 +139,9 @@ class AppFileService implements FileService {
     }
 
     final matches = <String>[];
-    final files = await directory.list(recursive: true, followLinks: false).toList();
+    final files = await directory
+        .list(recursive: true, followLinks: false)
+        .toList();
 
     for (final entity in files) {
       final name = entity.uri.pathSegments.isNotEmpty

@@ -1,5 +1,1 @@
-enum MemoryScope {
-  global,
-  conversation,
-  workspace,
-}
+enum MemoryScope { global, conversation, workspace }

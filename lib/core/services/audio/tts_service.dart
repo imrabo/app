@@ -1,3 +1,5 @@
+// ignore_for_file: avoid_dynamic_calls
+
 import 'package:flutter_tts/flutter_tts.dart';
 
 abstract interface class TtsService {
@@ -84,9 +86,7 @@ class FlutterTtsService implements TtsService {
   Future<List<String>> getLanguages() async {
     final languages = await _tts.getLanguages;
 
-    return languages
-        .map((e) => e.toString())
-        .toList(growable: false);
+    return languages.map((e) => e.toString()).toList(growable: false);
   }
 
   @override

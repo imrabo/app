@@ -27,7 +27,9 @@ class ConversationModel extends Conversation {
       metadata: metadata == null
           ? null
           : Map<String, dynamic>.from(
-              metadata is String ? jsonDecode(metadata) as Map : metadata as Map,
+              metadata is String
+                  ? jsonDecode(metadata) as Map
+                  : metadata as Map,
             ),
     );
   }

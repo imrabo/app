@@ -32,7 +32,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       if (state.conversationId != id) return;
       emit(
         ChatLoaded(
-          data: ChatData(conversationId: id, messages: messages, toolExecutions: executions),
+          data: ChatData(
+            conversationId: id,
+            messages: messages,
+            toolExecutions: executions,
+          ),
         ),
       );
     } catch (error) {
@@ -73,7 +77,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         message: userMessage,
       );
       await chatUseCases.saveMessage(assistantMessage);
-      final executions = await chatUseCases.getToolExecutions(event.message.conversationId);
+      final executions = await chatUseCases.getToolExecutions(
+        event.message.conversationId,
+      );
       if (state.conversationId != previous.conversationId) return;
       emit(
         ChatLoaded(

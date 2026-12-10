@@ -32,7 +32,7 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> initialize() async {
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('@mipmap/ic_notifiation');
 
     const ios = DarwinInitializationSettings(
       requestAlertPermission: false,

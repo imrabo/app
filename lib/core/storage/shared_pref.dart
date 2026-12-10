@@ -61,10 +61,7 @@ class SharedPref {
     return _preferences.getStringList(key);
   }
 
-  Future<bool> setStringList(
-    String key,
-    List<String> value,
-  ) {
+  Future<bool> setStringList(String key, List<String> value) {
     return _preferences.setStringList(key, value);
   }
 

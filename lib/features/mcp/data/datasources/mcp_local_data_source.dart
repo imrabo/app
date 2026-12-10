@@ -175,10 +175,7 @@ class McpLocalDataSource {
         };
 
         if (existing.isEmpty) {
-          await txn.insert(_table, {
-            'id': server.id,
-            ...values,
-            });
+          await txn.insert(_table, {'id': server.id, ...values});
         } else {
           await txn.update(
             _table,

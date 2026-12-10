@@ -40,8 +40,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
           isLoading: false,
           conversations: conversations,
           selectedConversation: selected,
-          clearSelection: state.selectedConversation != null &&
-              selected == null,
+          clearSelection:
+              state.selectedConversation != null && selected == null,
         ),
       );
     } catch (error) {
@@ -55,7 +55,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   ) async {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      final conversation = await useCases.createConversation(title: event.title);
+      final conversation = await useCases.createConversation(
+        title: event.title,
+      );
       emit(
         state.copyWith(
           isLoading: false,
@@ -100,12 +102,16 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       return;
     }
     try {
-      final conversation = await useCases.getConversation(event.conversationId!);
+      final conversation = await useCases.getConversation(
+        event.conversationId!,
+      );
       if (conversation == null) {
         emit(state.copyWith(error: 'Conversation not found.'));
         return;
       }
-      emit(state.copyWith(selectedConversation: conversation, clearError: true));
+      emit(
+        state.copyWith(selectedConversation: conversation, clearError: true),
+      );
     } catch (error) {
       emit(state.copyWith(error: error.toString()));
     }

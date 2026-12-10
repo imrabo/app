@@ -1,13 +1,6 @@
 import '../../domain/entities/settings.dart';
 
-enum SettingsStatus {
-  initial,
-  loading,
-  loaded,
-  updating,
-  updatingLlm,
-  failure,
-}
+enum SettingsStatus { initial, loading, loaded, updating, updatingLlm, failure }
 
 class SettingsState {
   final SettingsStatus status;
@@ -29,9 +22,7 @@ class SettingsState {
     return SettingsState(
       status: status ?? this.status,
       settings: settings ?? this.settings,
-      errorMessage: clearError
-          ? null
-          : errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 }

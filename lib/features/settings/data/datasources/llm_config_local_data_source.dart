@@ -40,26 +40,19 @@ class LlmConfigLocalDataSource {
     );
     final wasActive = existing.isNotEmpty && existing.first['is_active'] == 1;
 
-    await db.insert(
-      'llm_configs',
-      {
-        'id': id,
-        'name': name.trim(),
-        'provider': provider,
-        'base_url': baseUrl.trim().isEmpty ? null : baseUrl.trim(),
-        'model': model.trim(),
-        'is_active': existing.isEmpty ? 0 : existing.first['is_active'],
-        'created_at': existing.isEmpty ? now : existing.first['created_at'],
-        'updated_at': now,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('llm_configs', {
+      'id': id,
+      'name': name.trim(),
+      'provider': provider,
+      'base_url': baseUrl.trim().isEmpty ? null : baseUrl.trim(),
+      'model': model.trim(),
+      'is_active': existing.isEmpty ? 0 : existing.first['is_active'],
+      'created_at': existing.isEmpty ? now : existing.first['created_at'],
+      'updated_at': now,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
     if (apiKey != null && apiKey.trim().isNotEmpty) {
-      await secureStorage.write(
-        key: _apiKeyKey(id),
-        value: apiKey.trim(),
-      );
+      await secureStorage.write(key: _apiKeyKey(id), value: apiKey.trim());
     }
 
     // Editing the active profile must immediately keep the legacy runtime
@@ -118,12 +111,7 @@ class LlmConfigLocalDataSource {
           'metadata': null,
         });
       } else {
-        await txn.update(
-          'settings',
-          values,
-          where: 'id = ?',
-          whereArgs: ['1'],
-        );
+        await txn.update('settings', values, where: 'id = ?', whereArgs: ['1']);
       }
     });
 

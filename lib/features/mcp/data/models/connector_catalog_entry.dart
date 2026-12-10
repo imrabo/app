@@ -1,11 +1,7 @@
-class ConnectorCatalogEntry {
-  final String id;
-  final String name;
-  final String description;
-  final String category;
-  final String version;
-  final String manifestPath;
+import 'package:imrabo/features/connectors/models/connector_definition.dart';
 
+class ConnectorCatalogEntry {
+  final String id, name, description, category, version, manifestPath, type;
   const ConnectorCatalogEntry({
     required this.id,
     required this.name,
@@ -13,16 +9,25 @@ class ConnectorCatalogEntry {
     required this.category,
     required this.version,
     required this.manifestPath,
+    this.type = 'mcp',
   });
 
   factory ConnectorCatalogEntry.fromJson(Map<String, dynamic> json) {
-    final id = json['id'];
-    final name = json['name'];
-    final manifest = json['manifest'];
-    if (id is! String || id.trim().isEmpty ||
-        name is! String || name.trim().isEmpty ||
-        manifest is! String || manifest.trim().isEmpty) {
-      throw const FormatException('Connector catalog entry is missing id, name, or manifest.');
+    final id = json['id'], name = json['name'], manifest = json['manifest'];
+    if (id is! String ||
+        id.trim().isEmpty ||
+        name is! String ||
+        name.trim().isEmpty ||
+        manifest is! String ||
+        manifest.trim().isEmpty) {
+      throw const FormatException(
+        'Connector catalog entry is missing id, name, or manifest.',
+      );
+    }
+    final type =
+        json['type'] as String? ?? (id.endsWith('-search') ? 'api' : 'mcp');
+    if (!{'mcp', 'api', 'builtin'}.contains(type)) {
+      throw FormatException('Unsupported connector type in registry: $type');
     }
     return ConnectorCatalogEntry(
       id: id,
@@ -31,18 +36,21 @@ class ConnectorCatalogEntry {
       category: json['category'] as String? ?? 'Other',
       version: json['version'] as String? ?? '1.0.0',
       manifestPath: manifest,
+      type: type,
     );
   }
 }
 
+/// Backward-compatible wrapper for the existing MCP marketplace installer.
 class ConnectorManifest {
-  final String id;
-  final String name;
-  final String description;
-  final String version;
-  final String endpoint;
-  final String transport;
-  final String authType;
+  final String id, name, description, version, endpoint, transport, authType;
+  final String connectorType;
+  final Map<String, dynamic> auth;
+  final Map<String, dynamic> connection;
+  final Map<String, dynamic> configuration;
+  final List<Map<String, dynamic>> tools;
+  final String? documentation;
+  final List<Map<String, dynamic>> permissions;
 
   const ConnectorManifest({
     required this.id,
@@ -52,32 +60,38 @@ class ConnectorManifest {
     required this.endpoint,
     required this.transport,
     required this.authType,
+    this.connectorType = 'mcp',
+    this.auth = const {'type': 'none'},
+    this.connection = const {},
+    this.configuration = const {},
+    this.tools = const [],
+    this.documentation,
+    this.permissions = const [],
   });
 
   factory ConnectorManifest.fromJson(Map<String, dynamic> json) {
-    final endpoint = json['endpoint'];
-    final uri = endpoint is String ? Uri.tryParse(endpoint) : null;
-    final transport = json['transport'] as String? ?? 'streamableHttp';
-    final auth = json['authentication'] as Map? ?? const {};
-    final authType = auth['type'] as String? ?? 'none';
-    if (uri == null || !uri.hasAuthority || uri.host.isEmpty ||
-        !{'http', 'https'}.contains(uri.scheme)) {
-      throw const FormatException('Connector manifest has an invalid HTTP(S) endpoint.');
-    }
-    if (transport != 'streamableHttp') {
-      throw UnsupportedError('Unsupported connector transport: $transport');
-    }
-    if (!{'none', 'bearer'}.contains(authType)) {
-      throw UnsupportedError('Unsupported connector authentication: $authType');
-    }
+    final definition = ConnectorDefinition.fromJson(json);
+    final endpoint =
+        definition.connection['endpoint'] ?? json['endpoint'] ?? '';
+    final transport =
+        definition.connection['transport'] ??
+        json['transport'] ??
+        'streamableHttp';
     return ConnectorManifest(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String? ?? '',
-      version: json['version'] as String? ?? '1.0.0',
-      endpoint: endpoint as String,
-      transport: transport,
-      authType: authType,
+      id: definition.id,
+      name: definition.name,
+      description: definition.description,
+      version: definition.version,
+      endpoint: endpoint.toString(),
+      transport: transport.toString(),
+      authType: definition.auth['type'] as String? ?? 'none',
+      connectorType: definition.type.name,
+      auth: definition.auth,
+      connection: definition.connection,
+      configuration: definition.configuration,
+      tools: definition.tools,
+      documentation: definition.documentation,
+      permissions: definition.permissions,
     );
   }
 }

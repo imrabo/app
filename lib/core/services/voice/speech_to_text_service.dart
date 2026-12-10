@@ -44,8 +44,11 @@ class AppSpeechToTextService implements SpeechToTextService {
     required void Function(String text, bool isFinal) onResult,
   }) async {
     await _speech.listen(
+      // ignore: deprecated_member_use
       localeId: locale,
+      // ignore: deprecated_member_use
       listenFor: listenFor,
+      // ignore: deprecated_member_use
       pauseFor: pauseFor,
       onResult: (result) {
         onResult(result.recognizedWords, result.finalResult);

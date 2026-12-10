@@ -1,47 +1,104 @@
 name: Android APK Artifact
 
 on:
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: ["Flutter App CI"]
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-apk-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build Android release APK
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+    name: Build and release Android APK
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout successful CI commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.38.6"
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build Android release APK
-        run: flutter build apk --release --no-pub
+      - name: Calculate incremental version
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          APP_VERSION="${VERSION%%+*}"
+          BUILD_NUMBER="${{ github.event.workflow_run.run_number }}"
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+          if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid application version: $APP_VERSION"
+            exit 1
+          fi
+
+          if [[ ! "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Invalid build number: $BUILD_NUMBER"
+            exit 1
+          fi
+
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "tag=android-v${APP_VERSION}-build-${BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
+
+          echo "Application version: $APP_VERSION"
+          echo "Build number: $BUILD_NUMBER"
+
+      - name: Build Android release APK
+        run: |
+          flutter build apk --release --no-pub \
+            --build-number=${{ steps.version.outputs.build_number }}
+
+      - name: Verify release APK
+        run: |
+          test -f build/app/outputs/flutter-apk/app-release.apk
+          ls -lh build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: imrabo-android-release-${{ github.sha }}
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          name: ImRabo Android v${{ steps.version.outputs.app_version }} (Build ${{ steps.version.outputs.build_number }})
+          body: |
+            ## ImRabo Android Release
+
+            - Version: ${{ steps.version.outputs.app_version }}
+            - Build: ${{ steps.version.outputs.build_number }}
+            - Branch: main
+            - Commit: ${{ github.event.workflow_run.head_sha }}
+            - CI Run: ${{ github.event.workflow_run.html_url }}
+
+            Automated release after successful Flutter App CI.
+
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk

@@ -15,29 +15,52 @@ List<String>? _stringListArg(Map<String, dynamic> a, String key) {
 class FileExistsTool implements Tool {
   final FilesCapability capability;
   const FileExistsTool({required this.capability});
+  @override
   String get name => 'file_exists';
+  @override
   String get description => 'Check whether a filesystem path exists.';
+  @override
   Map<String, dynamic> get inputSchema => const {
-    'type': 'object', 'properties': {'path': {'type': 'string'}}, 'required': ['path'],
+    'type': 'object',
+    'properties': {
+      'path': {'type': 'string'},
+    },
+    'required': ['path'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = _stringArg(a, 'path');
-    if (path == null || path.isEmpty) return const ToolResult.failure('path is required.');
-    return ToolResult.success({'path': path, 'exists': await capability.exists(path)});
+    if (path == null || path.isEmpty) {
+      return const ToolResult.failure('path is required.');
+    }
+    return ToolResult.success({
+      'path': path,
+      'exists': await capability.exists(path),
+    });
   }
 }
 
 class ReadTextFileTool implements Tool {
   final FilesCapability capability;
   const ReadTextFileTool({required this.capability});
+  @override
   String get name => 'file_read_text';
+  @override
   String get description => 'Read a UTF-8 text file.';
+  @override
   Map<String, dynamic> get inputSchema => const {
-    'type': 'object', 'properties': {'path': {'type': 'string'}}, 'required': ['path'],
+    'type': 'object',
+    'properties': {
+      'path': {'type': 'string'},
+    },
+    'required': ['path'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = _stringArg(a, 'path');
-    if (path == null || path.isEmpty) return const ToolResult.failure('path is required.');
+    if (path == null || path.isEmpty) {
+      return const ToolResult.failure('path is required.');
+    }
     final text = await capability.readText(path);
     if (text == null) return ToolResult.failure('File not found: $path');
     return ToolResult.success({'path': path, 'content': text});
@@ -47,13 +70,21 @@ class ReadTextFileTool implements Tool {
 class WriteTextFileTool implements Tool {
   final FilesCapability capability;
   const WriteTextFileTool({required this.capability});
+  @override
   String get name => 'file_write_text';
-  String get description => 'Write UTF-8 text to a file, creating parent directories as needed.';
+  @override
+  String get description =>
+      'Write UTF-8 text to a file, creating parent directories as needed.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
-    'properties': {'path': {'type': 'string'}, 'content': {'type': 'string'}},
+    'properties': {
+      'path': {'type': 'string'},
+      'content': {'type': 'string'},
+    },
     'required': ['path', 'content'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = _stringArg(a, 'path');
     final content = a['content'];
@@ -61,21 +92,35 @@ class WriteTextFileTool implements Tool {
       return const ToolResult.failure('path and content are required.');
     }
     await capability.writeText(path, content);
-    return ToolResult.success({'written': true, 'path': path, 'bytes': utf8.encode(content).length});
+    return ToolResult.success({
+      'written': true,
+      'path': path,
+      'bytes': utf8.encode(content).length,
+    });
   }
 }
 
 class DeleteFileTool implements Tool {
   final FilesCapability capability;
   const DeleteFileTool({required this.capability});
+  @override
   String get name => 'file_delete';
+  @override
   String get description => 'Delete a file at a filesystem path.';
+  @override
   Map<String, dynamic> get inputSchema => const {
-    'type': 'object', 'properties': {'path': {'type': 'string'}}, 'required': ['path'],
+    'type': 'object',
+    'properties': {
+      'path': {'type': 'string'},
+    },
+    'required': ['path'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = _stringArg(a, 'path');
-    if (path == null || path.isEmpty) return const ToolResult.failure('path is required.');
+    if (path == null || path.isEmpty) {
+      return const ToolResult.failure('path is required.');
+    }
     await capability.delete(path);
     return ToolResult.success({'deleted': true, 'path': path});
   }
@@ -84,90 +129,148 @@ class DeleteFileTool implements Tool {
 class ListDirectoryTool implements Tool {
   final FilesCapability capability;
   const ListDirectoryTool({required this.capability});
+  @override
   String get name => 'file_list_directory';
+  @override
   String get description => 'List entries in a directory.';
+  @override
   Map<String, dynamic> get inputSchema => const {
-    'type': 'object', 'properties': {'path': {'type': 'string'}}, 'required': ['path'],
+    'type': 'object',
+    'properties': {
+      'path': {'type': 'string'},
+    },
+    'required': ['path'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = _stringArg(a, 'path');
-    if (path == null || path.isEmpty) return const ToolResult.failure('path is required.');
-    return ToolResult.success({'path': path, 'entries': await capability.listDirectory(path)});
+    if (path == null || path.isEmpty) {
+      return const ToolResult.failure('path is required.');
+    }
+    return ToolResult.success({
+      'path': path,
+      'entries': await capability.listDirectory(path),
+    });
   }
 }
 
 class SearchFilesTool implements Tool {
   final FilesCapability capability;
   const SearchFilesTool({required this.capability});
+  @override
   String get name => 'file_search';
-  String get description => 'Recursively search file and directory names under a path.';
+  @override
+  String get description =>
+      'Recursively search file and directory names under a path.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
-    'properties': {'path': {'type': 'string'}, 'query': {'type': 'string'}},
+    'properties': {
+      'path': {'type': 'string'},
+      'query': {'type': 'string'},
+    },
     'required': ['path', 'query'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = _stringArg(a, 'path');
     final query = _stringArg(a, 'query');
     if (path == null || query == null || path.isEmpty || query.isEmpty) {
       return const ToolResult.failure('path and query are required.');
     }
-    return ToolResult.success({'matches': await capability.searchFiles(path, query)});
+    return ToolResult.success({
+      'matches': await capability.searchFiles(path, query),
+    });
   }
 }
 
 class CopyFileTool implements Tool {
   final FilesCapability capability;
   const CopyFileTool({required this.capability});
+  @override
   String get name => 'file_copy';
+  @override
   String get description => 'Copy a file to another path.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
-    'properties': {'source': {'type': 'string'}, 'destination': {'type': 'string'}},
+    'properties': {
+      'source': {'type': 'string'},
+      'destination': {'type': 'string'},
+    },
     'required': ['source', 'destination'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final source = _stringArg(a, 'source');
     final destination = _stringArg(a, 'destination');
-    if (source == null || destination == null || source.isEmpty || destination.isEmpty) {
+    if (source == null ||
+        destination == null ||
+        source.isEmpty ||
+        destination.isEmpty) {
       return const ToolResult.failure('source and destination are required.');
     }
     await capability.copy(source, destination);
-    return ToolResult.success({'copied': true, 'source': source, 'destination': destination});
+    return ToolResult.success({
+      'copied': true,
+      'source': source,
+      'destination': destination,
+    });
   }
 }
 
 class MoveFileTool implements Tool {
   final FilesCapability capability;
   const MoveFileTool({required this.capability});
+  @override
   String get name => 'file_move';
+  @override
   String get description => 'Move a file to another path.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
-    'properties': {'source': {'type': 'string'}, 'destination': {'type': 'string'}},
+    'properties': {
+      'source': {'type': 'string'},
+      'destination': {'type': 'string'},
+    },
     'required': ['source', 'destination'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final source = _stringArg(a, 'source');
     final destination = _stringArg(a, 'destination');
-    if (source == null || destination == null || source.isEmpty || destination.isEmpty) {
+    if (source == null ||
+        destination == null ||
+        source.isEmpty ||
+        destination.isEmpty) {
       return const ToolResult.failure('source and destination are required.');
     }
     await capability.move(source, destination);
-    return ToolResult.success({'moved': true, 'source': source, 'destination': destination});
+    return ToolResult.success({
+      'moved': true,
+      'source': source,
+      'destination': destination,
+    });
   }
 }
 
 class RenameFileTool implements Tool {
   final FilesCapability capability;
   const RenameFileTool({required this.capability});
+  @override
   String get name => 'file_rename';
+  @override
   String get description => 'Rename a file within its current directory.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
-    'properties': {'path': {'type': 'string'}, 'newName': {'type': 'string'}},
+    'properties': {
+      'path': {'type': 'string'},
+      'newName': {'type': 'string'},
+    },
     'required': ['path', 'newName'],
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = _stringArg(a, 'path');
     final newName = _stringArg(a, 'newName');
@@ -175,19 +278,33 @@ class RenameFileTool implements Tool {
       return const ToolResult.failure('path and newName are required.');
     }
     await capability.rename(path, newName);
-    return ToolResult.success({'renamed': true, 'path': path, 'newName': newName});
+    return ToolResult.success({
+      'renamed': true,
+      'path': path,
+      'newName': newName,
+    });
   }
 }
 
 class PickFileTool implements Tool {
   final FilesCapability capability;
   const PickFileTool({required this.capability});
+  @override
   String get name => 'file_pick';
-  String get description => 'Open the native file picker and return the selected path.';
+  @override
+  String get description =>
+      'Open the native file picker and return the selected path.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
-    'properties': {'allowedExtensions': {'type': 'array', 'items': {'type': 'string'}}},
+    'properties': {
+      'allowedExtensions': {
+        'type': 'array',
+        'items': {'type': 'string'},
+      },
+    },
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = await capability.pickFile(
       allowedExtensions: _stringListArg(a, 'allowedExtensions'),
@@ -199,15 +316,23 @@ class PickFileTool implements Tool {
 class SaveFileTool implements Tool {
   final FilesCapability capability;
   const SaveFileTool({required this.capability});
+  @override
   String get name => 'file_save_dialog';
-  String get description => 'Open the native save-file dialog and return the selected destination.';
+  @override
+  String get description =>
+      'Open the native save-file dialog and return the selected destination.';
+  @override
   Map<String, dynamic> get inputSchema => const {
     'type': 'object',
     'properties': {
       'suggestedName': {'type': 'string'},
-      'allowedExtensions': {'type': 'array', 'items': {'type': 'string'}},
+      'allowedExtensions': {
+        'type': 'array',
+        'items': {'type': 'string'},
+      },
     },
   };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> a) async {
     final path = await capability.saveFile(
       suggestedName: _stringArg(a, 'suggestedName'),

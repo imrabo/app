@@ -5,10 +5,7 @@ class AudioCapability {
   final AudioService audioService;
   final TtsService ttsService;
 
-  const AudioCapability({
-    required this.audioService,
-    required this.ttsService,
-  });
+  const AudioCapability({required this.audioService, required this.ttsService});
 
   Future<void> playAudio(String source) => audioService.play(source);
 
@@ -26,12 +23,11 @@ class AudioCapability {
     double? rate,
     double? pitch,
     double? volume,
-  }) =>
-      ttsService.speak(
-        text,
-        language: language,
-        rate: rate,
-        pitch: pitch,
-        volume: volume,
-      );
+  }) => ttsService.speak(
+    text,
+    language: language,
+    rate: rate,
+    pitch: pitch,
+    volume: volume,
+  );
 }

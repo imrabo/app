@@ -1,12 +1,14 @@
+// ignore_for_file: use_build_context_synchronously, deprecated_member_use
+
 import 'package:flutter/material.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:imrabo/core/storage/database.dart';
 import 'package:imrabo/features/settings/data/datasources/llm_config_local_data_source.dart';
 import 'package:imrabo/features/settings/data/enums/llm_provider_type_enum.dart';
+import 'package:imrabo/features/settings/domain/repositories/settings_repository.dart';
 import 'package:imrabo/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:imrabo/features/settings/presentation/bloc/settings_event.dart';
-import 'package:imrabo/features/settings/domain/repositories/settings_repository.dart';
 
 class LlmConfigurationsView extends StatefulWidget {
   const LlmConfigurationsView({super.key});
@@ -39,7 +41,8 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
       (config) => config['id'] == 'legacy-default',
     );
     if (!hasLegacyProfile) {
-      final legacySettings = await locator<SettingsRepository>().getLlmSettings();
+      final legacySettings = await locator<SettingsRepository>()
+          .getLlmSettings();
       final legacyModel = legacySettings.llmModel?.trim() ?? '';
       if (legacyModel.isNotEmpty) {
         final legacyApiKey = await locator<SecureStorageService>().read(
@@ -85,8 +88,12 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
   Future<bool> _showEditor({Map<String, Object?>? config}) async {
     final formKey = GlobalKey<FormState>();
     final name = TextEditingController(text: config?['name']?.toString() ?? '');
-    final url = TextEditingController(text: config?['base_url']?.toString() ?? '');
-    final model = TextEditingController(text: config?['model']?.toString() ?? '');
+    final url = TextEditingController(
+      text: config?['base_url']?.toString() ?? '',
+    );
+    final model = TextEditingController(
+      text: config?['model']?.toString() ?? '',
+    );
     final apiKey = TextEditingController();
     var provider = LlmProviderType.values.firstWhere(
       (value) => value.name == config?['provider'],
@@ -96,156 +103,180 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
     var saved = false;
 
     try {
-      saved = await showModalBottomSheet<bool>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (sheetContext) => StatefulBuilder(
-          builder: (context, setSheetState) => Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              8,
-              20,
-              MediaQuery.of(context).viewInsets.bottom + 20,
-            ),
-            child: Form(
-              key: formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      config == null ? 'Add LLM configuration' : 'Edit LLM configuration',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 18),
-                    TextFormField(
-                      controller: name,
-                      decoration: const InputDecoration(
-                        labelText: 'Configuration name',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) => value == null || value.trim().isEmpty
-                          ? 'Enter a name.'
-                          : null,
-                    ),
-                    const SizedBox(height: 14),
-                    DropdownButtonFormField<LlmProviderType>(
-                      value: provider,
-                      decoration: const InputDecoration(
-                        labelText: 'Provider',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: LlmProviderType.values
-                          .map((item) => DropdownMenuItem(
-                                value: item,
-                                child: Text(_providerLabel(item)),
-                              ))
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) setSheetState(() => provider = value);
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: url,
-                      keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(
-                        labelText: 'Base URL',
-                        hintText: 'https://api.example.com/v1',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        final raw = value?.trim() ?? '';
-                        // A blank URL is valid for providers with a built-in
-                        // endpoint; AgentRuntime supplies the provider default.
-                        if (raw.isEmpty) return null;
-                        final endpoint = Uri.tryParse(raw);
-                        if (endpoint == null ||
-                            !endpoint.hasAuthority ||
-                            endpoint.host.isEmpty ||
-                            !{'http', 'https'}.contains(endpoint.scheme) ||
-                            endpoint.userInfo.isNotEmpty) {
-                          return 'Enter a valid absolute HTTP(S) base URL.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: model,
-                      decoration: const InputDecoration(
-                        labelText: 'Model',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) => value == null || value.trim().isEmpty
-                          ? 'Enter a model name.'
-                          : null,
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: apiKey,
-                      obscureText: obscureKey,
-                      decoration: InputDecoration(
-                        labelText: 'API key',
-                        hintText: config == null
-                            ? 'Optional; stored securely'
-                            : 'Leave blank to keep the saved key',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          onPressed: () => setSheetState(() => obscureKey = !obscureKey),
-                          icon: Icon(obscureKey ? Icons.visibility : Icons.visibility_off),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
+      saved =
+          await showModalBottomSheet<bool>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            showDragHandle: true,
+            builder: (sheetContext) => StatefulBuilder(
+              builder: (context, setSheetState) => Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  8,
+                  20,
+                  MediaQuery.of(context).viewInsets.bottom + 20,
+                ),
+                child: Form(
+                  key: formKey,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(sheetContext, false),
-                            child: const Text('Cancel'),
+                        Text(
+                          config == null
+                              ? 'Add LLM configuration'
+                              : 'Edit LLM configuration',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 18),
+                        TextFormField(
+                          controller: name,
+                          decoration: const InputDecoration(
+                            labelText: 'Configuration name',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                              ? 'Enter a name.'
+                              : null,
+                        ),
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<LlmProviderType>(
+                          value: provider,
+                          decoration: const InputDecoration(
+                            labelText: 'Provider',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: LlmProviderType.values
+                              .map(
+                                (item) => DropdownMenuItem(
+                                  value: item,
+                                  child: Text(_providerLabel(item)),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setSheetState(() => provider = value);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: url,
+                          keyboardType: TextInputType.url,
+                          decoration: const InputDecoration(
+                            labelText: 'Base URL',
+                            hintText: 'https://api.example.com/v1',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (value) {
+                            final raw = value?.trim() ?? '';
+                            // A blank URL is valid for providers with a built-in
+                            // endpoint; AgentRuntime supplies the provider default.
+                            if (raw.isEmpty) return null;
+                            final endpoint = Uri.tryParse(raw);
+                            if (endpoint == null ||
+                                !endpoint.hasAuthority ||
+                                endpoint.host.isEmpty ||
+                                !{'http', 'https'}.contains(endpoint.scheme) ||
+                                endpoint.userInfo.isNotEmpty) {
+                              return 'Enter a valid absolute HTTP(S) base URL.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: model,
+                          decoration: const InputDecoration(
+                            labelText: 'Model',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                              ? 'Enter a model name.'
+                              : null,
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: apiKey,
+                          obscureText: obscureKey,
+                          decoration: InputDecoration(
+                            labelText: 'API key',
+                            hintText: config == null
+                                ? 'Optional; stored securely'
+                                : 'Leave blank to keep the saved key',
+                            border: const OutlineInputBorder(),
+                            suffixIcon: IconButton(
+                              onPressed: () =>
+                                  setSheetState(() => obscureKey = !obscureKey),
+                              icon: Icon(
+                                obscureKey
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () async {
-                              if (!formKey.currentState!.validate()) return;
-                              final id = config?['id']?.toString() ??
-                                  DateTime.now().microsecondsSinceEpoch.toString();
-                              try {
-                                await _source.saveConfig(
-                                  id: id,
-                                  name: name.text,
-                                  provider: provider.name,
-                                  baseUrl: url.text,
-                                  model: model.text,
-                                  apiKey: apiKey.text,
-                                );
-                                if (sheetContext.mounted) {
-                                  Navigator.pop(sheetContext, true);
-                                }
-                              } catch (error) {
-                                ScaffoldMessenger.of(sheetContext).showSnackBar(
-                                  SnackBar(content: Text('Could not save configuration: $error')),
-                                );
-                              }
-                            },
-                            child: const Text('Save'),
-                          ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () =>
+                                    Navigator.pop(sheetContext, false),
+                                child: const Text('Cancel'),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: () async {
+                                  if (!formKey.currentState!.validate()) return;
+                                  final id =
+                                      config?['id']?.toString() ??
+                                      DateTime.now().microsecondsSinceEpoch
+                                          .toString();
+                                  try {
+                                    await _source.saveConfig(
+                                      id: id,
+                                      name: name.text,
+                                      provider: provider.name,
+                                      baseUrl: url.text,
+                                      model: model.text,
+                                      apiKey: apiKey.text,
+                                    );
+                                    if (sheetContext.mounted) {
+                                      Navigator.pop(sheetContext, true);
+                                    }
+                                  } catch (error) {
+                                    ScaffoldMessenger.of(
+                                      sheetContext,
+                                    ).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Could not save configuration: $error',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: const Text('Save'),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ) ?? false;
+          ) ??
+          false;
     } finally {
       name.dispose();
       url.dispose();
@@ -261,7 +292,11 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
       if (!mounted) return;
       locator<SettingsBloc>().add(const LoadSettings());
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${config['name']} is now the active model configuration.')),
+        SnackBar(
+          content: Text(
+            '${config['name']} is now the active model configuration.',
+          ),
+        ),
       );
       _refresh();
     } catch (error) {
@@ -279,7 +314,10 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
         title: const Text('Delete configuration?'),
         content: Text('Delete "${config['name']}" from this device?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Delete'),
@@ -323,7 +361,9 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                   children: [
                     const Icon(Icons.error_outline, size: 36),
                     const SizedBox(height: 12),
-                    Text('Unable to load local configurations: ${snapshot.error}'),
+                    Text(
+                      'Unable to load local configurations: ${snapshot.error}',
+                    ),
                     TextButton(onPressed: _refresh, child: const Text('Retry')),
                   ],
                 ),
@@ -340,7 +380,10 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                   children: [
                     const Icon(Icons.tune_rounded, size: 48),
                     const SizedBox(height: 12),
-                    Text('No saved configurations', style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      'No saved configurations',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     const Text(
                       'Your existing AI Provider settings remain available. Save additional provider and model profiles here.',
@@ -391,8 +434,14 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                                 if (value == 'delete') _delete(item);
                               },
                               itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'edit', child: Text('Edit')),
-                                PopupMenuItem(value: 'delete', child: Text('Delete')),
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text('Edit'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Delete'),
+                                ),
                               ],
                             ),
                           ],
@@ -411,7 +460,11 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                           child: OutlinedButton.icon(
                             onPressed: active ? null : () => _activate(item),
                             icon: const Icon(Icons.check_circle_outline),
-                            label: Text(active ? 'Currently active' : 'Use this configuration'),
+                            label: Text(
+                              active
+                                  ? 'Currently active'
+                                  : 'Use this configuration',
+                            ),
                           ),
                         ),
                       ],
@@ -427,8 +480,8 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
   }
 
   String _providerLabel(LlmProviderType provider) => switch (provider) {
-        LlmProviderType.openai => 'OpenAI',
-        LlmProviderType.lmStudio => 'LM Studio',
-        LlmProviderType.openaiCompatible => 'OpenAI Compatible',
-      };
+    LlmProviderType.openai => 'OpenAI',
+    LlmProviderType.lmStudio => 'LM Studio',
+    LlmProviderType.openaiCompatible => 'OpenAI Compatible',
+  };
 }

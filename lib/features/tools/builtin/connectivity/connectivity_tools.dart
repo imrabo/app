@@ -5,9 +5,17 @@ import 'package:imrabo/features/tools/config/tool_result.dart';
 class ConnectivityStatusTool implements Tool {
   final ConnectivityCapability capability;
   const ConnectivityStatusTool({required this.capability});
+  @override
   String get name => 'connectivity_status';
-  String get description => 'Get current internet connectivity status and network type.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  String get description =>
+      'Get current internet connectivity status and network type.';
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     return ToolResult.success(await capability.getStatus());
   }

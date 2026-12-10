@@ -5,9 +5,17 @@ import 'package:imrabo/features/tools/config/tool_result.dart';
 class DeviceInfoTool implements Tool {
   final DeviceCapability capability;
   const DeviceInfoTool({required this.capability});
+  @override
   String get name => 'device_info';
-  String get description => 'Get device model, manufacturer, OS, app version, and physical-device status.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  String get description =>
+      'Get device model, manufacturer, OS, app version, and physical-device status.';
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     return ToolResult.success(await capability.getDeviceInfo());
   }
@@ -16,9 +24,16 @@ class DeviceInfoTool implements Tool {
 class BatteryStatusTool implements Tool {
   final DeviceCapability capability;
   const BatteryStatusTool({required this.capability});
+  @override
   String get name => 'device_battery';
+  @override
   String get description => 'Get current battery level and charging state.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     return ToolResult.success(await capability.getBatteryStatus());
   }
@@ -27,9 +42,17 @@ class BatteryStatusTool implements Tool {
 class StorageStatusTool implements Tool {
   final DeviceCapability capability;
   const StorageStatusTool({required this.capability});
+  @override
   String get name => 'device_storage';
-  String get description => 'Get application storage directory paths and existence.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  String get description =>
+      'Get application storage directory paths and existence.';
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     return ToolResult.success(await capability.getStorageStatus());
   }
@@ -38,9 +61,16 @@ class StorageStatusTool implements Tool {
 class DeviceLocaleTool implements Tool {
   final DeviceCapability capability;
   const DeviceLocaleTool({required this.capability});
+  @override
   String get name => 'device_locale';
+  @override
   String get description => 'Get the device/application locale.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     return ToolResult.success({'locale': await capability.getLocale()});
   }
@@ -49,9 +79,16 @@ class DeviceLocaleTool implements Tool {
 class DeviceTimezoneTool implements Tool {
   final DeviceCapability capability;
   const DeviceTimezoneTool({required this.capability});
+  @override
   String get name => 'device_timezone';
+  @override
   String get description => 'Get the device timezone name.';
-  Map<String, dynamic> get inputSchema => const {'type': 'object', 'properties': {}};
+  @override
+  Map<String, dynamic> get inputSchema => const {
+    'type': 'object',
+    'properties': {},
+  };
+  @override
   Future<ToolResult> execute(Map<String, dynamic> arguments) async {
     return ToolResult.success({'timezone': await capability.getTimezone()});
   }

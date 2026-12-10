@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum AppToastType {
-  success,
-  error,
-  warning,
-  info,
-}
+enum AppToastType { success, error, warning, info }
 
 class AppToast {
   AppToast._();
@@ -28,11 +23,7 @@ class AppToast {
         SnackBar(
           content: Row(
             children: [
-              Icon(
-                _icon(type),
-                color: Colors.white,
-                size: 20,
-              ),
+              Icon(_icon(type), color: Colors.white, size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -49,56 +40,25 @@ class AppToast {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          backgroundColor: _backgroundColor(
-            context,
-            type,
-          ),
+          backgroundColor: _backgroundColor(context, type),
         ),
       );
   }
 
-  static void success(
-    BuildContext context,
-    String message,
-  ) {
-    show(
-      context,
-      message,
-      type: AppToastType.success,
-    );
+  static void success(BuildContext context, String message) {
+    show(context, message, type: AppToastType.success);
   }
 
-  static void error(
-    BuildContext context,
-    String message,
-  ) {
-    show(
-      context,
-      message,
-      type: AppToastType.error,
-    );
+  static void error(BuildContext context, String message) {
+    show(context, message, type: AppToastType.error);
   }
 
-  static void warning(
-    BuildContext context,
-    String message,
-  ) {
-    show(
-      context,
-      message,
-      type: AppToastType.warning,
-    );
+  static void warning(BuildContext context, String message) {
+    show(context, message, type: AppToastType.warning);
   }
 
-  static void info(
-    BuildContext context,
-    String message,
-  ) {
-    show(
-      context,
-      message,
-      type: AppToastType.info,
-    );
+  static void info(BuildContext context, String message) {
+    show(context, message, type: AppToastType.info);
   }
 
   static IconData _icon(AppToastType type) {
@@ -117,10 +77,7 @@ class AppToast {
     }
   }
 
-  static Color _backgroundColor(
-    BuildContext context,
-    AppToastType type,
-  ) {
+  static Color _backgroundColor(BuildContext context, AppToastType type) {
     final colorScheme = Theme.of(context).colorScheme;
 
     switch (type) {

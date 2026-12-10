@@ -1,5 +1,1 @@
-enum LlmProvider {
-  openai,
-  openaiCompatible,
-  lmStudio,
-}
+enum LlmProvider { openai, openaiCompatible, lmStudio }

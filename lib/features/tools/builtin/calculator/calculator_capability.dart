@@ -89,8 +89,7 @@ class _ExpressionParser {
   }
 
   void _skipWhitespace() {
-    while (_position < _input.length &&
-        _input[_position].trim().isEmpty) {
+    while (_position < _input.length && _input[_position].trim().isEmpty) {
       _position++;
     }
   }

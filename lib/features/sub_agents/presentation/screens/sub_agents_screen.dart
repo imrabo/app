@@ -181,7 +181,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
                             child: Text(
                               agent.name.trim().isEmpty
                                   ? 'A'
-                                  : agent.name.trim().characters.first.toUpperCase(),
+                                  : agent.name.trim().substring(0, 1).toUpperCase(),
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: Theme.of(context).colorScheme.onSecondaryContainer,

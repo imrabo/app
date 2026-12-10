@@ -16,6 +16,11 @@ final class ConversationCreateRequested extends ConversationEvent {
   const ConversationCreateRequested(this.title);
 }
 
+final class ConversationUpdated extends ConversationEvent {
+  final Conversation conversation;
+  const ConversationUpdated(this.conversation);
+}
+
 final class ConversationDeleteRequested extends ConversationEvent {
   final String conversationId;
 

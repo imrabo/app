@@ -338,7 +338,19 @@ class _ConversationList extends StatelessWidget {
                   if (!searching && !showArchived) ...[
                     const SizedBox(height: 12),
                     FilledButton.icon(
-                      onPressed: () => Navigator.of(context).pushNamed(AppRoutes.subAgentMarketplace),
+                      onPressed: () {
+                        context.read<ConversationBloc>().add(
+                          const ConversationCreateRequested('New Conversation'),
+                        );
+                        Navigator.of(context).pop();
+                      },
+                      icon: const Icon(Icons.add_comment_outlined),
+                      label: const Text('Start a chat'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => Navigator.of(context).pushNamed(
+                        AppRoutes.subAgentMarketplace,
+                      ),
                       icon: const Icon(Icons.explore_outlined),
                       label: const Text('Discover assistants'),
                     ),

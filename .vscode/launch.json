@@ -1,0 +1,15 @@
+
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "ImRabo (Flutter Debug)",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/main.dart",
+            "toolArgs": [
+                "--dart-define=IMRABO_API_BASE_URL=https://imrabo-python-backend-staging-630172559491.asia-south1.run.app/api/v1"
+            ]
+        }
+    ]
+}

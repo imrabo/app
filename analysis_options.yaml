@@ -8,6 +8,12 @@ analyzer:
     - "**/*.freezed.dart"
     - "build/**"
     - "test/**"
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   rules:

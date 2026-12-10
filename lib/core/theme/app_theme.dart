@@ -394,9 +394,9 @@ class AppTheme {
 
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
 
-      border: const OutlineInputBorder(
+      border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(radiusMd),
-        borderSide: BorderSide(width: borderWidth),
+        borderSide: const BorderSide(width: borderWidth),
       ),
 
       enabledBorder: OutlineInputBorder(
@@ -821,7 +821,7 @@ class AppTheme {
 
         elevation: const WidgetStatePropertyAll(elevationMedium),
 
-        shape: const WidgetStatePropertyAll(
+        shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
         ),
 
@@ -847,7 +847,7 @@ class AppTheme {
 
         elevation: const WidgetStatePropertyAll(elevationMedium),
 
-        shape: const WidgetStatePropertyAll(
+        shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
         ),
 
@@ -925,7 +925,7 @@ class AppTheme {
 
       indicatorColor: scheme.surfaceContainerHighest,
 
-      indicatorShape: const RoundedRectangleBorder(
+      indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radiusMd),
       ),
 

@@ -657,12 +657,6 @@ class _MessageComposer extends StatelessWidget {
                                 onPressed: enabled ? onPickAttachments : null,
                                 icon: Icons.add_rounded,
                               ),
-                              const SizedBox(width: 4),
-                              _ComposerIconButton(
-                                tooltip: 'Attach files',
-                                onPressed: enabled ? onPickAttachments : null,
-                                icon: Icons.attach_file_rounded,
-                              ),
                               const Spacer(),
                               _ComposerIconButton(
                                 tooltip: isVoiceListening ? 'Stop voice input' : 'Start voice input',

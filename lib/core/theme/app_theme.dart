@@ -461,7 +461,7 @@ class AppTheme {
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
 
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
         elevation: elevationNone,
 
@@ -484,7 +484,7 @@ class AppTheme {
 
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
 
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
         side: BorderSide(color: scheme.outline, width: borderWidth),
 
@@ -506,7 +506,7 @@ class AppTheme {
 
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
 
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
         foregroundColor: scheme.primary,
 
@@ -638,7 +638,7 @@ class AppTheme {
 
       minVerticalPadding: 8,
 
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
       iconColor: scheme.onSurfaceVariant,
 
@@ -717,7 +717,7 @@ class AppTheme {
         : darkColorScheme;
 
     return CheckboxThemeData(
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
       side: BorderSide(color: scheme.outline, width: borderWidth),
 
@@ -794,7 +794,7 @@ class AppTheme {
         fontWeight: FontWeight.w500,
       ),
 
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
       elevation: elevationMedium,
 
@@ -962,7 +962,7 @@ class AppTheme {
 
       hoverElevation: elevationLow,
 
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
     );
   }
 
@@ -980,7 +980,7 @@ class AppTheme {
 
       trackColor: WidgetStatePropertyAll(scheme.surfaceContainerHighest),
 
-      radius: const Radius.circular(radiusSm),
+      radius: Radius.circular(radiusSm),
 
       thickness: const WidgetStatePropertyAll(6),
 

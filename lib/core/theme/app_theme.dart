@@ -27,10 +27,12 @@ class AppTheme {
   // ==========================================================================
 
   static const double radiusNone = 0;
-  static const double radiusXs = 2;
-  static const double radiusSm = 4;
-  static const double radiusMd = 6;
-  static const double radiusLg = 8;
+  static const double radiusXs = 4;
+  static const double radiusSm = 8;
+  static const double radiusMd = 12;
+  static const double radiusLg = 16;
+  static const double radiusXl = 20;
+  static const double radius2xl = 24;
 
   static const double borderWidth = 1;
   static const double borderWidthStrong = 1.5;
@@ -393,12 +395,12 @@ class AppTheme {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
 
       border: const OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
         borderSide: BorderSide(width: borderWidth),
       ),
 
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
         borderSide: BorderSide(
           color: scheme.outlineVariant,
           width: borderWidth,
@@ -406,22 +408,22 @@ class AppTheme {
       ),
 
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
         borderSide: BorderSide(color: scheme.primary, width: borderWidthStrong),
       ),
 
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
         borderSide: BorderSide(color: scheme.error, width: borderWidth),
       ),
 
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
         borderSide: BorderSide(color: scheme.error, width: borderWidthStrong),
       ),
 
       disabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
         borderSide: BorderSide(
           color: scheme.outlineVariant,
           width: borderWidth,
@@ -459,7 +461,7 @@ class AppTheme {
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
 
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
         elevation: elevationNone,
 
@@ -482,7 +484,7 @@ class AppTheme {
 
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
 
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
         side: BorderSide(color: scheme.outline, width: borderWidth),
 
@@ -504,7 +506,7 @@ class AppTheme {
 
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
 
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
         foregroundColor: scheme.primary,
 
@@ -532,7 +534,7 @@ class AppTheme {
       surfaceTintColor: Colors.transparent,
 
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
         side: BorderSide(color: scheme.outlineVariant, width: borderWidth),
       ),
     );
@@ -555,7 +557,7 @@ class AppTheme {
       elevation: elevationMedium,
 
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
         side: BorderSide(color: scheme.outlineVariant, width: borderWidth),
       ),
 
@@ -636,7 +638,7 @@ class AppTheme {
 
       minVerticalPadding: 8,
 
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
       iconColor: scheme.onSurfaceVariant,
 
@@ -715,7 +717,7 @@ class AppTheme {
         : darkColorScheme;
 
     return CheckboxThemeData(
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
       side: BorderSide(color: scheme.outline, width: borderWidth),
 
@@ -763,7 +765,7 @@ class AppTheme {
     return TooltipThemeData(
       decoration: BoxDecoration(
         color: scheme.inverseSurface,
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
       ),
 
       textStyle: TextStyle(color: scheme.onInverseSurface, fontSize: 12),
@@ -792,7 +794,7 @@ class AppTheme {
         fontWeight: FontWeight.w500,
       ),
 
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
 
       elevation: elevationMedium,
 
@@ -820,7 +822,7 @@ class AppTheme {
         elevation: const WidgetStatePropertyAll(elevationMedium),
 
         shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
         ),
 
         side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
@@ -846,7 +848,7 @@ class AppTheme {
         elevation: const WidgetStatePropertyAll(elevationMedium),
 
         shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
         ),
 
         side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
@@ -924,7 +926,7 @@ class AppTheme {
       indicatorColor: scheme.surfaceContainerHighest,
 
       indicatorShape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusMd),
       ),
 
       labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
@@ -960,7 +962,7 @@ class AppTheme {
 
       hoverElevation: elevationLow,
 
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
     );
   }
 
@@ -978,7 +980,7 @@ class AppTheme {
 
       trackColor: WidgetStatePropertyAll(scheme.surfaceContainerHighest),
 
-      radius: Radius.zero,
+      radius: const Radius.circular(radiusSm),
 
       thickness: const WidgetStatePropertyAll(6),
 

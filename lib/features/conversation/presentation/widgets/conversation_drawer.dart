@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/features/activity/presentation/activity_screen.dart';
 import 'package:imrabo/routes.dart';
 
+import '../../domain/entities/conversation.dart';
 import '../bloc/conversation_bloc.dart';
 import '../bloc/conversation_event.dart';
 import '../bloc/conversation_state.dart';
@@ -41,10 +42,12 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
     final colorScheme = theme.colorScheme;
 
     return Drawer(
-      width: 320,
+      width: 340,
       backgroundColor: colorScheme.surface,
       elevation: 1,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
+      ),
       child: SafeArea(
         child: Column(
           children: [
@@ -188,6 +191,24 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
               child: Column(
                 children: [
                   _DrawerNavigationTile(
+                    icon: Icons.groups_2_outlined,
+                    title: 'Assistants',
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).pushNamed(AppRoutes.subAgents);
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  _DrawerNavigationTile(
+                    icon: Icons.explore_outlined,
+                    title: 'Discover assistants',
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).pushNamed(AppRoutes.subAgentMarketplace);
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  _DrawerNavigationTile(
                     icon: Icons.timeline_rounded,
                     title: 'Activity',
                     onTap: () {
@@ -229,12 +250,7 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
                           ),
                         ),
                         const Spacer(),
-                        Text(
-                          'v1.0',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
+
                       ],
                     ),
                   ),
@@ -256,7 +272,7 @@ class _ConversationList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colors = theme.colorScheme;
 
     return BlocBuilder<ConversationBloc, ConversationState>(
       builder: (context, state) {
@@ -264,13 +280,20 @@ class _ConversationList extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final filteredConversations = state.conversations.where((item) {
-          return item.title.toLowerCase().contains(searchQuery);
-        }).toList();
+        final filtered = state.conversations.where((conversation) {
+          final assistantName = conversation.metadata?['assistantName'];
+          return conversation.title.toLowerCase().contains(searchQuery) ||
+              (assistantName is String &&
+                  assistantName.toLowerCase().contains(searchQuery));
+        }).toList()
+          ..sort((a, b) {
+            final aDate = a.lastMessageAt ?? a.updatedAt ?? a.createdAt;
+            final bDate = b.lastMessageAt ?? b.updatedAt ?? b.createdAt;
+            return bDate.compareTo(aDate);
+          });
 
-        if (filteredConversations.isEmpty) {
-          final isSearching = searchQuery.isNotEmpty;
-
+        if (filtered.isEmpty) {
+          final searching = searchQuery.isNotEmpty;
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -278,17 +301,13 @@ class _ConversationList extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    isSearching
-                        ? Icons.search_off_rounded
-                        : Icons.forum_outlined,
-                    size: 38,
-                    color: colorScheme.onSurfaceVariant,
+                    searching ? Icons.search_off_rounded : Icons.forum_outlined,
+                    size: 36,
+                    color: colors.onSurfaceVariant,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    isSearching
-                        ? 'No results found'
-                        : state.error ?? 'No conversations yet',
+                    searching ? 'No conversations found' : 'Your inbox is empty',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -296,12 +315,12 @@ class _ConversationList extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    isSearching
-                        ? 'Try another conversation title.'
-                        : 'Start a new chat to get started.',
+                    searching
+                        ? 'Try a different title or assistant name.'
+                        : 'Start a new chat to see it here.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -310,48 +329,67 @@ class _ConversationList extends StatelessWidget {
           );
         }
 
-        // Group conversations by date.
         final now = DateTime.now();
+        final today = <Conversation>[];
+        final yesterday = <Conversation>[];
+        final thisWeek = <Conversation>[];
+        final older = <Conversation>[];
 
-        final today = <dynamic>[];
-        final previous = <dynamic>[];
-
-        for (final conversation in filteredConversations) {
-          final date = conversation.lastMessageAt;
-
-          if (date != null &&
-              date.year == now.year &&
-              date.month == now.month &&
-              date.day == now.day) {
+        for (final conversation in filtered) {
+          final date = conversation.lastMessageAt ??
+              conversation.updatedAt ??
+              conversation.createdAt;
+          final day = DateTime(date.year, date.month, date.day);
+          final todayStart = DateTime(now.year, now.month, now.day);
+          final daysAgo = todayStart.difference(day).inDays;
+          if (daysAgo <= 0) {
             today.add(conversation);
+          } else if (daysAgo == 1) {
+            yesterday.add(conversation);
+          } else if (daysAgo < 7) {
+            thisWeek.add(conversation);
           } else {
-            previous.add(conversation);
+            older.add(conversation);
           }
         }
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
           children: [
             if (today.isNotEmpty) ...[
-              _SectionLabel(title: 'TODAY'),
+              const _SectionLabel(title: 'TODAY'),
               const SizedBox(height: 7),
-              ...today.map(
-                (conversation) => _ConversationTile(
-                  conversation: conversation,
-                  selected: state.selectedConversation?.id == conversation.id,
-                ),
-              ),
+              ...today.map((item) => _ConversationTile(
+                    conversation: item,
+                    selected: state.selectedConversation?.id == item.id,
+                  )),
             ],
-            if (previous.isNotEmpty) ...[
+            if (yesterday.isNotEmpty) ...[
               const SizedBox(height: 18),
-              _SectionLabel(title: 'PREVIOUS'),
+              const _SectionLabel(title: 'YESTERDAY'),
               const SizedBox(height: 7),
-              ...previous.map(
-                (conversation) => _ConversationTile(
-                  conversation: conversation,
-                  selected: state.selectedConversation?.id == conversation.id,
-                ),
-              ),
+              ...yesterday.map((item) => _ConversationTile(
+                    conversation: item,
+                    selected: state.selectedConversation?.id == item.id,
+                  )),
+            ],
+            if (thisWeek.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              const _SectionLabel(title: 'PREVIOUS 7 DAYS'),
+              const SizedBox(height: 7),
+              ...thisWeek.map((item) => _ConversationTile(
+                    conversation: item,
+                    selected: state.selectedConversation?.id == item.id,
+                  )),
+            ],
+            if (older.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              const _SectionLabel(title: 'OLDER'),
+              const SizedBox(height: 7),
+              ...older.map((item) => _ConversationTile(
+                    conversation: item,
+                    selected: state.selectedConversation?.id == item.id,
+                  )),
             ],
           ],
         );
@@ -361,7 +399,7 @@ class _ConversationList extends StatelessWidget {
 }
 
 class _ConversationTile extends StatelessWidget {
-  final dynamic conversation;
+  final Conversation conversation;
   final bool selected;
 
   const _ConversationTile({required this.conversation, required this.selected});
@@ -409,16 +447,22 @@ class _ConversationTile extends StatelessWidget {
     final title = conversation.title.isEmpty
         ? 'New conversation'
         : conversation.title;
+    final assistantName = conversation.metadata?['assistantName'];
+    final preview = conversation.metadata?['lastMessagePreview'] ??
+        conversation.metadata?['preview'];
+    final timestamp = conversation.lastMessageAt ??
+        conversation.updatedAt ??
+        conversation.createdAt;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 3),
       child: Material(
         color: selected
-            ? colorScheme.primaryContainer.withValues(alpha: 0.65)
+            ? colorScheme.secondaryContainer.withValues(alpha: 0.72)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           onTap: () {
             context.read<ConversationBloc>().add(
               ConversationSelected(conversation.id),
@@ -430,14 +474,25 @@ class _ConversationTile extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
             child: Row(
               children: [
-                Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  size: 18,
-                  color: selected
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? colorScheme.primary.withValues(alpha: 0.12)
+                        : colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 18,
+                    color: selected
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                const SizedBox(width: 11),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -449,26 +504,31 @@ class _ConversationTile extends StatelessWidget {
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: selected
                               ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: selected
-                              ? colorScheme.onPrimaryContainer
-                              : colorScheme.onSurface,
+                              : FontWeight.w600,
+                          color: colorScheme.onSurface,
                         ),
                       ),
-                      if (conversation.lastMessageAt != null) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          _formatDate(conversation.lastMessageAt),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: selected
-                                ? colorScheme.onPrimaryContainer.withValues(
-                                    alpha: 0.7,
-                                  )
-                                : colorScheme.onSurfaceVariant,
-                          ),
+                      const SizedBox(height: 3),
+                      Text(
+                        preview is String && preview.trim().isNotEmpty
+                            ? preview
+                            : assistantName is String && assistantName.isNotEmpty
+                                ? 'With $assistantName'
+                                : 'Conversation',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
                         ),
-                      ],
+                      ),
                     ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _formatDate(timestamp),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
                 PopupMenuButton<String>(

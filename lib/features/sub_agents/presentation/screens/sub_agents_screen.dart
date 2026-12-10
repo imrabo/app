@@ -19,8 +19,23 @@ class SubAgentsScreen extends StatelessWidget {
   );
 }
 
-class _SubAgentsView extends StatelessWidget {
+class _SubAgentsView extends StatefulWidget {
   const _SubAgentsView();
+
+  @override
+  State<_SubAgentsView> createState() => _SubAgentsViewState();
+}
+
+class _SubAgentsViewState extends State<_SubAgentsView> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -79,9 +94,57 @@ class _SubAgentsView extends StatelessWidget {
             ),
           );
         }
+        final visibleAgents = state.agents.where((agent) {
+          final query = _query.trim().toLowerCase();
+          return query.isEmpty ||
+              agent.name.toLowerCase().contains(query) ||
+              agent.description.toLowerCase().contains(query) ||
+              agent.capabilities.any((item) => item.toLowerCase().contains(query));
+        }).toList();
+
+        if (visibleAgents.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.search_off_outlined, size: 40),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No matching assistants',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  const Text('Try another name or capability.'),
+                ],
+              ),
+            ),
+          );
+        }
+
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value),
+              decoration: InputDecoration(
+                hintText: 'Search assistants and capabilities',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 14),
             if (state.error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -91,38 +154,99 @@ class _SubAgentsView extends StatelessWidget {
                 ),
               ),
             Text(
-              '${state.agents.length} configured agents',
+              '${visibleAgents.length} assistants',
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            ...state.agents.map(
-              (agent) => Card(
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    child: Icon(Icons.smart_toy_outlined),
-                  ),
-                  title: Text(agent.name),
-                  subtitle: Text(
-                    agent.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Export JSON',
-                        icon: const Icon(Icons.ios_share),
-                        onPressed: () => _export(context, agent),
+            ...visibleAgents.map(
+              (agent) => Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Material(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => _openEditor(context, existing: agent),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              agent.name.trim().isEmpty
+                                  ? 'A'
+                                  : agent.name.trim().substring(0, 1).toUpperCase(),
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.onSecondaryContainer,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  agent.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  agent.description,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 7),
+                                Wrap(
+                                  spacing: 5,
+                                  runSpacing: 4,
+                                  children: agent.capabilities.take(3).map((capability) =>
+                                    Chip(
+                                      visualDensity: VisualDensity.compact,
+                                      label: Text(capability),
+                                      padding: EdgeInsets.zero,
+                                    ),
+                                  ).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Switch(
+                                value: agent.enabled,
+                                onChanged: (value) => context.read<SubAgentsBloc>().add(
+                                  ToggleSubAgent(agent.id, value),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Export JSON',
+                                icon: const Icon(Icons.ios_share, size: 18),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => _export(context, agent),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      Switch(
-                        value: agent.enabled,
-                        onChanged: (value) => context.read<SubAgentsBloc>().add(
-                          ToggleSubAgent(agent.id, value),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                  onTap: () => _openEditor(context, existing: agent),
                 ),
               ),
             ),

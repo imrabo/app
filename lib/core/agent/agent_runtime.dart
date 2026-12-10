@@ -193,7 +193,7 @@ class AgentRuntime {
 
         messages.add(
           LlmMessage.assistant(
-            response.content,
+            response.content ?? '',
             toolCalls: response.toolCalls
                 .map(
                   (call) => {

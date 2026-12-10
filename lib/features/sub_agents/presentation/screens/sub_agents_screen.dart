@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/core/di/locator.dart';
@@ -46,13 +47,13 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
           tooltip: 'Sub-Agent marketplace',
           onPressed: () =>
               Navigator.of(context).pushNamed(AppRoutes.subAgentMarketplace),
-          icon: const Icon(Icons.storefront_outlined),
+          icon: const Icon(AppIcons.storefrontOutlined),
         ),
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: () => _openEditor(context),
-      icon: const Icon(Icons.add),
+      icon: const Icon(AppIcons.add),
       label: const Text('Create agent'),
     ),
     body: BlocBuilder<SubAgentsBloc, SubAgentsState>(
@@ -75,7 +76,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                  const Icon(Icons.smart_toy_outlined, size: 48),
+                  const Icon(AppIcons.smartToyOutlined, size: 48),
                   const SizedBox(height: 12),
                   const Text('No sub-agents configured'),
                   const SizedBox(height: 6),
@@ -86,7 +87,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
                     onPressed: () => _import(context),
-                    icon: const Icon(Icons.code),
+                    icon: const Icon(AppIcons.code),
                     label: const Text('Import JSON'),
                   ),
                 ],
@@ -109,7 +110,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.search_off_outlined, size: 40),
+                  const Icon(AppIcons.searchOffOutlined, size: 40),
                   const SizedBox(height: 12),
                   Text(
                     'No matching assistants',
@@ -131,7 +132,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
                 hintText: 'Search assistants and capabilities',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const Icon(AppIcons.searchRounded),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
@@ -140,7 +141,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
                           _searchController.clear();
                           setState(() => _query = '');
                         },
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(AppIcons.closeRounded),
                       ),
               ),
             ),
@@ -237,7 +238,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
                               ),
                               IconButton(
                                 tooltip: 'Export JSON',
-                                icon: const Icon(Icons.ios_share, size: 18),
+                                icon: const Icon(AppIcons.iosShare, size: 18),
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () => _export(context, agent),
                               ),
@@ -252,7 +253,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
             ),
             OutlinedButton.icon(
               onPressed: () => _import(context),
-              icon: const Icon(Icons.file_download_outlined),
+              icon: const Icon(AppIcons.fileDownloadOutlined),
               label: const Text('Import JSON'),
             ),
           ],
@@ -292,7 +293,7 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
               await Clipboard.setData(ClipboardData(text: value));
               if (ctx.mounted) Navigator.pop(ctx);
             },
-            icon: const Icon(Icons.copy),
+            icon: const Icon(AppIcons.copy),
             label: const Text('Copy JSON'),
           ),
         ],

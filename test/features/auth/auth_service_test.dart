@@ -18,8 +18,6 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(RequestOptions(path: '/'));
-    registerFallbackValue<Stream<Uint8List>?>(null);
-    registerFallbackValue<Future<void>?>(null);
   });
 
   setUp(() {
@@ -36,7 +34,7 @@ void main() {
       final request = invocation.positionalArguments[0] as RequestOptions;
       if (request.path.endsWith('/auth-user/login')) {
         expect(request.data, {'email': 'person@example.com', 'password': 'password123'});
-        return ResponseBody.fromString(jsonEncode({'data': {'access_token': 'access-token'}}), 200);
+        return ResponseBody.fromString(jsonEncode({'data': {'access_token': 'access-token'}}), 200, headers: {'content-type': ['application/json']});
       }
       expect(request.path, endsWith('/auth-user/me'));
       return ResponseBody.fromString(jsonEncode({'data': {'id': 12, 'name': 'Person', 'email': 'person@example.com', 'phone_number': '123'}}), 200);

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Central icon sizing and standard Flutter icon mappings.
+/// Central Lucide icon sizing and semantic mappings.
 ///
-/// This keeps dimensions consistent while the application migrates icon
-/// widgets by feature. Custom brand artwork remains an asset.
+/// Use these mappings for common interface controls. Custom brand artwork
+/// remains an image asset and must not be replaced with generic icons.
 class AppIcons {
   AppIcons._();
 
@@ -13,13 +14,13 @@ class AppIcons {
   static const double lg = 22;
   static const double xl = 24;
 
-  static const IconData menu = Icons.menu_rounded;
-  static const IconData close = Icons.close_rounded;
-  static const IconData search = Icons.search_rounded;
-  static const IconData add = Icons.add_rounded;
-  static const IconData send = Icons.arrow_upward_rounded;
-  static const IconData attach = Icons.attach_file_rounded;
-  static const IconData microphone = Icons.mic_none_rounded;
-  static const IconData refresh = Icons.refresh_rounded;
-  static const IconData more = Icons.more_horiz_rounded;
+  static const IconData menu = LucideIcons.menu;
+  static const IconData close = LucideIcons.x;
+  static const IconData search = LucideIcons.search;
+  static const IconData add = LucideIcons.plus;
+  static const IconData send = LucideIcons.arrowUp;
+  static const IconData attach = LucideIcons.paperclip;
+  static const IconData microphone = LucideIcons.mic;
+  static const IconData refresh = LucideIcons.refreshCw;
+  static const IconData more = LucideIcons.ellipsis;
 }

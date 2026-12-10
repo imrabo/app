@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_components.dart';
 import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -253,27 +254,21 @@ class _AiProviderViewState extends State<AiProviderView> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      TextField(
+                      AppTextField(
                         controller: _baseUrlController,
+                        label: 'Base URL',
+                        hint: 'https://api.example.com/v1',
                         keyboardType: TextInputType.url,
-                        decoration: const InputDecoration(
-                          labelText: 'Base URL',
-                          hintText: 'https://api.example.com/v1',
-                          prefixIcon: Icon(AppIcons.linkRounded),
-                          border: OutlineInputBorder(),
-                        ),
+                        prefixIcon: const Icon(AppIcons.linkRounded),
                       ),
 
                       const SizedBox(height: 16),
 
-                      TextField(
+                      AppTextField(
                         controller: _modelController,
-                        decoration: const InputDecoration(
-                          labelText: 'Model',
-                          hintText: 'Model name',
-                          prefixIcon: Icon(AppIcons.memoryRounded),
-                          border: OutlineInputBorder(),
-                        ),
+                        label: 'Model',
+                        hint: 'Model name',
+                        prefixIcon: const Icon(AppIcons.memoryRounded),
                       ),
 
                       const SizedBox(height: 16),

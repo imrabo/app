@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
 import 'package:imrabo/features/mcp/data/models/connector_catalog_entry.dart';
@@ -85,10 +86,10 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.menu_book_outlined),
+                leading: const Icon(AppIcons.menuBookOutlined),
                 title: const Text('Open connector documentation'),
                 subtitle: SelectableText(manifest.documentation!),
-                trailing: const Icon(Icons.open_in_new),
+                trailing: const Icon(AppIcons.openInNew),
                 onTap: () => _openDocumentation(manifest.documentation!),
               ),
             ],
@@ -140,7 +141,7 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
               ...manifest.tools.map(
                 (tool) => Card(
                   child: ListTile(
-                    leading: const Icon(Icons.build_circle_outlined),
+                    leading: const Icon(AppIcons.buildCircleOutlined),
                     title: Text(tool['name']?.toString() ?? 'Tool'),
                     subtitle: Text(tool['description']?.toString() ?? ''),
                   ),
@@ -151,7 +152,7 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
             if (installed == null)
               FilledButton.icon(
                 onPressed: _working ? null : _configureAndInstall,
-                icon: const Icon(Icons.download_outlined),
+                icon: const Icon(AppIcons.downloadOutlined),
                 label: const Text('Install connector'),
               )
             else ...[
@@ -162,7 +163,7 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
               ),
               OutlinedButton.icon(
                 onPressed: _working ? null : _configureAndUpdate,
-                icon: const Icon(Icons.sync),
+                icon: const Icon(AppIcons.sync),
                 label: Text(
                   installed.version != manifest.version
                       ? 'Update to v${manifest.version}'
@@ -171,7 +172,7 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
               ),
               TextButton.icon(
                 onPressed: _working ? null : _uninstall,
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(AppIcons.deleteOutline),
                 label: const Text('Uninstall connector'),
                 style: TextButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.error,
@@ -194,15 +195,15 @@ class _ConnectorDetailScreenState extends State<ConnectorDetailScreen> {
     subtitle: SelectableText(value),
   );
   IconData _permissionIcon(String risk) => switch (risk) {
-    'read' => Icons.visibility_outlined,
-    'write' => Icons.edit_outlined,
-    'network' => Icons.public,
-    'location' => Icons.location_on_outlined,
-    'microphone' => Icons.mic_none,
-    'files' => Icons.folder_open_outlined,
-    'notifications' => Icons.notifications_none,
-    'other' => Icons.shield_outlined,
-    _ => Icons.shield_outlined,
+    'read' => AppIcons.visibilityOutlined,
+    'write' => AppIcons.editOutlined,
+    'network' => AppIcons.public,
+    'location' => AppIcons.locationOnOutlined,
+    'microphone' => AppIcons.micNone,
+    'files' => AppIcons.folderOpenOutlined,
+    'notifications' => AppIcons.notificationsNone,
+    'other' => AppIcons.shieldOutlined,
+    _ => AppIcons.shieldOutlined,
   };
   Future<void> _openDocumentation(String value) async {
     final uri = Uri.tryParse(value);

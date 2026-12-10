@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -38,7 +37,7 @@ void main() {
         return ResponseBody.fromString(jsonEncode({'data': {'access_token': 'access-token'}}), 200, headers: {'content-type': ['application/json']});
       }
       expect(request.path, endsWith('/auth-user/me'));
-      return ResponseBody.fromString(jsonEncode({'data': {'id': 12, 'name': 'Person', 'email': 'person@example.com', 'phone_number': '123'}}), 200);
+      return ResponseBody.fromString(jsonEncode({'data': {'id': 12, 'name': 'Person', 'email': 'person@example.com', 'phone_number': '123'}}), 200, headers: {'content-type': ['application/json']});
     });
 
     final user = await service.login(email: ' Person@Example.com ', password: 'password123');
@@ -49,7 +48,7 @@ void main() {
 
   test('login rejects response without access token', () async {
     when(() => adapter.fetch(any(), any(), any())).thenAnswer((_) async =>
-      ResponseBody.fromString(jsonEncode({'data': <String, dynamic>{}}), 200));
+      ResponseBody.fromString(jsonEncode({'data': <String, dynamic>{}}), 200, headers: {'content-type': ['application/json']}));
     expect(service.login(email: 'person@example.com', password: 'password123'), throwsA(isA<FormatException>()));
     verifyNever(() => storage.write(key: any(named: 'key'), value: any(named: 'value')));
   });

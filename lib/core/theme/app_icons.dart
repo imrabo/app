@@ -16,12 +16,9 @@ class AppIcons {
 
   static const IconData menu = LucideIcons.menu;
   static const IconData close = LucideIcons.x;
-  static const IconData search = LucideIcons.search;
-  static const IconData add = LucideIcons.plus;
   static const IconData send = LucideIcons.arrowUp;
   static const IconData attach = LucideIcons.paperclip;
   static const IconData microphone = LucideIcons.mic;
-  static const IconData refresh = LucideIcons.refreshCw;
   static const IconData more = LucideIcons.ellipsis;
   static const IconData folderOpenOutlined = LucideIcons.folderOpen;
   static const IconData cameraAltOutlined = LucideIcons.camera;

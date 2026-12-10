@@ -7,6 +7,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({required AuthUseCases useCases}) : _useCases = useCases, super(const AuthState()) {
     on<AuthRegisterRequested>((event, emit) => _run(emit, () => _useCases.register(name: event.name, email: event.email, password: event.password, phoneNumber: event.phoneNumber), successMessage: 'A verification code was sent to your email.'));
     on<AuthLoginRequested>((event, emit) async {
+      if (state.status == AuthStatus.loading) return;
       emit(state.copyWith(status: AuthStatus.loading, clearMessage: true));
       try {
         final user = await _useCases.login(email: event.email, password: event.password);
@@ -18,6 +19,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthPasswordResetCodeRequested>((event, emit) => _run(emit, () => _useCases.forgotPassword(event.email), successMessage: 'If the account exists, a password reset code has been sent.'));
     on<AuthPasswordResetRequested>((event, emit) => _run(emit, () => _useCases.resetPassword(email: event.email, otp: event.otp, newPassword: event.newPassword), successMessage: 'Password updated. Sign in with your new password.'));
     on<AuthSessionRestoreRequested>((event, emit) async {
+      if (state.status == AuthStatus.loading) return;
       emit(state.copyWith(status: AuthStatus.loading, clearMessage: true));
       try {
         final user = await _useCases.restoreSession();
@@ -25,6 +27,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       } catch (error) { emit(state.copyWith(status: AuthStatus.failure, message: _message(error), isAuthenticated: false)); }
     });
     on<AuthLogoutRequested>((event, emit) async {
+      if (state.status == AuthStatus.loading) return;
       emit(state.copyWith(status: AuthStatus.loading, clearMessage: true));
       try { await _useCases.logout(allDevices: event.allDevices); emit(const AuthState(status: AuthStatus.success)); }
       catch (error) { emit(state.copyWith(status: AuthStatus.failure, message: _message(error))); }
@@ -35,6 +38,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthUseCases _useCases;
 
   Future<void> _run(Emitter<AuthState> emit, Future<void> Function() action, {required String successMessage}) async {
+    if (state.status == AuthStatus.loading) return;
     emit(state.copyWith(status: AuthStatus.loading, clearMessage: true));
     try { await action(); emit(state.copyWith(status: AuthStatus.success, message: successMessage, clearMessage: false)); }
     catch (error) { emit(state.copyWith(status: AuthStatus.failure, message: _message(error))); }

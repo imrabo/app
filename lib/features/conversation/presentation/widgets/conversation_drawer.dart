@@ -21,6 +21,7 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
   final TextEditingController _searchController = TextEditingController();
 
   String _searchQuery = '';
+  bool _showArchived = false;
 
   @override
   void dispose() {
@@ -140,16 +141,25 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
                     fontSize: 13,
                   ),
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: _showArchived ? 'Show active chats' : 'Show archived chats',
+                        onPressed: () => setState(() => _showArchived = !_showArchived),
+                        icon: Icon(_showArchived ? Icons.inbox_outlined : Icons.archive_outlined, size: 18),
+                      ),
+                      if (_searchQuery.isNotEmpty)
+                        IconButton(
                           tooltip: 'Clear search',
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
                           },
                           icon: const Icon(Icons.close_rounded, size: 18),
-                        )
-                      : null,
+                        ),
+                    ],
+                  ),
                   filled: true,
                   fillColor: colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.5,
@@ -181,7 +191,12 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
             const Divider(height: 1),
 
             // Conversation list.
-            Expanded(child: _ConversationList(searchQuery: _searchQuery)),
+            Expanded(
+              child: _ConversationList(
+                searchQuery: _searchQuery,
+                showArchived: _showArchived,
+              ),
+            ),
 
             const Divider(height: 1),
 
@@ -266,8 +281,12 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
 
 class _ConversationList extends StatelessWidget {
   final String searchQuery;
+  final bool showArchived;
 
-  const _ConversationList({required this.searchQuery});
+  const _ConversationList({
+    required this.searchQuery,
+    required this.showArchived,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -281,6 +300,8 @@ class _ConversationList extends StatelessWidget {
         }
 
         final filtered = state.conversations.where((conversation) {
+          final archived = conversation.metadata?['archived'] == true;
+          if (archived != showArchived) return false;
           final assistantName = conversation.metadata?['assistantName'];
           return conversation.title.toLowerCase().contains(searchQuery) ||
               (assistantName is String &&
@@ -307,17 +328,39 @@ class _ConversationList extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    searching ? 'No conversations found' : 'Your inbox is empty',
+                    searching ? 'No conversations found' : showArchived ? 'No archived conversations' : 'Your inbox is empty',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 5),
+                  if (!searching && !showArchived) ...[
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () {
+                        context.read<ConversationBloc>().add(
+                          const ConversationCreateRequested('New Conversation'),
+                        );
+                        Navigator.of(context).pop();
+                      },
+                      icon: const Icon(Icons.add_comment_outlined),
+                      label: const Text('Start a chat'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () {
+                        final navigator = Navigator.of(context);
+                        navigator.pop();
+                        navigator.pushNamed(AppRoutes.subAgentMarketplace);
+                      },
+                      icon: const Icon(Icons.explore_outlined),
+                      label: const Text('Discover assistants'),
+                    ),
+                  ],
                   Text(
                     searching
                         ? 'Try a different title or assistant name.'
-                        : 'Start a new chat to see it here.',
+                        : showArchived ? 'Archived chats will appear here.' : 'Start a chat or discover an assistant to get going.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
@@ -404,6 +447,59 @@ class _ConversationTile extends StatelessWidget {
 
   const _ConversationTile({required this.conversation, required this.selected});
 
+  Future<void> _renameConversation(BuildContext context) async {
+    final controller = TextEditingController(text: conversation.title);
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Rename conversation'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 120,
+          decoration: const InputDecoration(labelText: 'Conversation name'),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (title == null || title.trim().isEmpty || !context.mounted) return;
+    context.read<ConversationBloc>().add(
+      ConversationUpdated(Conversation(
+        id: conversation.id,
+        title: title.trim(),
+        createdAt: conversation.createdAt,
+        updatedAt: DateTime.now(),
+        lastMessageAt: conversation.lastMessageAt,
+        metadata: conversation.metadata,
+      )),
+    );
+  }
+
+  void _updateInboxFlag(BuildContext context, String key, bool value) {
+    final metadata = <String, dynamic>{...?conversation.metadata, key: value};
+    context.read<ConversationBloc>().add(
+      ConversationUpdated(Conversation(
+        id: conversation.id,
+        title: conversation.title,
+        createdAt: conversation.createdAt,
+        updatedAt: DateTime.now(),
+        lastMessageAt: conversation.lastMessageAt,
+        metadata: metadata,
+      )),
+    );
+  }
+
   Future<void> _deleteConversation(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -450,6 +546,8 @@ class _ConversationTile extends StatelessWidget {
     final assistantName = conversation.metadata?['assistantName'];
     final preview = conversation.metadata?['lastMessagePreview'] ??
         conversation.metadata?['preview'];
+    final unread = conversation.metadata?['unread'] == true;
+    final archived = conversation.metadata?['archived'] == true;
     final timestamp = conversation.lastMessageAt ??
         conversation.updatedAt ??
         conversation.createdAt;
@@ -531,23 +629,51 @@ class _ConversationTile extends StatelessWidget {
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
+                if (unread)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Icon(Icons.circle, size: 8, color: colorScheme.primary),
+                  ),
                 PopupMenuButton<String>(
                   tooltip: 'Conversation options',
                   onSelected: (value) {
-                    if (value == 'delete') {
-                      _deleteConversation(context);
-                    }
+                    if (value == 'rename') _renameConversation(context);
+                    if (value == 'unread') _updateInboxFlag(context, 'unread', !unread);
+                    if (value == 'archive') _updateInboxFlag(context, 'archived', !archived);
+                    if (value == 'delete') _deleteConversation(context);
                   },
-                  itemBuilder: (context) => const [
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(
+                      value: 'rename',
+                      child: Row(children: [
+                        Icon(Icons.edit_outlined, size: 19),
+                        SizedBox(width: 10),
+                        Text('Rename'),
+                      ]),
+                    ),
                     PopupMenuItem(
+                      value: 'unread',
+                      child: Row(children: [
+                        Icon(unread ? Icons.mark_email_read_outlined : Icons.mark_email_unread_outlined, size: 19),
+                        const SizedBox(width: 10),
+                        Text(unread ? 'Mark as read' : 'Mark as unread'),
+                      ]),
+                    ),
+                    PopupMenuItem(
+                      value: 'archive',
+                      child: Row(children: [
+                        Icon(archived ? Icons.unarchive_outlined : Icons.archive_outlined, size: 19),
+                        const SizedBox(width: 10),
+                        Text(archived ? 'Restore to inbox' : 'Archive'),
+                      ]),
+                    ),
+                    const PopupMenuItem(
                       value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(Icons.delete_outline_rounded, size: 19),
-                          SizedBox(width: 10),
-                          Text('Delete'),
-                        ],
-                      ),
+                      child: Row(children: [
+                        Icon(Icons.delete_outline_rounded, size: 19),
+                        SizedBox(width: 10),
+                        Text('Delete'),
+                      ]),
                     ),
                   ],
                   icon: Icon(

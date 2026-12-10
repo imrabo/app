@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Central icon sizing and standard Flutter icon mappings.
+/// Central Lucide icon sizing and semantic mappings.
 ///
-/// This keeps dimensions consistent while the application migrates icon
-/// widgets by feature. Custom brand artwork remains an asset.
+/// Use these mappings for common interface controls. Custom brand artwork
+/// remains an image asset and must not be replaced with generic icons.
 class AppIcons {
   AppIcons._();
 
@@ -13,13 +14,91 @@ class AppIcons {
   static const double lg = 22;
   static const double xl = 24;
 
-  static const IconData menu = Icons.menu_rounded;
-  static const IconData close = Icons.close_rounded;
-  static const IconData search = Icons.search_rounded;
-  static const IconData add = Icons.add_rounded;
-  static const IconData send = Icons.arrow_upward_rounded;
-  static const IconData attach = Icons.attach_file_rounded;
-  static const IconData microphone = Icons.mic_none_rounded;
-  static const IconData refresh = Icons.refresh_rounded;
-  static const IconData more = Icons.more_horiz_rounded;
+  static const IconData menu = LucideIcons.menu;
+  static const IconData close = LucideIcons.x;
+  static const IconData send = LucideIcons.arrowUp;
+  static const IconData attach = LucideIcons.paperclip;
+  static const IconData microphone = LucideIcons.mic;
+  static const IconData more = LucideIcons.ellipsis;
+  static const IconData hub = LucideIcons.network;
+  static const IconData folderOpenOutlined = LucideIcons.folderOpen;
+  static const IconData cameraAltOutlined = LucideIcons.camera;
+  static const IconData videocamOutlined = LucideIcons.video;
+  static const IconData menuRounded = LucideIcons.menu;
+  static const IconData refreshRounded = LucideIcons.refreshCw;
+  static const IconData autoAwesomeRounded = LucideIcons.sparkles;
+  static const IconData addRounded = LucideIcons.plus;
+  static const IconData stopRounded = LucideIcons.square;
+  static const IconData micNoneRounded = LucideIcons.mic;
+  static const IconData arrowUpwardRounded = LucideIcons.arrowUp;
+  static const IconData brokenImageOutlined = LucideIcons.imageOff;
+  static const IconData movieOutlined = LucideIcons.film;
+  static const IconData insertDriveFileOutlined = LucideIcons.file;
+  static const IconData closeRounded = LucideIcons.x;
+  static const IconData errorOutlineRounded = LucideIcons.circleAlert;
+  static const IconData syncRounded = LucideIcons.refreshCw;
+  static const IconData terminalRounded = LucideIcons.terminal;
+  static const IconData warningAmberRounded = LucideIcons.triangleAlert;
+  static const IconData checkCircleOutlineRounded = LucideIcons.circleCheck;
+  static const IconData checkCircleOutline = LucideIcons.circleCheck;
+  static const IconData sync = LucideIcons.refreshCw;
+  static const IconData errorOutline = LucideIcons.circleAlert;
+  static const IconData codeRounded = LucideIcons.code;
+  static const IconData searchRounded = LucideIcons.search;
+  static const IconData descriptionOutlined = LucideIcons.fileText;
+  static const IconData languageRounded = LucideIcons.globe;
+  static const IconData storageRounded = LucideIcons.database;
+  static const IconData buildCircleOutlined = LucideIcons.wrench;
+  static const IconData videoFileOutlined = LucideIcons.fileVideo;
+  static const IconData mapOutlined = LucideIcons.map;
+  static const IconData openInNew = LucideIcons.externalLink;
+  static const IconData copyOutlined = LucideIcons.copy;
+  static const IconData shareOutlined = LucideIcons.share2;
+  static const IconData stopCircleOutlined = LucideIcons.circleStop;
+  static const IconData volumeUpOutlined = LucideIcons.volume2;
+  static const IconData chatOutlined = LucideIcons.messageCircle;
+  static const IconData storefrontOutlined = LucideIcons.store;
+  static const IconData add = LucideIcons.plus;
+  static const IconData smartToyOutlined = LucideIcons.bot;
+  static const IconData code = LucideIcons.code;
+  static const IconData searchOffOutlined = LucideIcons.searchX;
+  static const IconData iosShare = LucideIcons.share2;
+  static const IconData fileDownloadOutlined = LucideIcons.fileDown;
+  static const IconData copy = LucideIcons.copy;
+  static const IconData refresh = LucideIcons.refreshCw;
+  static const IconData driveFileMoveOutline = LucideIcons.folderInput;
+  static const IconData storageOutlined = LucideIcons.database;
+  static const IconData settingsOutlined = LucideIcons.settings;
+  static const IconData lockOutline = LucideIcons.lock;
+  static const IconData folderOutlined = LucideIcons.folder;
+  static const IconData sdStorageOutlined = LucideIcons.hardDrive;
+  static const IconData search = LucideIcons.search;
+  static const IconData deleteOutline = LucideIcons.trash2;
+  static const IconData cloudDoneOutlined = LucideIcons.cloud;
+  static const IconData cloudOffOutlined = LucideIcons.cloudOff;
+  static const IconData visibilityOutlined = LucideIcons.eye;
+  static const IconData visibilityOffOutlined = LucideIcons.eyeOff;
+  static const IconData saveOutlined = LucideIcons.save;
+  static const IconData networkCheckOutlined = LucideIcons.network;
+  static const IconData linkOffOutlined = LucideIcons.unlink;
+  static const IconData buildOutlined = LucideIcons.wrench;
+  static const IconData extensionOutlined = LucideIcons.puzzle;
+  static const IconData playArrowOutlined = LucideIcons.play;
+  static const IconData linkRounded = LucideIcons.link;
+  static const IconData memoryRounded = LucideIcons.brain;
+  static const IconData keyRounded = LucideIcons.keyRound;
+  static const IconData deleteOutlineRounded = LucideIcons.trash2;
+  static const IconData networkCheckRounded = LucideIcons.network;
+  static const IconData infoOutlineRounded = LucideIcons.info;
+  static const IconData visibility = LucideIcons.eye;
+  static const IconData visibilityOff = LucideIcons.eyeOff;
+  static const IconData tuneRounded = LucideIcons.slidersHorizontal;
+  static const IconData menuBookOutlined = LucideIcons.bookOpen;
+  static const IconData downloadOutlined = LucideIcons.download;
+  static const IconData editOutlined = LucideIcons.pencil;
+  static const IconData public = LucideIcons.globe;
+  static const IconData locationOnOutlined = LucideIcons.mapPin;
+  static const IconData micNone = LucideIcons.mic;
+  static const IconData notificationsNone = LucideIcons.bell;
+  static const IconData shieldOutlined = LucideIcons.shield;
 }

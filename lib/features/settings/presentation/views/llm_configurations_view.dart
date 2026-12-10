@@ -1,6 +1,7 @@
 // ignore_for_file: use_build_context_synchronously, deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:imrabo/core/di/locator.dart';
 import 'package:imrabo/core/services/secure_storage/secure_storage_service.dart';
 import 'package:imrabo/core/storage/database.dart';
@@ -215,8 +216,8 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                                   setSheetState(() => obscureKey = !obscureKey),
                               icon: Icon(
                                 obscureKey
-                                    ? Icons.visibility
-                                    : Icons.visibility_off,
+                                    ? AppIcons.visibility
+                                    : AppIcons.visibilityOff,
                               ),
                             ),
                           ),
@@ -343,7 +344,7 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
       appBar: AppBar(title: const Text('LLM configurations')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
-        icon: const Icon(Icons.add),
+        icon: const Icon(AppIcons.add),
         label: const Text('Add configuration'),
       ),
       body: FutureBuilder<List<Map<String, Object?>>>(
@@ -359,7 +360,7 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, size: 36),
+                    const Icon(AppIcons.errorOutline, size: 36),
                     const SizedBox(height: 12),
                     Text(
                       'Unable to load local configurations: ${snapshot.error}',
@@ -378,7 +379,7 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.tune_rounded, size: 48),
+                    const Icon(AppIcons.tuneRounded, size: 48),
                     const SizedBox(height: 12),
                     Text(
                       'No saved configurations',
@@ -392,7 +393,7 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: _create,
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(AppIcons.add),
                       label: const Text('Add configuration'),
                     ),
                   ],
@@ -459,7 +460,7 @@ class _LlmConfigurationsViewState extends State<LlmConfigurationsView> {
                           alignment: Alignment.centerRight,
                           child: OutlinedButton.icon(
                             onPressed: active ? null : () => _activate(item),
-                            icon: const Icon(Icons.check_circle_outline),
+                            icon: const Icon(AppIcons.checkCircleOutline),
                             label: Text(
                               active
                                   ? 'Currently active'

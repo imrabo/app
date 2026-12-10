@@ -2,7 +2,7 @@ name: Flutter App CI
 
 on:
   push:
-    branches: [main, develop, refactor]
+    branches: [main, develop, refactor, ui-refactor/review]
   pull_request:
     branches: [main, develop, refactor]
   workflow_dispatch:

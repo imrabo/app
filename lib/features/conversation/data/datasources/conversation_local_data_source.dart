@@ -50,6 +50,19 @@ class ConversationLocalDataSource {
     }
   }
 
+  Future<void> updateConversation(ConversationModel conversation) async {
+    final db = await database.database;
+    final updated = await db.update(
+      'conversations',
+      conversation.toDatabaseRow(),
+      where: 'id = ?',
+      whereArgs: [conversation.id],
+    );
+    if (updated == 0) {
+      throw StateError('Conversation not found: ${conversation.id}');
+    }
+  }
+
   Future<void> deleteConversation(String id) async {
     final db = await database.database;
     await db.delete('conversations', where: 'id = ?', whereArgs: [id]);

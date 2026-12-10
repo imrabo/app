@@ -20,6 +20,10 @@ class ConversationUseCasesImpl implements ConversationUseCases {
       repository.createConversation(title: title);
 
   @override
+  Future<void> updateConversation(Conversation conversation) =>
+      repository.updateConversation(conversation);
+
+  @override
   Future<void> deleteConversation(String id) =>
       repository.deleteConversation(id);
 

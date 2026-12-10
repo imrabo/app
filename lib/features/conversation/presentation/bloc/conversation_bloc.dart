@@ -13,6 +13,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     on<ConversationsStarted>(_onRefresh);
     on<ConversationsRefreshRequested>(_onRefresh);
     on<ConversationCreateRequested>(_onCreate);
+    on<ConversationUpdated>(_onUpdate);
     on<ConversationDeleteRequested>(_onDelete);
     on<ConversationSelected>(_onSelect);
     on<ConversationActivityUpdated>(_onActivityUpdated);
@@ -70,6 +71,30 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     }
   }
 
+  Future<void> _onUpdate(
+    ConversationUpdated event,
+    Emitter<ConversationState> emit,
+  ) async {
+    try {
+      await useCases.updateConversation(event.conversation);
+      final conversations = state.conversations
+          .map((item) => item.id == event.conversation.id ? event.conversation : item)
+          .toList();
+      emit(
+        state.copyWith(
+          conversations: conversations,
+          selectedConversation:
+              state.selectedConversation?.id == event.conversation.id
+                  ? event.conversation
+                  : state.selectedConversation,
+          clearError: true,
+        ),
+      );
+    } catch (error) {
+      emit(state.copyWith(error: error.toString()));
+    }
+  }
+
   Future<void> _onDelete(
     ConversationDeleteRequested event,
     Emitter<ConversationState> emit,
@@ -109,8 +134,28 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
         emit(state.copyWith(error: 'Conversation not found.'));
         return;
       }
+      final metadata = <String, dynamic>{
+        ...?conversation.metadata,
+        'unread': false,
+      };
+      final readConversation = Conversation(
+        id: conversation.id,
+        title: conversation.title,
+        createdAt: conversation.createdAt,
+        updatedAt: conversation.updatedAt,
+        lastMessageAt: conversation.lastMessageAt,
+        metadata: metadata,
+      );
+      await useCases.updateConversation(readConversation);
+      final conversations = state.conversations
+          .map((item) => item.id == readConversation.id ? readConversation : item)
+          .toList();
       emit(
-        state.copyWith(selectedConversation: conversation, clearError: true),
+        state.copyWith(
+          conversations: conversations,
+          selectedConversation: readConversation,
+          clearError: true,
+        ),
       );
     } catch (error) {
       emit(state.copyWith(error: error.toString()));

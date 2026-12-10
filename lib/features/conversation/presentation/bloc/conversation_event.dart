@@ -1,3 +1,5 @@
+import '../../domain/entities/conversation.dart';
+
 sealed class ConversationEvent {
   const ConversationEvent();
 }
@@ -14,6 +16,11 @@ final class ConversationCreateRequested extends ConversationEvent {
   final String title;
 
   const ConversationCreateRequested(this.title);
+}
+
+final class ConversationUpdated extends ConversationEvent {
+  final Conversation conversation;
+  const ConversationUpdated(this.conversation);
 }
 
 final class ConversationDeleteRequested extends ConversationEvent {

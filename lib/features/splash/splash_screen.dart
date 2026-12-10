@@ -61,8 +61,8 @@ class _SplashScreenState extends State<SplashScreen>
     } catch (_) {
       // An existing secure access token permits local-first startup during a
       // temporary outage. The next protected API request will refresh it.
-      // Preserve the existing local-first fallback when the API is unavailable.
-      authenticated = false;
+      // Preserve local-first startup when the API is temporarily unavailable.
+      authenticated = await locator<AuthUseCases>().hasLocalSession();
     }
     if (!mounted) return;
     unawaited(

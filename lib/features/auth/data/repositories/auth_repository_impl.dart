@@ -55,6 +55,9 @@ class AuthRepositoryImpl implements AuthRepository {
   );
 
   @override
+  Future<bool> hasLocalSession() => _service.hasStoredAccessToken();
+
+  @override
   Future<void> forgotPassword(String email) => _service.forgotPassword(email);
 
   @override

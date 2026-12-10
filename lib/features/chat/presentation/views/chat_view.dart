@@ -888,6 +888,18 @@ class _ChatErrorBanner extends StatelessWidget {
                 ),
               ),
             ),
+            IconButton(
+              tooltip: 'Dismiss error',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => context.read<ChatBloc>().add(
+                const ClearChatError(),
+              ),
+              icon: Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: colorScheme.onErrorContainer,
+              ),
+            ),
           ],
         ),
       ),

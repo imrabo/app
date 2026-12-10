@@ -1,3 +1,5 @@
+import '../../domain/entities/conversation.dart';
+
 sealed class ConversationEvent {
   const ConversationEvent();
 }

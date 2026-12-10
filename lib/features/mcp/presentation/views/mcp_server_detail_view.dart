@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:imrabo/core/di/locator.dart';
@@ -91,7 +92,7 @@ class _McpDetailContentState extends State<_McpDetailContent> {
               IconButton(
                 tooltip: 'Delete server',
                 onPressed: () => _deleteServer(context, server),
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(AppIcons.deleteOutline),
               ),
             ],
           ),
@@ -148,11 +149,11 @@ class _McpDetailContentState extends State<_McpDetailContent> {
     IconData icon;
 
     if (loading) {
-      icon = Icons.sync;
+      icon = AppIcons.sync;
     } else if (connected) {
-      icon = Icons.cloud_done_outlined;
+      icon = AppIcons.cloudDoneOutlined;
     } else {
-      icon = Icons.cloud_off_outlined;
+      icon = AppIcons.cloudOffOutlined;
     }
 
     String statusText;
@@ -265,8 +266,8 @@ class _McpDetailContentState extends State<_McpDetailContent> {
                     },
                     icon: Icon(
                       _obscureToken
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+                          ? AppIcons.visibilityOutlined
+                          : AppIcons.visibilityOffOutlined,
                     ),
                   ),
                 ),
@@ -302,7 +303,7 @@ class _McpDetailContentState extends State<_McpDetailContent> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.save_outlined),
+                      : const Icon(AppIcons.saveOutlined),
                   label: Text(isSaving ? 'Saving...' : 'Save changes'),
                 ),
               ),
@@ -352,7 +353,7 @@ class _McpDetailContentState extends State<_McpDetailContent> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.network_check_outlined),
+                        : const Icon(AppIcons.networkCheckOutlined),
                     label: Text(isConnecting ? 'Connecting...' : 'Connect'),
                   ),
                 ),
@@ -366,7 +367,7 @@ class _McpDetailContentState extends State<_McpDetailContent> {
                             );
                           }
                         : null,
-                    icon: const Icon(Icons.link_off_outlined),
+                    icon: const Icon(AppIcons.linkOffOutlined),
                     label: const Text('Disconnect'),
                   ),
                 ),
@@ -389,7 +390,7 @@ class _McpDetailContentState extends State<_McpDetailContent> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.build_outlined),
+                    : const Icon(AppIcons.buildOutlined),
                 label: Text(isLoadingTools ? 'Loading tools...' : 'Load tools'),
               ),
             ),
@@ -431,7 +432,7 @@ class _McpDetailContentState extends State<_McpDetailContent> {
   Widget _buildToolTile(BuildContext context, dynamic tool) {
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      leading: const Icon(Icons.extension_outlined),
+      leading: const Icon(AppIcons.extensionOutlined),
       title: Text(tool.name),
       subtitle: tool.description.isEmpty
           ? null
@@ -465,7 +466,7 @@ class _McpDetailContentState extends State<_McpDetailContent> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => _showToolCallDialog(context, tool),
-                  icon: const Icon(Icons.play_arrow_outlined),
+                  icon: const Icon(AppIcons.playArrowOutlined),
                   label: const Text('Execute tool'),
                 ),
               ),

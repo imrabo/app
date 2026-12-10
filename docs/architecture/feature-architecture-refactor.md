@@ -152,4 +152,23 @@ Migrate in dependency-aware phases, preserving public behavior and routes:
 8. **Phase 18 — Existing layered features:** complete strict compliance and test gates for chat, conversation, memory, settings, and sub-agents.
 9. **Phase 19 — Architecture enforcement and final verification:** add static architecture checks where practical, run full analyzer/tests/builds, and publish per-feature completion evidence.
 
+### Phase 12 implementation evidence (current status: incomplete)
+
+- Auth now has a domain user entity, repository contract, use-case contract and implementation.
+- The existing Dio/secure-storage auth service remains in the data layer; `AuthRepositoryImpl` adapts its data model to the domain entity and translates Dio failures into a domain `AuthFailure`.
+- Device registration now has a domain repository contract, data implementation and use-case contract/implementation. Device registration is best-effort after successful login/session restore, preserving the previous behavior that device-sync failure must not invalidate authentication.
+- `AuthBloc` handles login, registration, email verification/resend, password reset request/submit, session restore and logout through typed events and immutable states. The auth screen no longer resolves services or calls data-layer classes; it uses the route-provided BLoC and shared `AppButton`/`AppSurface` primitives. Form controllers and the current auth-mode selection remain local presentation state.
+- DI registers repository contracts to implementations and the use-case contract to its implementation; the auth route provides a fresh BLoC instance.
+- Splash session restore now calls the auth use-case and retains the local secure-token fallback on API failure. Startup orchestration still needs its own event-driven presentation boundary in Phase 17.
+
+**Written test coverage (not yet executed):**
+- Auth API service: email normalization, token persistence, current-user mapping, missing-token response and unconfigured API URL.
+- Auth repository: data-to-domain mapping, device-registration best-effort behavior, no device registration when no session exists, session restoration and API error translation.
+- Auth use cases: repository delegation, returned values, error propagation, verification/resend, password recovery/reset, session/local-session and logout.
+- Auth BLoC: loading/success/failure, login authentication state, registration notice, verification failure, resend, password recovery/reset, logout and session restore.
+- Auth screen: form validation, successful login navigation and registration-to-verification transition.
+- Device repository/use cases: delegation and error propagation.
+
+**Remaining Phase 12 gates:** execute all focused tests on the current PR head; add/fix any missing test conditions revealed by execution; run full Flutter analyze and regression suite; verify registration/verification/password-reset/login/logout against the staging API and supported Android/iOS builds. Until these pass, Phase 12 and both auth/device feature slices remain partial.
+
 Phases are executed once in order. If a test exposes a defect in an earlier phase, fix it in the relevant phase and update its evidence; do not silently mark it complete.

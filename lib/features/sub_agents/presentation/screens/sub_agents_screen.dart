@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_components.dart';
 import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -127,23 +128,16 @@ class _SubAgentsViewState extends State<_SubAgentsView> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
-            TextField(
+            AppSearchField(
               controller: _searchController,
+              hint: 'Search assistants and capabilities',
               onChanged: (value) => setState(() => _query = value),
-              decoration: InputDecoration(
-                hintText: 'Search assistants and capabilities',
-                prefixIcon: const Icon(AppIcons.searchRounded),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                        icon: const Icon(AppIcons.closeRounded),
-                      ),
-              ),
+              onClear: _query.isEmpty
+                  ? null
+                  : () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
             ),
             const SizedBox(height: 14),
             if (state.error != null)

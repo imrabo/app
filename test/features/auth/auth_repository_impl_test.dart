@@ -34,7 +34,7 @@ void main() {
   });
 
   test('restore session returns null without registering a device', () async {
-    when(service.restoreSession).thenAnswer((_) async => null);
+    when(() => service.restoreSession()).thenAnswer((_) async => null);
     expect(await repository.restoreSession(), isNull);
     verifyNever(deviceRepository.registerCurrentDevice);
   });

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:imrabo/core/di/locator.dart';
@@ -888,17 +889,35 @@ class _AssistantMessageState extends State<_AssistantMessage> {
                 styleSheet: _markdownStyle(context),
               ),
             if (speechText.isNotEmpty)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => _toggleSpeech(speechText),
-                  icon: Icon(
-                    _speaking
-                        ? Icons.stop_circle_outlined
-                        : Icons.volume_up_outlined,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Copy response',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: markdown));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Response copied'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.copy_outlined, size: 18),
                   ),
-                  label: Text(_speaking ? 'Stop reading' : 'Read aloud'),
-                ),
+                  TextButton.icon(
+                    onPressed: () => _toggleSpeech(speechText),
+                    icon: Icon(
+                      _speaking
+                          ? Icons.stop_circle_outlined
+                          : Icons.volume_up_outlined,
+                      size: 18,
+                    ),
+                    label: Text(_speaking ? 'Stop reading' : 'Read aloud'),
+                  ),
+                ],
               ),
           ],
         ),

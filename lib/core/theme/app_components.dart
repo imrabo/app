@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Shared presentation primitives for the ImRabo mobile design system.
 ///
@@ -144,7 +145,6 @@ class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
     this.controller,
-    this.initialValue,
     this.label,
     this.hint,
     this.helperText,
@@ -159,10 +159,9 @@ class AppTextField extends StatelessWidget {
     this.textInputAction,
     this.onChanged,
     this.onSubmitted,
-  }) : assert(controller == null || initialValue == null);
+  });
 
   final TextEditingController? controller;
-  final String? initialValue;
   final String? label;
   final String? hint;
   final String? helperText;
@@ -228,13 +227,13 @@ class AppSearchField extends StatelessWidget {
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: const Icon(Icons.search_rounded),
+        prefixIcon: const Icon(LucideIcons.search),
         suffixIcon: onClear == null
             ? null
             : IconButton(
                 tooltip: 'Clear search',
                 onPressed: onClear,
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(LucideIcons.x),
               ),
         filled: true,
         fillColor: colors.surfaceContainerLow,
@@ -527,7 +526,7 @@ class AppEmptyState extends StatelessWidget {
     super.key,
     required this.title,
     required this.description,
-    this.icon = Icons.inbox_outlined,
+    this.icon = LucideIcons.inbox,
     this.action,
   });
 
@@ -597,7 +596,7 @@ class AppErrorState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline_rounded, size: 36, color: colors.error),
+              Icon(LucideIcons.circleAlert, size: 36, color: colors.error),
               const SizedBox(height: 12),
               Text(title, textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium),
@@ -610,7 +609,7 @@ class AppErrorState extends StatelessWidget {
                 const SizedBox(height: 16),
                 AppButton(
                   label: 'Try again',
-                  icon: Icons.refresh_rounded,
+                  icon: LucideIcons.refreshCw,
                   variant: AppButtonVariant.secondary,
                   onPressed: onRetry,
                 ),

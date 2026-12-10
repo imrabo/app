@@ -16,7 +16,7 @@ void main() {
 
   test('device registration failure is propagated to its caller', () async {
     final repository = MockDeviceRepository();
-    when(repository.registerCurrentDevice).thenThrow(StateError('offline'));
+    when(() => repository.registerCurrentDevice()).thenThrow(StateError('offline'));
     final useCases = DeviceUseCasesImpl(repository);
     expect(useCases.registerCurrentDevice(), throwsA(isA<StateError>()));
   });

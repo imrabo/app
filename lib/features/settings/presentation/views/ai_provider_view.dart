@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:imrabo/core/di/locator.dart';
@@ -206,7 +207,7 @@ class _AiProviderViewState extends State<AiProviderView> {
               const _SectionTitle(title: 'Provider'),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.auto_awesome_rounded),
+                  leading: const Icon(AppIcons.autoAwesomeRounded),
                   title: const Text('AI Provider'),
                   subtitle: Text(_providerLabel(provider)),
                   trailing: DropdownButton<LlmProviderType>(
@@ -258,7 +259,7 @@ class _AiProviderViewState extends State<AiProviderView> {
                         decoration: const InputDecoration(
                           labelText: 'Base URL',
                           hintText: 'https://api.example.com/v1',
-                          prefixIcon: Icon(Icons.link_rounded),
+                          prefixIcon: Icon(AppIcons.linkRounded),
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -270,7 +271,7 @@ class _AiProviderViewState extends State<AiProviderView> {
                         decoration: const InputDecoration(
                           labelText: 'Model',
                           hintText: 'Model name',
-                          prefixIcon: Icon(Icons.memory_rounded),
+                          prefixIcon: Icon(AppIcons.memoryRounded),
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -283,7 +284,7 @@ class _AiProviderViewState extends State<AiProviderView> {
                         decoration: InputDecoration(
                           labelText: 'API Key',
                           hintText: 'Leave blank to keep the saved key',
-                          prefixIcon: const Icon(Icons.key_rounded),
+                          prefixIcon: const Icon(AppIcons.keyRounded),
                           suffixIcon: IconButton(
                             tooltip: _obscureApiKey
                                 ? 'Show API key'
@@ -295,8 +296,8 @@ class _AiProviderViewState extends State<AiProviderView> {
                             },
                             icon: Icon(
                               _obscureApiKey
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                                  ? AppIcons.visibilityOutlined
+                                  : AppIcons.visibilityOffOutlined,
                             ),
                           ),
                           border: const OutlineInputBorder(),
@@ -311,7 +312,7 @@ class _AiProviderViewState extends State<AiProviderView> {
                               _clearSavedApiKey = true;
                             });
                           },
-                          icon: const Icon(Icons.delete_outline_rounded),
+                          icon: const Icon(AppIcons.deleteOutlineRounded),
                           label: const Text('Remove saved API key'),
                         ),
                       ),
@@ -326,7 +327,7 @@ class _AiProviderViewState extends State<AiProviderView> {
 
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.network_check_rounded),
+                  leading: const Icon(AppIcons.networkCheckRounded),
                   title: const Text('Test connection'),
                   subtitle: const Text(
                     'Verify that ImRabo can connect to this provider.',
@@ -437,7 +438,7 @@ class _ProviderHint extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.info_outline_rounded),
+            const Icon(AppIcons.infoOutlineRounded),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

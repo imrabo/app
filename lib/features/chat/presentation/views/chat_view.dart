@@ -767,22 +767,84 @@ class _PendingAttachments extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final item = attachments[index];
-          final isImage = (item['mimeType']?.toString() ?? '').startsWith(
-            'image/',
-          );
-          return InputChip(
-            avatar: Icon(
-              isImage ? Icons.image_outlined : Icons.insert_drive_file_outlined,
-              size: 18,
-            ),
-            label: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(
-                item['name']?.toString() ?? 'Attachment',
-                overflow: TextOverflow.ellipsis,
+          final mimeType = item['mimeType']?.toString() ?? '';
+          final isImage = mimeType.startsWith('image/');
+          final filePath = item['path']?.toString() ?? '';
+          final fileName = item['name']?.toString() ?? 'Attachment';
+          final sizeBytes = item['sizeBytes'] is int
+              ? item['sizeBytes'] as int
+              : 0;
+          final sizeLabel = sizeBytes >= 1024 * 1024
+              ? '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+              : '${(sizeBytes / 1024).ceil()} KB';
+          return Container(
+            width: 220,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.45),
               ),
             ),
-            onDeleted: () => onRemove(index),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: isImage && filePath.isNotEmpty
+                        ? Image.file(
+                            File(filePath),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
+                          )
+                        : Container(
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            alignment: Alignment.center,
+                            child: Icon(
+                              mimeType.startsWith('video/')
+                                  ? Icons.movie_outlined
+                                  : Icons.insert_drive_file_outlined,
+                              size: 19,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fileName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        sizeLabel,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Remove $fileName',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 30, height: 34),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => onRemove(index),
+                  icon: const Icon(Icons.close_rounded, size: 17),
+                ),
+              ],
+            ),
           );
         },
       ),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:imrabo/core/di/locator.dart';
@@ -159,7 +160,7 @@ class _ChatViewState extends State<ChatView> {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.folder_open_outlined),
+              leading: const Icon(AppIcons.folderOpenOutlined),
               title: const Text('Choose files'),
               subtitle: const Text(
                 'Images, videos, documents, and other files',
@@ -167,12 +168,12 @@ class _ChatViewState extends State<ChatView> {
               onTap: () => Navigator.pop(context, 'files'),
             ),
             ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
+              leading: const Icon(AppIcons.cameraAltOutlined),
               title: const Text('Take photo'),
               onTap: () => Navigator.pop(context, 'photo'),
             ),
             ListTile(
-              leading: const Icon(Icons.videocam_outlined),
+              leading: const Icon(AppIcons.videocamOutlined),
               title: const Text('Record video'),
               onTap: () => Navigator.pop(context, 'video'),
             ),
@@ -384,7 +385,7 @@ class _ChatViewState extends State<ChatView> {
           leading: Builder(
             builder: (context) => IconButton(
               tooltip: 'Open conversations',
-              icon: const Icon(Icons.menu_rounded),
+              icon: const Icon(AppIcons.menuRounded),
               onPressed: () {
                 Scaffold.of(context).openDrawer();
               },
@@ -436,7 +437,7 @@ class _ChatViewState extends State<ChatView> {
                   context.read<ChatBloc>().add(LoadChatMessages(id));
                 }
               },
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(AppIcons.refreshRounded),
             ),
             const SizedBox(width: 8),
           ],
@@ -575,7 +576,7 @@ class _MessageComposer extends StatelessWidget {
                               child: ActionChip(
                                 label: Text(prompt),
                                 avatar: Icon(
-                                  Icons.auto_awesome_rounded,
+                                  AppIcons.autoAwesomeRounded,
                                   size: 15,
                                   color: colors.onSurfaceVariant,
                                 ),
@@ -655,15 +656,15 @@ class _MessageComposer extends StatelessWidget {
                               _ComposerIconButton(
                                 tooltip: 'Add attachment',
                                 onPressed: enabled ? onPickAttachments : null,
-                                icon: Icons.add_rounded,
+                                icon: AppIcons.addRounded,
                               ),
                               const Spacer(),
                               _ComposerIconButton(
                                 tooltip: isVoiceListening ? 'Stop voice input' : 'Start voice input',
                                 onPressed: enabled ? onToggleVoice : null,
                                 icon: isVoiceListening
-                                    ? Icons.stop_rounded
-                                    : Icons.mic_none_rounded,
+                                    ? AppIcons.stopRounded
+                                    : AppIcons.micNoneRounded,
                                 foregroundColor: isVoiceListening ? colors.error : null,
                               ),
                               const SizedBox(width: 8),
@@ -690,7 +691,7 @@ class _MessageComposer extends StatelessWidget {
                                             height: 18,
                                             child: CircularProgressIndicator(strokeWidth: 2),
                                           )
-                                        : const Icon(Icons.arrow_upward_rounded, size: 21),
+                                        : const Icon(AppIcons.arrowUpwardRounded, size: 21),
                                   );
                                 },
                               ),
@@ -798,15 +799,15 @@ class _PendingAttachments extends StatelessWidget {
                         ? Image.file(
                             File(filePath),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
+                            errorBuilder: (_, __, ___) => const Icon(AppIcons.brokenImageOutlined),
                           )
                         : Container(
                             color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             alignment: Alignment.center,
                             child: Icon(
                               mimeType.startsWith('video/')
-                                  ? Icons.movie_outlined
-                                  : Icons.insert_drive_file_outlined,
+                                  ? AppIcons.movieOutlined
+                                  : AppIcons.insertDriveFileOutlined,
                               size: 19,
                             ),
                           ),
@@ -841,7 +842,7 @@ class _PendingAttachments extends StatelessWidget {
                   constraints: const BoxConstraints.tightFor(width: 30, height: 34),
                   padding: EdgeInsets.zero,
                   onPressed: () => onRemove(index),
-                  icon: const Icon(Icons.close_rounded, size: 17),
+                  icon: const Icon(AppIcons.closeRounded, size: 17),
                 ),
               ],
             ),
@@ -875,7 +876,7 @@ class _ChatErrorBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              Icons.error_outline_rounded,
+              AppIcons.errorOutlineRounded,
               color: colorScheme.error,
               size: 20,
             ),
@@ -895,7 +896,7 @@ class _ChatErrorBanner extends StatelessWidget {
                 const ClearChatError(),
               ),
               icon: Icon(
-                Icons.close_rounded,
+                AppIcons.closeRounded,
                 size: 18,
                 color: colorScheme.onErrorContainer,
               ),

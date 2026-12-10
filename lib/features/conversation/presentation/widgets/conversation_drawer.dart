@@ -150,15 +150,14 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
                         icon: Icon(_showArchived ? Icons.inbox_outlined : Icons.archive_outlined, size: 18),
                       ),
                       if (_searchQuery.isNotEmpty)
-                      ? IconButton(
+                        IconButton(
                           tooltip: 'Clear search',
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
                           },
                           icon: const Icon(Icons.close_rounded, size: 18),
-                        )
-                      : null,
+                        ),
                     ],
                   ),
                   filled: true,

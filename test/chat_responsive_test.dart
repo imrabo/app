@@ -37,7 +37,7 @@ void main() {
     return MaterialApp(
       theme: theme,
       darkTheme: theme,
-      themeMode: ThemeMode,
+      themeMode: ThemeMode.system,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
           textScaler: TextScaler.linear(textScale),

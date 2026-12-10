@@ -20,29 +20,29 @@ void main() {
 
   test('login maps data user into domain user and registers device', () async {
     when(() => service.login(email: 'a@example.com', password: 'password123')).thenAnswer((_) async => const data.AuthUser(id: 1, name: 'A', email: 'a@example.com'));
-    when(deviceRepository.registerCurrentDevice).thenAnswer((_) async {});
+    when(() => deviceRepository.registerCurrentDevice()).thenAnswer((_) async {});
     final user = await repository.login(email: 'a@example.com', password: 'password123');
     expect(user.id, 1);
     expect(user.email, 'a@example.com');
-    verify(deviceRepository.registerCurrentDevice).called(1);
+    verify(() => deviceRepository.registerCurrentDevice()).called(1);
   });
 
   test('device registration failure does not fail successful login', () async {
     when(() => service.login(email: 'a@example.com', password: 'password123')).thenAnswer((_) async => const data.AuthUser(id: 1, name: 'A', email: 'a@example.com'));
-    when(deviceRepository.registerCurrentDevice).thenThrow(StateError('offline'));
+    when(() => deviceRepository.registerCurrentDevice()).thenThrow(StateError('offline'));
     expect(await repository.login(email: 'a@example.com', password: 'password123'), isNotNull);
   });
 
   test('restore session returns null without registering a device', () async {
     when(() => service.restoreSession()).thenAnswer((_) async => null);
     expect(await repository.restoreSession(), isNull);
-    verifyNever(deviceRepository.registerCurrentDevice);
+    verifyNever(() => deviceRepository.registerCurrentDevice());
   });
 
   test('restore session maps user and attempts device registration', () async {
-    when(service.restoreSession).thenAnswer((_) async => const data.AuthUser(id: 2, name: 'B', email: 'b@example.com'));
-    when(deviceRepository.registerCurrentDevice).thenAnswer((_) async {});
+    when(() => service.restoreSession()).thenAnswer((_) async => const data.AuthUser(id: 2, name: 'B', email: 'b@example.com'));
+    when(() => deviceRepository.registerCurrentDevice()).thenAnswer((_) async {});
     expect((await repository.restoreSession())?.id, 2);
-    verify(deviceRepository.registerCurrentDevice).called(1);
+    verify(() => deviceRepository.registerCurrentDevice()).called(1);
   });
 }

@@ -26,7 +26,7 @@ void main() {
     await tester.tap(find.text('Sign in'));
     await tester.pump();
     expect(find.text('Enter a valid email address.'), findsOneWidget);
-    expect(find.text('Password is required.'), findsOneWidget);
+    expect(find.text('Use at least 8 characters.'), findsOneWidget);
     verifyNever(() => useCases.login(email: any(named: 'email'), password: any(named: 'password')));
   });
 
@@ -52,8 +52,8 @@ void main() {
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Person');
-    await tester.enterText(find.byType(TextFormField).at(1), 'person@example.com');
-    await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+    await tester.enterText(find.byType(TextFormField).at(2), 'person@example.com');
+    await tester.enterText(find.byType(TextFormField).at(3), 'password123');
     await tester.tap(find.text('Create account'));
     await tester.pump();
     await tester.pumpAndSettle();

@@ -31,6 +31,19 @@ class ConversationRepositoryImpl implements ConversationRepository {
   }
 
   @override
+  Future<void> updateConversation(Conversation conversation) =>
+      localDataSource.updateConversation(
+        ConversationModel(
+          id: conversation.id,
+          title: conversation.title,
+          createdAt: conversation.createdAt,
+          updatedAt: DateTime.now(),
+          lastMessageAt: conversation.lastMessageAt,
+          metadata: conversation.metadata,
+        ),
+      );
+
+  @override
   Future<void> deleteConversation(String id) =>
       localDataSource.deleteConversation(id);
 

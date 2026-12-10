@@ -33,7 +33,8 @@ void main() {
     when(() => adapter.fetch(any(), any(), any())).thenAnswer((invocation) async {
       final request = invocation.positionalArguments[0] as RequestOptions;
       if (request.path.endsWith('/auth-user/login')) {
-        expect(request.data, {'email': 'person@example.com', 'password': 'password123'});
+        final body = request.data is String ? jsonDecode(request.data as String) : request.data;
+        expect(body, {'email': 'person@example.com', 'password': 'password123'});
         return ResponseBody.fromString(jsonEncode({'data': {'access_token': 'access-token'}}), 200, headers: {'content-type': ['application/json']});
       }
       expect(request.path, endsWith('/auth-user/me'));

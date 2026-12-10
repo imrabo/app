@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 
 class ConnectorConfigurationScreen extends StatefulWidget {
   final String connectorName;
@@ -75,7 +76,7 @@ class _ConnectorConfigurationScreenState
                                 : _visible.add(key),
                           ),
                           icon: Icon(
-                            visible ? Icons.visibility_off : Icons.visibility,
+                            visible ? AppIcons.visibilityOff : AppIcons.visibility,
                           ),
                         )
                       : null,

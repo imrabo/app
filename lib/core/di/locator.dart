@@ -27,6 +27,15 @@ import 'package:imrabo/core/services/updates/app_update_service.dart';
 import 'package:imrabo/core/services/voice/speech_to_text_service.dart';
 import 'package:imrabo/core/storage/shared_pref.dart';
 import 'package:imrabo/features/auth/data/auth_service.dart';
+import 'package:imrabo/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:imrabo/features/auth/domain/repositories/auth_repository.dart';
+import 'package:imrabo/features/auth/domain/usecases/auth_usecases.dart';
+import 'package:imrabo/features/auth/domain/usecases/auth_usecases_impl.dart';
+import 'package:imrabo/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:imrabo/features/devices/data/repositories/device_repository_impl.dart';
+import 'package:imrabo/features/devices/domain/repositories/device_repository.dart';
+import 'package:imrabo/features/devices/domain/usecases/device_usecases.dart';
+import 'package:imrabo/features/devices/domain/usecases/device_usecases_impl.dart';
 import 'package:imrabo/features/chat/domain/usecases/usecases.dart';
 import 'package:imrabo/features/chat/domain/usecases/usecases_impl.dart';
 import 'package:imrabo/features/connectors/runtime/connector_install_service.dart';
@@ -221,6 +230,24 @@ Future<void> setupLocator() async {
       api: locator<BackendApi>(),
       storage: locator<SecureStorageService>(),
     ),
+  );
+  locator.registerLazySingleton<DeviceRepository>(
+    () => DeviceRepositoryImpl(locator<DeviceRegistrationService>()),
+  );
+  locator.registerLazySingleton<DeviceUseCases>(
+    () => DeviceUseCasesImpl(locator<DeviceRepository>()),
+  );
+  locator.registerLazySingleton<AuthRepository>(
+    () => AuthRepositoryImpl(
+      service: locator<AuthService>(),
+      deviceRepository: locator<DeviceRepository>(),
+    ),
+  );
+  locator.registerLazySingleton<AuthUseCases>(
+    () => AuthUseCasesImpl(locator<AuthRepository>()),
+  );
+  locator.registerFactory<AuthBloc>(
+    () => AuthBloc(useCases: locator<AuthUseCases>()),
   );
   locator.registerLazySingleton<AppUpdateService>(
     () => AppUpdateService(dio: locator<Dio>()),

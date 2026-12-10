@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:imrabo/core/theme/app_icons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrabo/core/widgets/app_toaster.dart';
 import 'package:imrabo/core/widgets/help_app_bar_action.dart';
@@ -40,7 +41,7 @@ class McpServersViewState extends State<McpServersView> {
             tooltip: 'Connector marketplace',
             onPressed: () =>
                 Navigator.of(context).pushNamed(AppRoutes.connectorCatalog),
-            icon: const Icon(Icons.storefront_outlined),
+            icon: const Icon(AppIcons.storefrontOutlined),
           ),
         ],
       ),
@@ -96,7 +97,7 @@ class McpServersViewState extends State<McpServersView> {
 
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addServer,
-        icon: const Icon(Icons.add),
+        icon: const Icon(AppIcons.add),
         label: const Text('Add connection'),
       ),
     );
@@ -110,7 +111,7 @@ class McpServersViewState extends State<McpServersView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.hub_outlined,
+              AppIcons.hub,
               size: 52,
               color: Theme.of(context).colorScheme.secondary,
             ),
@@ -129,7 +130,7 @@ class McpServersViewState extends State<McpServersView> {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _addServer,
-              icon: const Icon(Icons.add),
+              icon: const Icon(AppIcons.add),
               label: const Text('Add connection'),
             ),
           ],

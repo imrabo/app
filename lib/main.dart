@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 // import 'package:imrabo/core/storage/database.dart';
 import 'app.dart';
 import 'core/di/locator.dart';
@@ -8,6 +9,7 @@ import 'features/settings/presentation/bloc/settings_event.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LucideIcons.forceCompileTimeTreeShaking();
 
   await setupLocator();
   await locator<ConnectorInstallService>().restoreInstalled();

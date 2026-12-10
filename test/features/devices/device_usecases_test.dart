@@ -8,10 +8,10 @@ class MockDeviceRepository extends Mock implements DeviceRepository {}
 void main() {
   test('register current device delegates to repository', () async {
     final repository = MockDeviceRepository();
-    when(repository.registerCurrentDevice).thenAnswer((_) async {});
+    when(() => repository.registerCurrentDevice()).thenAnswer((_) async {});
     final useCases = DeviceUseCasesImpl(repository);
     await useCases.registerCurrentDevice();
-    verify(repository.registerCurrentDevice).called(1);
+    verify(() => repository.registerCurrentDevice()).called(1);
   });
 
   test('device registration failure is propagated to its caller', () async {

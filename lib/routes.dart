@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:imrabo/core/di/locator.dart';
+import 'package:imrabo/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:imrabo/features/auth/presentation/auth_screen.dart';
 import 'package:imrabo/features/chat/presentation/screens/chat_screen.dart';
 import 'package:imrabo/features/marketplace/presentation/marketplace_screen.dart';
@@ -66,7 +69,10 @@ abstract final class AppRoutes {
       case auth:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => const AuthScreen(),
+          builder: (_) => BlocProvider(
+            create: (_) => locator<AuthBloc>(),
+            child: const AuthScreen(),
+          ),
         );
       case chat:
         return MaterialPageRoute(

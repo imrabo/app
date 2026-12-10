@@ -97,7 +97,7 @@ class McpServersViewState extends State<McpServersView> {
 
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addServer,
-        icon: const Icon(AppIcons.add),
+        icon: const Icon(AppAppIcons.add),
         label: const Text('Add connection'),
       ),
     );
@@ -130,7 +130,7 @@ class McpServersViewState extends State<McpServersView> {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _addServer,
-              icon: const Icon(AppIcons.add),
+              icon: const Icon(AppAppIcons.add),
               label: const Text('Add connection'),
             ),
           ],

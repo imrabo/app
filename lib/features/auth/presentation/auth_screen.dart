@@ -106,8 +106,10 @@ class _AuthScreenState extends State<AuthScreen> {
         case _AuthMode.register:
           _mode = _AuthMode.verify;
         case _AuthMode.verify:
-          _mode = _AuthMode.login;
-          _otp.clear();
+          if (state.message == 'Email verified. Sign in to continue.') {
+            _mode = _AuthMode.login;
+            _otp.clear();
+          }
         case _AuthMode.forgot:
           _mode = _AuthMode.reset;
         case _AuthMode.reset:

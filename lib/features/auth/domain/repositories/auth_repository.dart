@@ -11,6 +11,7 @@ abstract interface class AuthRepository {
   Future<void> resendVerification(String email);
   Future<AuthUser> login({required String email, required String password});
   Future<AuthUser?> restoreSession();
+  Future<bool> hasLocalSession();
   Future<void> forgotPassword(String email);
   Future<void> resetPassword({
     required String email,
